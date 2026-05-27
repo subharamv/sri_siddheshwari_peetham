@@ -10,6 +10,8 @@ interface MenuItemProps {
   marqueeBgColor: string;
   marqueeTextColor: string;
   borderColor: string;
+  hoverText?: string;
+  subtext?: string;
 }
 
 const MenuItem: React.FC<MenuItemProps> = ({ 
@@ -20,7 +22,9 @@ const MenuItem: React.FC<MenuItemProps> = ({
   textColor, 
   marqueeBgColor, 
   marqueeTextColor, 
-  borderColor 
+  borderColor,
+  hoverText,
+  subtext
 }) => {
   const itemRef = useRef<HTMLDivElement>(null);
   const marqueeRef = useRef<HTMLDivElement>(null);
@@ -75,9 +79,10 @@ const MenuItem: React.FC<MenuItemProps> = ({
         animationRef.current.kill();
       }
 
+      const totalWidth = marqueeInnerRef.current.scrollWidth;
       animationRef.current = gsap.to(marqueeInnerRef.current, {
-        x: -contentWidth,
-        duration: speed,
+        x: -(totalWidth / 2),
+        duration: (speed * totalWidth) / (contentWidth),
         ease: 'none',
         repeat: -1
       });
@@ -134,15 +139,22 @@ const MenuItem: React.FC<MenuItemProps> = ({
       <div className="marquee" ref={marqueeRef} style={{ backgroundColor: marqueeBgColor }}>
         <div className="marquee__inner-wrap">
           <div className="marquee__inner" ref={marqueeInnerRef} aria-hidden="true">
-            {[...Array(repetitions)].map((_, idx) => (
-              <div className="marquee__part" key={idx} style={{ color: marqueeTextColor }}>
-                <span>{text}</span>
-                <div 
-                  className="marquee__img cinematic-grade" 
-                  style={{ backgroundImage: `url(${image})` }} 
-                />
-              </div>
-            ))}
+              {[...Array(repetitions)].map((_, idx) => (
+                <div className="marquee__part" key={idx} style={{ color: marqueeTextColor }}>
+                  <div className="flex flex-col items-center justify-center" style={{ padding: '0 2vw' }}>
+                    <span>{hoverText || text}</span>
+                    {subtext && (
+                      <span style={{ fontSize: 'clamp(1rem,2vw,1.6rem)', fontWeight: 700, color: '#000', lineHeight: 1.2, marginTop: '12px', fontStyle: 'normal', whiteSpace: 'normal' }}>
+                        {subtext}
+                      </span>
+                    )}
+                  </div>
+                  <div 
+                    className="marquee__img cinematic-grade" 
+                    style={{ backgroundImage: `url(${image})` }} 
+                  />
+                </div>
+              ))}
           </div>
         </div>
       </div>
@@ -150,8 +162,16 @@ const MenuItem: React.FC<MenuItemProps> = ({
   );
 };
 
+interface FlowingMenuItem {
+  link: string;
+  text: string;
+  image: string;
+  hoverText?: string;
+  subtext?: string;
+}
+
 interface FlowingMenuProps {
-  items?: { link: string; text: string; image: string }[];
+  items?: FlowingMenuItem[];
   speed?: number;
   textColor?: string;
   bgColor?: string;

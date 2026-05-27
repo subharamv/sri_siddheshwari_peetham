@@ -11,7 +11,7 @@ import mounaSwamiPortrait from '../assets/mouna-swami-portrait-1.jpg';
 import vimalanandaPortrait from '../assets/vimalananda-bharati-portrait.jpg';
 import trivikramaPortrait from '../assets/trivikrama-ramananda-standing.jpg';
 import sivaChidanandaPortrait from '../assets/siva-chidananda-standing.jpg';
-import peethadhipathiImage from '../assets/peethadhipathi-updated.png';
+import peethadhipathiImage from '../assets/peethadhipathi-updated.webp';
 import datteshwaranandaImage from '../assets/datteshwarananda-final.jpg';
 
 /* ─── Data ──────────────────────────────────────────────── */

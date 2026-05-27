@@ -3,6 +3,9 @@ import { ArrowRight, BookOpen, ChevronLeft, Gift, Heart, ShieldCheck, Sparkles, 
 import React, { useState } from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import { supabase } from '../lib/supabase';
+import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
+import goSevaCowImg from '../assets/go-seva-cow-protection.png';
+import templeMaintenanceImg from '../assets/temple-maintenance.jpg';
 
 interface DonationPageProps {
     onBack?: () => void;
@@ -15,19 +18,19 @@ const FEATURE_CARDS = [
         title: 'Annadanam',
         description: 'Feed devotees and visitors with sacred prasadam. Annadanam is a timeless offering of nourishment and blessing.',
         amount: '₹501 - ₹5,001',
-        image: 'https://srisiddheshwaripeetham.com/annadanam-seva-peetham.jpg',
+        image: annadanamSevaImg,
     },
     {
         title: 'Go Seva',
         description: 'Support cow protection and seva. Cows are revered in our tradition and their welfare brings divine blessings.',
         amount: '₹1,001 - ₹10,001',
-        image: 'https://srisiddheshwaripeetham.com/go-seva-cow-protection.png',
+        image: goSevaCowImg,
     },
     {
         title: 'Temple Maintenance',
         description: 'Preserve the sacred spaces, maintain the shrines, and ensure temple infrastructure serves devotees for generations.',
         amount: '₹2,001 - ₹25,001',
-        image: 'https://srisiddheshwaripeetham.com/images/temple-maintenance.jpg',
+        image: templeMaintenanceImg,
     },
 ];
 

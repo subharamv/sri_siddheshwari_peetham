@@ -144,8 +144,8 @@ const MenuItem: React.FC<MenuItemProps> = ({
                   <div className="flex flex-col items-center justify-center" style={{ padding: '0 2vw' }}>
                     <span>{hoverText || text}</span>
                     {subtext && (
-                      <span style={{ fontSize: 'clamp(1rem,2vw,1.6rem)', fontWeight: 700, color: '#000', lineHeight: 1.2, marginTop: '12px', fontStyle: 'normal', whiteSpace: 'normal' }}>
-                        {subtext}
+                      <span style={{ fontSize: 'clamp(0.8rem,1.5vw,1.2rem)', fontWeight: 700, color: '#000', lineHeight: 1.3, marginTop: '12px', fontStyle: 'normal', whiteSpace: 'normal', textTransform: 'none' }}>
+                        Meaning: {subtext}
                       </span>
                     )}
                   </div>

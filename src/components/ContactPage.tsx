@@ -2,6 +2,7 @@ import { motion } from 'motion/react';
 import { ChevronLeft, Mail, MapPin, MessageCircle, Phone, Send, Share2, Facebook, Instagram, Youtube } from 'lucide-react';
 import React, { useState } from 'react';
 import ScrollVelocity from './ScrollVelocity';
+import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
 
 interface ContactPageProps {
     onBack?: () => void;
@@ -175,7 +176,7 @@ const ContactPage = ({ onBack }: ContactPageProps) => {
                         </div>
                         <div className="mb-8 overflow-hidden rounded-2xl border border-warm-cream/10 bg-neutral-950 shadow-2xl">
                             <img
-                                src="https://srisiddheshwaripeetham.com/_next/image?url=%2Fcourtallam-temple-gopuram-and-peetham-campus.png&w=1920&q=75"
+                                src={courtallomTempleImg}
                                 alt="Sri Siddheswari Peetham Campus"
                                 loading="lazy"
                                 className="w-full h-auto object-cover"

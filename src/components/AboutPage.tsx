@@ -2,6 +2,11 @@ import { motion } from 'motion/react';
 import { ArrowRight, BookOpen, ChevronLeft, Heart, Leaf, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
+import mounaSwamiTapasImg from '../assets/mouna-swami-tapas.jpg';
+import siddheswaranandaBharatiImg from '../assets/siddheswarananda-bharati-current.jpg';
+import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
+import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
+import sriRajaRajeswariImg from '../assets/sri-raja-rajeswari-exact.png';
 
 interface AboutPageProps {
     onBack?: () => void;
@@ -60,19 +65,19 @@ const GURU_PARAMAPARA = [
 
 const GALLERY_IMAGES = [
     {
-        src: 'https://srisiddheshwaripeetham.com/_next/image?url=%2Fmounaswami%2Fmouna-swami-tapas.jpg&w=828&q=75',
+        src: mounaSwamiTapasImg,
         caption: 'H.H. Sri Mouna Swamy — Founder',
     },
     {
-        src: 'https://srisiddheshwaripeetham.com/_next/image?url=%2FSiddheswarananda%20Bharati%2Fsiddheswarananda-bharati-current.jpg&w=828&q=75',
+        src: siddheswaranandaBharatiImg,
         caption: 'H.H. Sri Siddheswarananda Bharati Swamy — Current Peethadhipathi',
     },
     {
-        src: 'https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png',
+        src: courtallomTempleImg,
         caption: 'Courtallam Temple Gopuram — Sri Siddheswari Peetham Campus',
     },
     {
-        src: 'https://srisiddheshwaripeetham.com/annadanam-seva-peetham.jpg',
+        src: annadanamSevaImg,
         caption: 'Raja Rajeswari Annadaana Samaajam — Sacred Annadanam Seva',
     },
 ];
@@ -92,8 +97,8 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                 </button>
             )}
             <div className="max-w-7xl mx-auto px-4 py-24">
-                <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-14">
-                    <div className="max-w-3xl">
+                <div className="flex flex-col gap-10 md:flex-row md:items-center md:gap-16 mb-14">
+                    <div className="flex-1 max-w-3xl">
                         <motion.span
                             initial={{ opacity: 0, y: 12 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -119,6 +124,22 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                             Founded by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy), Sri Siddheswari Peetham honors Sri Raja Rajeswari Ambal in Courtallam's Agasthya Kshethram, blending ancient Sri Vidya tradition with compassionate service. Sri Siddheswari Peetham continues to be a sacred center for seekers of wisdom and spiritual upliftment. The Peetham not only preserves the rich traditions of Sanatana Dharma but also radiates the blessings of Sri Raja Rajeswari Ambal and Sri Sivachidananda Saraswathi Swamy (Mounaswamy), guiding the devotees towards the inner peace and spiritual enlightenment.
                         </motion.p>
                     </div>
+                    <motion.div
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ duration: 0.8, delay: 0.2 }}
+                        className="flex-shrink-0 w-full md:w-[400px] lg:w-[480px]"
+                    >
+                        <div className="overflow-hidden rounded-[32px] border border-warm-cream/10 bg-neutral-900 shadow-2xl">
+                            <img
+                                src={courtallomTempleImg}
+                                alt="Sri Siddheswari Peetham temple gopuram and campus at Courtallam"
+                                loading="lazy"
+                                className="w-full h-auto object-cover"
+                                referrerPolicy="no-referrer"
+                            />
+                        </div>
+                    </motion.div>
                 </div>
 
                 <div className="grid gap-6 lg:grid-cols-3 mb-14">
@@ -223,7 +244,7 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                         <h3 className="text-3xl font-serif font-bold mb-6">Sri Raja Rajeswari Devi</h3>
                         <div className="mb-8 overflow-hidden rounded-2xl border border-warm-cream/10 bg-neutral-950 shadow-2xl">
                             <img
-                                src="https://srisiddheshwaripeetham.com/sri-raja-rajeswari-exact.png"
+                                src={sriRajaRajeswariImg}
                                 alt="Sri Raja Rajeswari Devi"
                                 loading="lazy"
                                 className="w-full h-auto object-cover"

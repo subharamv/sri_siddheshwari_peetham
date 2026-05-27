@@ -57,9 +57,6 @@ import AdminLoginPage from './components/AdminLoginPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import CardNav from './components/CardNav';
 import { supabase } from './lib/supabase';
-import LanguageSelector from './components/LanguageSelector';
-import LanguagePrompt from './components/LanguagePrompt';
-import { useLanguage } from './contexts/LanguageContext';
 import DonationPage from './components/DonationPage';
 import AboutPage from './components/AboutPage';
 import VisitPage from './components/VisitPage';
@@ -67,24 +64,41 @@ import ContactPage from './components/ContactPage';
 import SwamyPage from './components/SwamyPage';
 import ActivitiesPage from './components/ActivitiesPage';
 import PublicationsPage from './components/PublicationsPage';
+import SpiritualUpdatesPage from './components/SpiritualUpdatesPage';
 import logoImage from './assets/Logo (1).webp';
 import mounaSwamiPortrait from './assets/mouna-swami-portrait-1.jpg';
 import vimalanandaPortrait from './assets/vimalananda-bharati-portrait.jpg';
 import trivikramaPortrait from './assets/trivikrama-ramananda-standing.jpg';
 import sivaChidanandaPortrait from './assets/siva-chidananda-standing.jpg';
-import peethadhipathiImage from './assets/peethadhipathi-updated.png';
+import peethadhipathiImage from './assets/peethadhipathi-updated.webp';
 import datteshwaranandaImage from './assets/datteshwarananda-final.jpg';
 import mounaSwamiImage from './assets/mouna-swamy.jpg';
 import dandayudhapaniImage from './assets/dandayudhapani.jpg';
-import courtallomTempleImage from './assets/courtallam-temple-gopuram-and-peetham-campus.png';
+import courtallomTempleImage from './assets/courtallam-temple-gopuram-and-peetham-campus.webp';
 import mounasamadhiImage from './assets/mounaswamy-samadhi-mandir.jpg';
 import himalaya from './assets/himalaya.jpg';
 import swamiMeditation from './assets/swami_meditation.webp';
 import pathalingaCaves from './assets/pathalinga_caves.jpg';
 import deitiesShrines from './assets/deities-shrines-card.webp';
 import naadiGanapathi from './assets/naadi-ganapathi-exact.jpg';
-import darshanBg2 from './assets/Untitled (12).png';
-import darshanBg2Mobile from './assets/Untitled (13).png';
+import darshanBg2 from './assets/Untitled (12).webp';
+import darshanBg2Mobile from './assets/Untitled (13).webp';
+import annadanamSevaImg from './assets/annadanam-seva-peetham.jpg';
+import goSevaCowImg from './assets/go-seva-cow-protection.png';
+import sriRajaRajeswariImg from './assets/sri-raja-rajeswari-exact.png';
+import mahaMeruImg from './assets/maha-meru-worship-with-lamps.png';
+import pratyangiraDeviImg from './assets/pratyangira-devi-elaborate.png';
+import kalaBhairavaImg from './assets/kala-bhairava-exact.png';
+import kameswaraSwamiImg from './assets/kameswara-swami.png';
+import narasimhaSwamiImg from './assets/narasimha-swami-exact.png';
+import radhaKrishnaImg from './assets/radha-krishna-new.png';
+import sanjeevarayaHanumanImg from './assets/sanjeevaraya-hanuman-final.png';
+import swethaKaliImg from './assets/swetha-kali-exact.png';
+import nagaDevathaImg from './assets/naga-devatha.png';
+import dandaayudhaPaniImg from './assets/dandaayudha-pani.png';
+import seethaRamaImg from './assets/seetha-rama.png';
+import mounaSwamiTapasImg from './assets/mouna-swami-tapas.jpg';
+import siddheswaranandaBharatiImg from './assets/siddheswarananda-bharati-current.jpg';
 
 // --- Constants ---
 const AUDIO_TRACKS = [
@@ -101,6 +115,7 @@ const NAVIGATION = [
   { name: 'Discourses', href: '/discourses' },
   { name: 'Calendar', href: '/calendar' },
   { name: 'Activities', href: '/activities' },
+  { name: 'Updates', href: '/spiritual-updates' },
 ];
 
 const CARD_NAV_ITEMS = [
@@ -124,7 +139,7 @@ const CARD_NAV_ITEMS = [
       { label: 'Swamiji', href: '/swami', ariaLabel: 'About Swamiji' },
       { label: 'Teachings', href: '/teachings', ariaLabel: 'Teachings' },
       { label: 'Discourses', href: '/discourses', ariaLabel: 'Discourses' },
-      { label: 'Publications', href: '/publications', ariaLabel: 'Books & Publications' },
+      { label: 'Updates', href: '/spiritual-updates', ariaLabel: 'Divine Updates & Resources' },
     ],
   },
   {
@@ -135,17 +150,18 @@ const CARD_NAV_ITEMS = [
     links: [
       { label: 'Calendar', href: '/calendar', ariaLabel: 'Event Calendar' },
       { label: 'Activities', href: '/activities', ariaLabel: 'Activities' },
-      { label: 'My Bookings', href: '/bookings', ariaLabel: 'View Seva Booking Status' },
+      { label: 'Publications', href: '/publications', ariaLabel: 'Books & Publications' },
     ],
   },
   {
-    label: 'Spiritual',
+    label: 'Dhaivam',
     bgColor: '#2C1654',
     grad: 'linear-gradient(145deg, #1A0940, #4A2E8B)',
     textColor: '#E8D5FF',
     links: [
       { label: 'Deities', href: '/deities', ariaLabel: 'Sacred Deities & Seva' },
       { label: 'Homam', href: '/homam', ariaLabel: 'Vedic Homam Rituals' },
+      { label: 'My Bookings', href: '/bookings', ariaLabel: 'View Seva Booking Status' },
     ],
   },
 ];
@@ -159,7 +175,7 @@ const DISCOURSES = [
     date: "2024-03-10",
     duration: "45:20",
     type: "video",
-    thumbnail: "https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png",
+    thumbnail: courtallomTempleImage,
     url: "https://www.youtube.com/embed/dQw4w9WgXcQ" // Placeholder
   },
   {
@@ -170,7 +186,7 @@ const DISCOURSES = [
     date: "2024-02-15",
     duration: "1:12:00",
     type: "audio",
-    thumbnail: "https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png",
+    thumbnail: courtallomTempleImage,
     url: "#"
   },
   {
@@ -181,7 +197,7 @@ const DISCOURSES = [
     date: "2024-01-20",
     duration: "38:45",
     type: "video",
-    thumbnail: "https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png",
+    thumbnail: courtallomTempleImage,
     url: "https://www.youtube.com/embed/dQw4w9WgXcQ"
   },
   {
@@ -192,7 +208,7 @@ const DISCOURSES = [
     date: "2023-12-05",
     duration: "52:10",
     type: "audio",
-    thumbnail: "https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png",
+    thumbnail: courtallomTempleImage,
     url: "#"
   },
   {
@@ -203,7 +219,7 @@ const DISCOURSES = [
     date: "2023-11-22",
     duration: "1:05:30",
     type: "video",
-    thumbnail: "https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png",
+    thumbnail: courtallomTempleImage,
     url: "https://www.youtube.com/embed/dQw4w9WgXcQ"
   }
 ];
@@ -214,6 +230,7 @@ const GITA_SHLOKAS = [
     id: 1,
     chapter: 2,
     verse: 47,
+    topic: 'Philosophy',
     sanskrit: `कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।
 मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥`,
     transliteration: `karmaṇy-evādhikāras te mā phaleṣhu kadāchana
@@ -225,6 +242,7 @@ mā karma-phala-hetur bhūr mā te saṅgo 'stvakarmaṇi`,
     id: 2,
     chapter: 2,
     verse: 20,
+    topic: 'Philosophy',
     sanskrit: `न जायते म्रियते वा कदाचित्
 नायं भूत्वा भविता वा न भूयः।
 अजो नित्यः शाश्वतोऽयं पुराणो
@@ -240,6 +258,7 @@ na hanyate hanyamāne śharīre`,
     id: 3,
     chapter: 2,
     verse: 22,
+    topic: 'Spirituality',
     sanskrit: `वासांसि जीर्णानि यथा विहाय
 नवानि गृह्णाति नरोऽपराणि।
 तथा शरीराणि विहाय जीर्णा
@@ -255,6 +274,7 @@ ny anyāni saṁyāti navāni dehī`,
     id: 4,
     chapter: 2,
     verse: 23,
+    topic: 'Philosophy',
     sanskrit: `नैनं छिन्दन्ति शस्त्राणि
 नैनं दहति पावकः।
 न चैनं क्लेदयन्त्यापो
@@ -270,6 +290,7 @@ na śhoṣhayati mārutaḥ`,
     id: 5,
     chapter: 4,
     verse: 7,
+    topic: 'Vedas',
     sanskrit: `यदा यदा हि धर्मस्य
 ग्लानिर्भवति भारत।
 अभ्युत्थानमधर्मस्य
@@ -285,6 +306,7 @@ tadātmānaṁ sṛijāmyaham`,
     id: 6,
     chapter: 4,
     verse: 8,
+    topic: 'Vedas',
     sanskrit: `परित्राणाय साधूनां
 विनाशाय च दुष्कृताम्।
 धर्मसंस्थापनार्थाय
@@ -300,6 +322,7 @@ sambhavāmi yuge yuge`,
     id: 7,
     chapter: 6,
     verse: 5,
+    topic: 'Spirituality',
     sanskrit: `उद्धरेदात्मनाऽऽत्मानं
 नात्मानमवसादयेत्।
 आत्मैव ह्यात्मनो बन्धुः
@@ -315,6 +338,7 @@ nātmānam avasādayet
     id: 8,
     chapter: 3,
     verse: 21,
+    topic: 'Philosophy',
     sanskrit: `यद्यदाचरति श्रेष्ठः
 तत्तदेवेतरो जनः।
 स यत्प्रमाणं कुरुते
@@ -330,6 +354,7 @@ lokas tad anuvartate`,
     id: 9,
     chapter: 10,
     verse: 20,
+    topic: 'Spirituality',
     sanskrit: `अहमात्मा गुडाकेश
 सर्वभूताशयस्थितः।
 अहमादिश्च मध्यं च
@@ -345,6 +370,7 @@ bhūtānām anta eva cha`,
     id: 10,
     chapter: 12,
     verse: 13,
+    topic: 'Spirituality',
     sanskrit: `अद्वेष्टा सर्वभूतानां
 मैत्रः करुण एव च।
 निर्ममो निरहङ्कारः
@@ -360,6 +386,7 @@ sama-duḥkha-sukhaḥ kṣhamī`,
     id: 11,
     chapter: 18,
     verse: 66,
+    topic: 'Spirituality',
     sanskrit: `सर्वधर्मान्परित्यज्य
 मामेकं शरणं व्रज।
 अहं त्वा सर्वपापेभ्यो
@@ -375,6 +402,7 @@ mokṣhayiṣhyāmi mā śhuchaḥ`,
     id: 12,
     chapter: 9,
     verse: 22,
+    topic: 'Spirituality',
     sanskrit: `अनन्याश्चिन्तयन्तो मां
 ये जनाः पर्युपासते।
 तेषां नित्याभियुक्तानां
@@ -596,13 +624,13 @@ const ACTIVITIES = [
     title: "Annadhanam",
     description: "Serving the community through the sacred tradition of providing free meals to those in need.",
     icon: UtensilsCrossed,
-    image: "https://srisiddheshwaripeetham.com/annadanam-seva-peetham.jpg"
+    image: annadanamSevaImg
   },
   {
     title: "Go Seva",
     description: "Support cow protection and care. Cows are sacred in our tradition, and their welfare brings divine blessings and prosperity.",
     icon: Sprout,
-    image: "https://srisiddheshwaripeetham.com/go-seva-cow-protection.png"
+    image: goSevaCowImg
   },
   {
     title: "Veda Patasala",
@@ -676,7 +704,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#6B1A14,#C2185B)',
     description: 'The supreme goddess of prosperity, wisdom, and divine grace. Sri Raja Rajeswari embodies the cosmic power of creation and is worshipped for material and spiritual abundance.',
     sevas: [],
-    image: 'https://srisiddheshwaripeetham.com/sri-raja-rajeswari-exact.png'
+    image: sriRajaRajeswariImg
   },
   {
     id: 'chakra-maha-meru',
@@ -684,7 +712,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#5D1A00,#8B6914)',
     description: 'Sri Vidya upasana, Maha Meru worship, and Sri Lalita parayana on auspicious days.',
     sevas: [],
-    image: 'https://srisiddheshwaripeetham.com/maha-meru-worship-with-lamps.png'
+    image: mahaMeruImg
   },
   {
     id: 'naadi-ganapathi',
@@ -692,7 +720,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#7A3500,#D4690A)',
     description: 'Remover of obstacles. Special Sankatahara Chaturthi puja and archana.',
     sevas: [],
-    image: 'https://srisiddheshwaripeetham.com/naadi-ganapathi-exact.jpg'
+    image: naadiGanapathi
   },
   {
     id: 'pratyangira-devi',
@@ -700,7 +728,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#0D0D1A,#4A0E2A)',
     description: 'Pratyangira Homam for protection and removal of negativities on select tithis.',
     sevas: [],
-    image: 'https://srisiddheshwaripeetham.com/pratyangira-devi-elaborate.png'
+    image: pratyangiraDeviImg
   },
   {
     id: 'kaala-bhairava',
@@ -708,7 +736,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#0A0A0A,#3D2020)',
     description: 'Kalashtami puja to the guardian of time and dharma.',
     sevas: [],
-    image: 'https://srisiddheshwaripeetham.com/kala-bhairava-exact.png'
+    image: kalaBhairavaImg
   },
   {
     id: 'kameswara-swami',
@@ -716,7 +744,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#1A1A5E,#4A2E8B)',
     description: 'Lord Shiva in the form of Kameswara, beautifully adorned and worshipped at the Peetham.',
     sevas: ['Abhishekam', 'Rudrabhishekam', 'Archana'],
-    image: 'https://srisiddheshwaripeetham.com/kameswara-swami.png'
+    image: kameswaraSwamiImg
   },
   {
     id: 'ratnagarbha-ganapati',
@@ -724,7 +752,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#5E3A00,#B8860B)',
     description: 'The jewel-bellied form of Lord Ganesha, bestowing prosperity and removing obstacles. Special worship and offerings on Chaturthi days.',
     sevas: ['Ganapathi Homam', 'Abhishekam', 'Modaka Offering'],
-    image: 'https://srisiddheshwaripeetham.com/naadi-ganapathi-exact.jpg' // Using Naadi Ganapathi as placeholder if not provided
+    image: naadiGanapathi // Using Naadi Ganapathi as placeholder if not provided
   },
   {
     id: 'narasimha-swami',
@@ -732,7 +760,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#5E1A00,#8B4513)',
     description: 'The fierce half-man, half-lion avatar of Lord Vishnu, protector of devotees and destroyer of evil. Worshipped for courage, protection, and victory over obstacles.',
     sevas: ['Narasimha Homam', 'Abhishekam', 'Archana', 'Sahasranama Parayana'],
-    image: 'https://srisiddheshwaripeetham.com/narasimha-swami-exact.png'
+    image: narasimhaSwamiImg
   },
   {
     id: 'radha-krishna',
@@ -740,7 +768,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#0D3B5E,#1A6B5E)',
     description: 'The divine couple representing pure, eternal love and devotion. Worshipped together for spiritual bliss, devotion, and harmony.',
     sevas: ['Abhishekam', 'Archana', 'Bhagavad Gita Parayana', 'Bhajans'],
-    image: 'https://srisiddheshwaripeetham.com/radha-krishna-new.png'
+    image: radhaKrishnaImg
   },
   {
     id: 'sanjeevaraya-hanuman',
@@ -748,7 +776,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#5E2000,#C25020)',
     description: 'The mighty devotee of Lord Rama, symbol of strength, devotion, and selfless service. Worshipped for courage, protection, health, and overcoming obstacles.',
     sevas: ['Hanuman Chalisa', 'Abhishekam', 'Archana', 'Sundara Kanda Parayana'],
-    image: 'https://srisiddheshwaripeetham.com/sanjeevaraya-hanuman-final.png'
+    image: sanjeevarayaHanumanImg
   },
   {
     id: 'swetha-kali',
@@ -756,7 +784,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#1A1A1A,#4A4A5A)',
     description: 'The benevolent white form of Goddess Kali, radiating divine grace and compassion. Worshipped for protection, strength, and spiritual transformation.',
     sevas: ['Kali Puja', 'Abhishekam', 'Archana', 'Sahasranama Parayana', 'Special Friday Puja'],
-    image: 'https://srisiddheshwaripeetham.com/swetha-kali-exact.png'
+    image: swethaKaliImg
   },
   {
     id: 'naga-devatha',
@@ -764,7 +792,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#0D3B1A,#1A6B3A)',
     description: 'The sacred serpent deity worshipped under the sacred tree, embodying protection, fertility, and divine blessings. The five-headed cobra represents cosmic energy and spiritual awakening.',
     sevas: ['Naga Puja', 'Milk Abhishekam', 'Archana', 'Naga Kavacham', 'Special Panchami Puja'],
-    image: 'https://srisiddheshwaripeetham.com/naga-devatha.png'
+    image: nagaDevathaImg
   },
   {
     id: 'dandaayudha-pani',
@@ -772,7 +800,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#3B0D3B,#6B1A5E)',
     description: 'The divine form holding the sacred staff (danda), symbolizing righteousness, discipline, and divine authority. Worshipped for justice, protection, and upholding dharma.',
     sevas: ['Abhishekam', 'Archana', 'Special Puja', 'Danda Puja'],
-    image: 'https://srisiddheshwaripeetham.com/dandaayudha-pani.png'
+    image: dandaayudhaPaniImg
   },
   {
     id: 'seetha-rama',
@@ -780,7 +808,7 @@ const DEITIES = [
     grad: 'linear-gradient(145deg,#0D3B6B,#1A5E8B)',
     description: 'The divine couple from the Ramayana, representing ideal virtue, devotion, and dharma. Worshipped for righteousness, marital harmony, and spiritual strength.',
     sevas: ['Ramayana Parayana', 'Abhishekam', 'Archana', 'Sahasranama Parayana', 'Special Rama Navami Puja'],
-    image: 'https://srisiddheshwaripeetham.com/seetha-rama.png'
+    image: seethaRamaImg
   },
 ];
 
@@ -883,23 +911,22 @@ const CustomCursor = () => {
 };
 
 const ClassicNavGroup = ({ group, isDark }: { group: typeof CARD_NAV_ITEMS[number]; isDark: boolean }) => {
-  const { t } = useLanguage();
   const [open, setOpen] = useState(false);
   const linkLabelMap: Record<string, string> = {
-    'Home': t('nav.home'),
-    'About': t('nav.about'),
-    'Visit': t('nav.visit'),
-    'Swamiji': t('nav.swamiji'),
-    'Teachings': t('nav.teachings'),
-    'Discourses': t('nav.discourses'),
-    'Publications': t('nav.publications'),
-    'Calendar': t('nav.calendar'),
-    'Activities': t('nav.activities'),
-    'My Bookings': t('nav.bookings'),
-    'Deities': t('nav.deities'),
-    'Homam': t('nav.homam'),
-    'Vedic Homam Rituals': t('nav.homam'),
-    'Sacred Deities & Seva': t('nav.deities'),
+    'Home': 'Home',
+    'About': 'About',
+    'Visit': 'Visit',
+    'Swamiji': 'Swamiji',
+    'Teachings': 'Teachings',
+    'Discourses': 'Discourses',
+    'Publications': 'Publications',
+    'Calendar': 'Calendar',
+    'Activities': 'Activities',
+    'My Bookings': 'My Bookings',
+    'Deities': 'Deities',
+    'Homam': 'Homam',
+    'Vedic Homam Rituals': 'Homam',
+    'Sacred Deities & Seva': 'Deities',
   };
   return (
     <div className="relative" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
@@ -934,7 +961,6 @@ const ClassicNavGroup = ({ group, isDark }: { group: typeof CARD_NAV_ITEMS[numbe
 };
 
 const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; onNavigate: (href: string) => void; closeSignal?: number }) => {
-  const { t } = useLanguage();
   const [isDark, setIsDark] = useState(false);
   const [navStyle, setNavStyle] = useState<'card' | 'classic'>(() =>
     (localStorage.getItem('ssp-nav-style') as 'card' | 'classic') || 'card'
@@ -976,12 +1002,12 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
         <nav className="hidden md:block fixed w-full z-[60] glass-nav transition-all duration-500">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between h-20 items-center">
-              <div className="flex-shrink-0 flex items-center">
+              <button onClick={() => onNavigate('/')} className="flex-shrink-0 flex items-center cursor-pointer">
                 <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-14 h-14 mr-[10px]" />
                 <span className="font-serif text-2xl font-bold text-sacred-red tracking-tighter">
                   SRI SIDDHESHWARI <span className="font-light italic">PEETHAM</span>
                 </span>
-              </div>
+              </button>
               <div className="flex items-center gap-5">
                 {CARD_NAV_ITEMS.map((group) => (
                   <ClassicNavGroup key={group.label} group={group} isDark={isDark} />
@@ -990,22 +1016,18 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
                 {/* Toggle back to card style */}
                 <button
                   onClick={toggleNavStyle}
-                  title={navStyle === 'classic' ? t('nav.switchCard') : t('nav.switchClassic')}
+                  title={navStyle === 'classic' ? 'Switch to card navigation' : 'Switch to classic navigation'}
                   className={`flex items-center gap-1.5 px-3 py-1.5 font-ui text-[10px] tracking-widest uppercase font-semibold border rounded-lg transition-all duration-200 ${isDark ? 'border-white/30 text-white hover:bg-white/10' : 'border-sacred-red/30 text-sacred-red hover:bg-sacred-red/[0.07]'}`}
                 >
                   <LayoutGrid size={12} />
-                  <span>{t('nav.card')}</span>
+                  <span>Card</span>
                 </button>
-                <button onClick={() => onNavigate('/contact')} className="bg-sacred-red text-white px-6 py-2 font-ui text-xs tracking-widest uppercase hover:bg-neutral-900 transition-all" type="button">
-                  {t('nav.contact')}
-                </button>
+                <button onClick={() => onNavigate('/contact')} className="bg-sacred-red text-white px-6 py-2 font-ui text-xs tracking-widest uppercase hover:bg-neutral-900 transition-all" type="button">Contact</button>
                 <button
                   type="button"
                   onClick={onDonate}
                   className={`px-6 py-2 font-ui text-xs tracking-widest uppercase border transition-all ${isDark ? 'border-spiritual-gold text-spiritual-gold hover:bg-spiritual-gold hover:text-neutral-900' : 'border-sacred-red text-sacred-red hover:bg-sacred-red hover:text-white'}`}
-                >
-                  {t('nav.donate')}
-                </button>
+                >Donate</button>
               </div>
             </div>
           </div>
@@ -1026,20 +1048,20 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
             links: item.links?.map(lnk => ({
               ...lnk,
               label: ({
-                'Home': t('nav.home'),
-                'About': t('nav.about'),
-                'Visit': t('nav.visit'),
-                'Swamiji': t('nav.swamiji'),
-                'Teachings': t('nav.teachings'),
-                'Discourses': t('nav.discourses'),
-                'Publications': t('nav.publications'),
-                'Calendar': t('nav.calendar'),
-                'Activities': t('nav.activities'),
-                'My Bookings': t('nav.bookings'),
-                'Deities': t('nav.deities'),
-                'Homam': t('nav.homam'),
-                'Sacred Deities & Seva': t('nav.deities'),
-                'Vedic Homam Rituals': t('nav.homam'),
+                'Home': 'Home',
+                'About': 'About',
+                'Visit': 'Visit',
+                'Swamiji': 'Swamiji',
+                'Teachings': 'Teachings',
+                'Discourses': 'Discourses',
+                'Publications': 'Publications',
+                'Calendar': 'Calendar',
+                'Activities': 'Activities',
+                'My Bookings': 'My Bookings',
+                'Deities': 'Deities',
+                'Homam': 'Homam',
+                'Sacred Deities & Seva': 'Deities',
+                'Vedic Homam Rituals': 'Homam',
               })[lnk.label] || lnk.label,
               onClick: lnk.href ? () => onNavigate(lnk.href!) : undefined,
             })),
@@ -1048,11 +1070,12 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
           menuColor="#A02D23"
           buttonBgColor="#A02D23"
           buttonTextColor="#FDFBF7"
-          ctaLabel={t('nav.contact')}
+          ctaLabel='Contact'
           ctaHref="/contact"
-          donateLabel={t('nav.donate')}
+          donateLabel='Donate'
           onDonate={onDonate}
           onCtaClick={() => onNavigate('/contact')}
+          onHomeClick={() => onNavigate('/')}
           onStyleToggle={toggleNavStyle}
           closeSignal={closeSignal}
         />
@@ -1099,7 +1122,6 @@ const InfiniteMarquee = () => (
 );
 
 const TeachingsSlider = () => {
-  const { t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [isActive, setIsActive] = useState(false);
@@ -1165,7 +1187,7 @@ const TeachingsSlider = () => {
   return (
     <section id="teachings" ref={sectionRef} className="py-16 md:py-24 bg-neutral-900">
       <div className="max-w-7xl mx-auto px-4">
-        <SectionHeading subtitle={t('teachings.subtitle')} title={t('teachings.title')} dark />
+        <SectionHeading subtitle='Spiritual Essence' title='Divine Reflections' dark />
       </div>
 
       <div className="relative">
@@ -1241,7 +1263,6 @@ const TeachingsSlider = () => {
 };
 
 const CalendarSection = () => {
-  const { t } = useLanguage();
   const [currentDate, setCurrentDate] = useState(new Date(2026, 6, 1)); // Start at July 2026 for demo
   const [selectedEventId, setSelectedEventId] = useState<number | null>(EVENTS[0].id);
 
@@ -1262,7 +1283,7 @@ const CalendarSection = () => {
   return (
     <section id="calendar" className="py-16 md:py-24 bg-warm-cream overflow-hidden">
       <div className="max-w-7xl mx-auto px-4">
-        <SectionHeading subtitle={t('calendar.subtitle')} title={t('calendar.title')} centered />
+        <SectionHeading subtitle='Upcoming Events' title='Sacred Almanac' centered />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 bg-white rounded-[40px] shadow-2xl overflow-hidden border border-neutral-100">
           {/* Calendar side */}
@@ -1367,7 +1388,7 @@ const CalendarSection = () => {
                 </p>
 
                 <div className="pt-8 border-t border-neutral-100 flex gap-4">
-                  <button className="sacred-button !py-4 flex-1">{t('calendar.register')}</button>
+                  <button className="sacred-button !py-4 flex-1">Register Participation</button>
                   <button className="w-14 h-14 border border-neutral-200 rounded-full flex items-center justify-center text-neutral-400 hover:text-sacred-red hover:border-sacred-red transition-all">
                     <Heart size={20} />
                   </button>
@@ -1376,7 +1397,7 @@ const CalendarSection = () => {
             ) : (
               <div className="h-full flex flex-col items-center justify-center text-center p-12">
                 <CalendarIcon size={64} className="text-neutral-100 mb-6" />
-                <p className="text-neutral-400 font-ui text-sm tracking-widest uppercase">{t('calendar.selectPrompt')}</p>
+                <p className="text-neutral-400 font-ui text-sm tracking-widest uppercase">Select an event date to view details</p>
               </div>
             )}
           </div>
@@ -1387,7 +1408,6 @@ const CalendarSection = () => {
 };
 
 const DiscoursesSection = () => {
-  const { t } = useLanguage();
   const [activeFilter, setActiveFilter] = useState<'topic' | 'series' | 'type'>('topic');
   const [filterValue, setFilterValue] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
@@ -1395,47 +1415,78 @@ const DiscoursesSection = () => {
   const [viewMode, setViewMode] = useState<'discourses' | 'shlokas'>('discourses');
   const [expandedShloka, setExpandedShloka] = useState<number | null>(null);
   const [shlokaPage, setShlokaPage] = useState(0);
-  const SHLOKAS_PER_PAGE = 5;
+  const [flowPage, setFlowPage] = useState(0);
+  const ITEMS_PER_PAGE = 5;
+  const SHLOKAS_PER_PAGE = 6;
   const totalShlokaPages = Math.ceil(GITA_SHLOKAS.length / SHLOKAS_PER_PAGE);
   const paginatedShlokas = GITA_SHLOKAS.slice(shlokaPage * SHLOKAS_PER_PAGE, (shlokaPage + 1) * SHLOKAS_PER_PAGE);
 
   const categories = useMemo(() => {
-    const topics = Array.from(new Set(DISCOURSES.map(d => d.topic)));
-    const series = Array.from(new Set(DISCOURSES.map(d => d.series)));
-    const types = ['video', 'audio'];
-    return { topic: topics, series: series, type: [...types, 'Gita'] };
+    const topics = [...Array.from(new Set(DISCOURSES.map(d => d.topic))), 'Gita'];
+    const series = [...Array.from(new Set(DISCOURSES.map(d => d.series))), 'Gita'];
+    const types = ['video', 'audio', 'Gita'];
+    return { topic: topics, series: series, type: types };
   }, []);
 
   const filteredDiscourses = useMemo(() => {
     return DISCOURSES.filter(d => {
       const matchesSearch = d.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
         d.series.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesFilter = filterValue === 'All' || d[activeFilter] === filterValue;
+      const matchesFilter = filterValue === 'All' || filterValue === 'Gita' || d[activeFilter] === filterValue;
       return matchesSearch && matchesFilter;
     });
   }, [searchQuery, activeFilter, filterValue]);
+
+  const allFlowItems = useMemo(() => {
+    const discourseItems = filteredDiscourses.map(d => ({
+      text: d.title,
+      image: d.thumbnail,
+      link: "#"
+    }));
+    if (activeFilter === 'topic') {
+      const filteredShlokas = GITA_SHLOKAS.filter(s => {
+        const matchesFilter = filterValue === 'All' || filterValue === 'Gita' || s.topic === filterValue;
+        const matchesSearch = searchQuery === '' ||
+          s.context.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          s.english.toLowerCase().includes(searchQuery.toLowerCase());
+        return matchesFilter && matchesSearch;
+      });
+      const shlokaItems = filteredShlokas.map(s => ({
+        text: s.context,
+        hoverText: s.transliteration,
+        subtext: s.english,
+        image: '',
+        link: "#"
+      }));
+      return [...discourseItems, ...shlokaItems];
+    }
+    return discourseItems;
+  }, [filteredDiscourses, filterValue, activeFilter, searchQuery]);
+
+  const totalFlowPages = Math.ceil(allFlowItems.length / ITEMS_PER_PAGE);
+  const paginatedFlowItems = allFlowItems.slice(flowPage * ITEMS_PER_PAGE, (flowPage + 1) * ITEMS_PER_PAGE);
+
+  const activeFlowItems = paginatedFlowItems;
+
+  useEffect(() => { setFlowPage(0); }, [filterValue, activeFilter, searchQuery]);
 
   return (
     <section id="discourses" className="py-16 md:py-24 bg-neutral-900 overflow-hidden border-t border-warm-cream/5">
       {/* Tab Toggle - Discourses / Gita Shlokas */}
       <div className="max-w-7xl mx-auto px-4 mb-12">
         <div className="flex flex-col items-center gap-4">
-          <SectionHeading subtitle={t('discourses.subtitle')} title={t('discourses.title')} dark />
+          <SectionHeading subtitle='Divine Library' title='Spiritual Discourses' dark />
           <div className="inline-flex bg-warm-cream/5 border border-warm-cream/10 p-1 rounded-full">
             <button
               onClick={() => setViewMode('discourses')}
               className={"px-8 py-2.5 rounded-full font-ui text-[10px] tracking-widest uppercase transition-all font-semibold " + (viewMode === 'discourses' ? 'bg-sacred-red text-warm-cream shadow-lg' : 'text-warm-cream/40 hover:text-warm-cream')}
             >
-              <Video size={14} className="inline mr-2 -mt-0.5" />
-              {t('discourses.discourses')}
-            </button>
+              <Video size={14} className="inline mr-2 -mt-0.5" />Discourses</button>
             <button
               onClick={() => setViewMode('shlokas')}
               className={"px-8 py-2.5 rounded-full font-ui text-[10px] tracking-widest uppercase transition-all font-semibold " + (viewMode === 'shlokas' ? 'bg-sacred-red text-warm-cream shadow-lg' : 'text-warm-cream/40 hover:text-warm-cream')}
             >
-              <BookOpen size={14} className="inline mr-2 -mt-0.5" />
-              {t('discourses.gitaShlokas')}
-            </button>
+              <BookOpen size={14} className="inline mr-2 -mt-0.5" /> Gita Shlokas</button>
           </div>
         </div>
       </div>
@@ -1446,19 +1497,17 @@ const DiscoursesSection = () => {
             <div />
 
             <div className="flex flex-col sm:flex-row gap-4 w-full lg:w-auto">
-              {filterValue !== 'Gita' && (
-                <div className="relative group flex-1 sm:w-64">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-warm-cream/20 group-focus-within:text-sacred-red transition-colors" size={18} />
-                  <input
-                    type="text"
-                    placeholder={t('discourses.search')}
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="w-full bg-warm-cream/5 border border-warm-cream/10 rounded-full py-3 pl-12 pr-6 text-warm-cream font-sans text-sm focus:outline-none focus:border-sacred-red transition-all"
-                  />
-                </div>
-              )}
-            <div className="flex items-center gap-3">
+              <div className="relative group flex-1 sm:w-64">
+                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-warm-cream/20 group-focus-within:text-sacred-red transition-colors" size={18} />
+                <input
+                  type="text"
+                  placeholder='Search series or title...'
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="w-full bg-warm-cream/5 border border-warm-cream/10 rounded-full py-3 pl-12 pr-6 text-warm-cream font-sans text-sm focus:outline-none focus:border-sacred-red transition-all"
+                />
+              </div>
+              <div className="flex items-center gap-3">
               <div className="flex bg-warm-cream/5 border border-warm-cream/10 p-1 rounded-full">
                 {(['topic', 'series', 'type'] as const).map((filter) => (
                   <button
@@ -1467,25 +1516,21 @@ const DiscoursesSection = () => {
                     className={`px-6 py-2 rounded-full font-ui text-[10px] tracking-widest uppercase transition-all ${activeFilter === filter ? 'bg-sacred-red text-warm-cream' : 'text-warm-cream/40 hover:text-warm-cream'
                       }`}
                   >
-                    {t('filter.' + filter)}
+                    {filter.charAt(0).toUpperCase() + filter.slice(1)}
                   </button>
                 ))}
               </div>
-              <LanguageSelector />
             </div>
           </div>
         </div>
 
         {/* Filter Values */}
-        {filterValue !== 'Gita' && (
         <div className="flex flex-wrap gap-3 mb-12">
           <button
             onClick={() => setFilterValue('All')}
             className={`px-4 py-1.5 rounded-full border text-[11px] font-ui tracking-wider transition-all ${filterValue === 'All' ? 'bg-warm-cream text-neutral-900 border-warm-cream' : 'bg-transparent text-warm-cream/40 border-warm-cream/10 hover:border-warm-cream/30'
               }`}
-          >
-            {t('discourses.all')}
-          </button>
+          >ALL</button>
           {categories[activeFilter].map((val) => (
             <button
               key={val}
@@ -1497,34 +1542,23 @@ const DiscoursesSection = () => {
             </button>
           ))}
         </div>
-        )}
 
       {/* Flowing Menu -- full width */}
       <div className="h-[70vh] min-h-[400px]">
         <FlowingMenu
-          items={filterValue === 'Gita' ? paginatedShlokas.map(s => ({
-            text: s.context,
-            hoverText: s.transliteration,
-            subtext: s.english,
-            image: '',
-            link: "#"
-          })) : filteredDiscourses.map(d => ({
-            text: d.title,
-            image: d.thumbnail,
-            link: "#"
-          }))}
+          items={activeFlowItems}
         />
       </div>
 
       {/* Pagination */}
-      {filterValue === 'Gita' && totalShlokaPages > 1 && (
+      {totalFlowPages > 1 && (
         <div className="flex items-center justify-center gap-3 mt-8">
-          {Array.from({ length: totalShlokaPages }, (_, i) => (
+          {Array.from({ length: totalFlowPages }, (_, i) => (
             <button
               key={i}
-              onClick={() => setShlokaPage(i)}
+              onClick={() => setFlowPage(i)}
               className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${
-                shlokaPage === i
+                flowPage === i
                   ? 'bg-sacred-red text-warm-cream'
                   : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
               }`}
@@ -1597,7 +1631,7 @@ const DiscoursesSection = () => {
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
             >
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                {GITA_SHLOKAS.map((shloka) => {
+                {paginatedShlokas.map((shloka) => {
                   const isExpanded = expandedShloka === shloka.id;
                   const transliterationLines = shloka.transliteration.split('\n');
                   return (
@@ -1608,8 +1642,7 @@ const DiscoursesSection = () => {
                       className="group cursor-pointer bg-warm-cream/5 border border-warm-cream/10 rounded-2xl p-6 hover:border-sacred-red/30 transition-all duration-300"
                     >
                       <div className="flex items-start justify-between mb-3">
-                        <span className="font-ui text-[10px] tracking-widest uppercase text-sacred-red font-semibold">
-                          {t('discourses.chapter')} {shloka.chapter}, {t('discourses.verse')} {shloka.verse}
+                        <span className="font-ui text-[10px] tracking-widest uppercase text-sacred-red font-semibold"> Chapter {shloka.chapter}, 'Verse' {shloka.verse}
                         </span>
                         <motion.div
                           animate={{ rotate: isExpanded ? 180 : 0 }}
@@ -1642,7 +1675,7 @@ const DiscoursesSection = () => {
                             className="overflow-hidden"
                           >
                             <div className="pt-4 mt-4 border-t border-warm-cream/10">
-                              <span className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/30 mb-1 block">{t('discourses.meaning')}</span>
+                              <span className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/30 mb-1 block">Meaning</span>
                               <p className="font-sans text-warm-cream/80 text-sm leading-relaxed mt-1">
                                 {shloka.english}
                               </p>
@@ -1658,12 +1691,30 @@ const DiscoursesSection = () => {
           </AnimatePresence>
         </div>
       )}
+
+      {/* Gita filter pagination */}
+      {filterValue === 'Gita' && totalShlokaPages > 1 && (
+        <div className="flex items-center justify-center gap-3 mt-8">
+          {Array.from({ length: totalShlokaPages }, (_, i) => (
+            <button
+              key={i}
+              onClick={() => setShlokaPage(i)}
+              className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${
+                shlokaPage === i
+                  ? 'bg-sacred-red text-warm-cream'
+                  : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
+              }`}
+            >
+              {i + 1}
+            </button>
+          ))}
+        </div>
+      )}
     </section>
   );
 };
 
 const InteractiveDarshan = () => {
-  const { t } = useLanguage();
   const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -1685,7 +1736,7 @@ const InteractiveDarshan = () => {
       <div
         className="absolute inset-0 z-0 bg-cover bg-center origin-center transition-transform duration-700 group-hover/darshan:scale-105"
         style={{
-          backgroundImage: 'url("https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png")',
+          backgroundImage: `url("${courtallomTempleImage}")`,
           WebkitMaskImage: `radial-gradient(circle 385px at ${mousePos.x}% ${mousePos.y}%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0) 100%)`,
           maskImage: `radial-gradient(circle 385px at ${mousePos.x}% ${mousePos.y}%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0) 100%)`
         }}
@@ -1702,15 +1753,9 @@ const InteractiveDarshan = () => {
           transition={{ duration: 1.5, delay: 0.5 }}
           className="space-y-4"
         >
-          <span className="font-ui text-[10px] tracking-[0.6em] uppercase text-sacred-red font-bold block mb-4">
-            {t('darshan.subtitle')}
-          </span>
-          <h2 className="text-4xl md:text-6xl lg:text-8xl text-warm-cream font-serif italic font-light drop-shadow-[0_0_15px_rgba(253,251,247,0.3)]">
-            {t('darshan.title')}
-          </h2>
-          <p className="text-warm-cream/30 font-ui text-[10px] tracking-widest uppercase mt-8 animate-pulse">
-            {t('darshan.hint')}
-          </p>
+          <span className="font-ui text-[10px] tracking-[0.6em] uppercase text-sacred-red font-bold block mb-4"> Inner Sanctum</span>
+          <h2 className="text-4xl md:text-6xl lg:text-8xl text-warm-cream font-serif italic font-light drop-shadow-[0_0_15px_rgba(253,251,247,0.3)]"> Seek the Light Within</h2>
+          <p className="text-warm-cream/30 font-ui text-[10px] tracking-widest uppercase mt-8 animate-pulse"> Move your light across the darkness</p>
         </motion.div>
       </div>
 
@@ -1722,7 +1767,6 @@ const InteractiveDarshan = () => {
 };
 
 const InteractiveDarshan2 = () => {
-  const { t } = useLanguage();
   const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
   const sectionRef = useRef<HTMLDivElement>(null);
 
@@ -1770,15 +1814,9 @@ const InteractiveDarshan2 = () => {
           transition={{ duration: 1.5, delay: 0.5 }}
           className="space-y-4"
         >
-          <span className="font-ui text-[10px] tracking-[0.6em] uppercase text-sacred-red font-bold block mb-4">
-            {t('darshan2.subtitle')}
-          </span>
-          <h2 className="text-2xl md:text-2xl lg:text-2xl text-warm-cream font-serif italic font-light drop-shadow-[0_0_15px_rgba(253,251,247,0.3)]">
-            {t('darshan2.title')}
-          </h2>
-          <p className="text-warm-cream/30 font-ui text-[10px] tracking-widest uppercase mt-8 animate-pulse">
-            {t('darshan.hint')}
-          </p>
+          <span className="font-ui text-[10px] tracking-[0.6em] uppercase text-sacred-red font-bold block mb-4"> Sacred Presence</span>
+          <h2 className="text-2xl md:text-2xl lg:text-2xl text-warm-cream font-serif italic font-light drop-shadow-[0_0_15px_rgba(253,251,247,0.3)]"> Feel the Divine</h2>
+          <p className="text-warm-cream/30 font-ui text-[10px] tracking-widest uppercase mt-8 animate-pulse"> Move your light across the darkness</p>
         </motion.div>
       </div>
 
@@ -1874,7 +1912,6 @@ const DeityCard = ({
   onBook: (d: typeof DEITIES[0]) => void;
   onSchedule: (d: typeof DEITIES[0]) => void;
 }) => {
-  const { t } = useLanguage();
   return (
   <motion.div
     initial={{ opacity: 0, y: 30 }}
@@ -1905,15 +1942,11 @@ const DeityCard = ({
         <button
           onClick={() => onSchedule(deity)}
           className="flex-1 text-center bg-spiritual-gold text-neutral-900 font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white transition-colors"
-        >
-          {t('deities.viewSchedule')}
-        </button>
+        > View Schedule</button>
         <button
           onClick={() => onBook(deity)}
           className="flex-1 text-center border border-white text-white font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white hover:text-neutral-900 transition-colors"
-        >
-          {t('deities.bookSeva')}
-        </button>
+        > Book Seva</button>
       </div>
     </div>
 
@@ -1923,7 +1956,7 @@ const DeityCard = ({
       <p className="text-neutral-600 text-sm leading-relaxed flex-1 line-clamp-3">{deity.description}</p>
       {deity.sevas.length > 0 && (
         <div className="mt-4">
-          <p className="font-ui text-[9px] tracking-widest uppercase text-sacred-red/60 font-semibold mb-2">{t('deities.sevas')}</p>
+          <p className="font-ui text-[9px] tracking-widest uppercase text-sacred-red/60 font-semibold mb-2">Sevas</p>
           <div className="flex flex-wrap gap-1.5">
             {deity.sevas.map(s => (
               <span key={s} className="bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-wide px-2.5 py-0.5 rounded-full border border-sacred-red/10">
@@ -1935,13 +1968,9 @@ const DeityCard = ({
       )}
       <div className="mt-4 flex gap-2">
         <button onClick={() => onSchedule(deity)}
-          className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">
-          {t('deities.schedule')}
-        </button>
+          className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">Schedule</button>
         <button onClick={() => onBook(deity)}
-          className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all">
-          {t('deities.bookSeva')}
-        </button>
+          className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all"> Book Seva</button>
       </div>
     </div>
   </motion.div>
@@ -1953,14 +1982,35 @@ const DeitiesSection = ({ onBook, onSchedule }: {
   onBook: (d: typeof DEITIES[0]) => void;
   onSchedule: (d: typeof DEITIES[0]) => void;
 }) => {
-  const { t } = useLanguage();
+  const [liveSchedule, setLiveSchedule] = useState<{ time: string; name: string; description: string }[]>([]);
+
+  useEffect(() => {
+    const today = new Date().getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
+    (async () => {
+      const { data } = await supabase
+        .from('ref_slots')
+        .select('time, name')
+        .filter('available_days', 'cs', `{${today}}`)
+        .eq('is_active', true)
+        .order('sort_order');
+      if (data && data.length > 0) {
+        setLiveSchedule(
+          (data as { time: string; name: string }[]).map(s => ({
+            time: s.time,
+            name: s.name,
+            description: '',
+          }))
+        );
+      }
+    })();
+  }, []);
+
+  const displaySchedule = liveSchedule.length > 0 ? liveSchedule : DAILY_SEVA_SCHEDULE;
   return (
   <section id="deities" className="bg-warm-cream py-16 md:py-24">
     <div className="max-w-7xl mx-auto px-4">
-      <SectionHeading subtitle={t('deities.subtitle')} title={t('deities.title')} centered />
-      <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed">
-        {t('deities.description')}
-      </p>
+      <SectionHeading subtitle='Sacred Worship' title='Deities & Nithya Seva' centered />
+      <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> Experience divine darshan of our sacred deities, each with their unique spiritual significance and daily worship rituals preserved for generations.</p>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {DEITIES.map(d => <DeityCard key={d.id} deity={d} onBook={onBook} onSchedule={onSchedule} />)}
@@ -1968,12 +2018,12 @@ const DeitiesSection = ({ onBook, onSchedule }: {
 
       {/* Daily Seva Schedule */}
       <div className="mt-20">
-        <SectionHeading subtitle={t('deities.daily.subtitle')} title={t('deities.daily.title')} centered />
+        <SectionHeading subtitle='Temple Timings' title='Daily Seva Schedule' centered />
         <div className="relative max-w-3xl mx-auto mt-10">
           {/* vertical line */}
           <div className="absolute left-1/2 -translate-x-px top-0 bottom-0 w-px bg-sacred-red/20" />
           <div className="space-y-8">
-            {DAILY_SEVA_SCHEDULE.map((seva, i) => (
+            {displaySchedule.map((seva, i) => (
               <motion.div
                 key={seva.name}
                 initial={{ opacity: 0, x: i % 2 === 0 ? -24 : 24 }}
@@ -1993,9 +2043,7 @@ const DeitiesSection = ({ onBook, onSchedule }: {
             ))}
           </div>
         </div>
-        <p className="text-center text-neutral-400 text-xs mt-10 max-w-xl mx-auto">
-          {t('deities.daily.note')}
-        </p>
+        <p className="text-center text-neutral-400 text-xs mt-10 max-w-xl mx-auto"> Schedules are indicative and may vary on festival days. Please check Events for the latest timings and special celebrations.</p>
       </div>
     </div>
   </section>
@@ -2004,7 +2052,6 @@ const DeitiesSection = ({ onBook, onSchedule }: {
 
 // ── Timeline Section ───────────────────────────────────────────────────────────
 const TimelineSection = () => {
-  const { t } = useLanguage();
   const timelineEvents = [
     {
       year: '1868',
@@ -2071,10 +2118,8 @@ const TimelineSection = () => {
   return (
     <section id="timeline" className="bg-neutral-950 py-16 md:py-24 border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4">
-        <SectionHeading subtitle={t('timeline.subtitle')} title={t('timeline.title')} centered dark />
-        <p className="text-center text-warm-cream/50 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed">
-          {t('timeline.description')}
-        </p>
+        <SectionHeading subtitle='Historical Journey' title='Timeline of Sri Siddheswari Peetham' centered dark />
+        <p className="text-center text-warm-cream/50 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> From the birth of Sri Mounaswamy to the establishment of a living spiritual sanctuary, witness the divine unfoldment of our sacred lineage.</p>
 
         <div className="relative max-w-4xl mx-auto">
           {/* Vertical line */}
@@ -2121,7 +2166,6 @@ const TimelineSection = () => {
 
 // ── Miracles Section ───────────────────────────────────────────────────────────
 const MiraclesSection = () => {
-  const { t } = useLanguage();
   const omIcon = <span className="text-white text-2xl font-bold" style={{ fontFamily: 'serif', letterSpacing: '-1px' }}>ॐ</span>;
 
   const miracles = [
@@ -2129,35 +2173,33 @@ const MiraclesSection = () => {
       title: 'Naadi Ganapathi',
       description: 'In 1938, Sri Mounaswamy installed the idol of Sri Ganapathi. After the rituals concluded, devotees observed a pulse-like sound emanating from the idol. Scientists and local authorities inspected and confirmed the phenomenon, declaring that the sound was naturally occurring.',
       icon: omIcon,
-      image: 'https://srisiddheshwaripeetham.com/naadi-ganapathi-exact.jpg'
+      image: naadiGanapathi
     },
     {
       title: 'Divine Manifestation of Money',
       description: 'Sri Mounaswamy sustained his physical body with temple prasadam. The money required for purchasing prasadam was manifested by simply shaking his hands, demonstrating his complete surrender to divine will.',
       icon: omIcon,
-      image: 'https://srisiddheshwaripeetham.com/_next/image?url=%2Fmounaswami%2Fmouna-swami-tapas.jpg&w=828&q=75'
+      image: mounaSwamiTapasImg
     },
     {
       title: 'Locked Temple Samadhi',
       description: 'Mounaswamy frequently immersed in deep Samadhi. Unwilling to disturb him, temple authorities used to lock the doors from outside. Even if the doors were locked, Mounaswamy would still enter and exit, astounding devotees.',
       icon: omIcon,
-      image: 'https://srisiddheshwaripeetham.com/_next/image?url=%2FSiddheswarananda%20Bharati%2Fsiddheswarananda-bharati-current.jpg&w=828&q=75'
+      image: siddheswaranandaBharatiImg
     },
     {
       title: 'Divine Light During Installation',
       description: 'During the installation of Sri Dandayudhapani in 1910, Sri Mounaswamy miraculously created nine gems with his bare hands. A divine ray of light emanated from the idol and remained for a long time, blessing all devotees.',
       icon: omIcon,
-      image: 'https://srisiddheshwaripeetham.com/sri-raja-rajeswari-exact.png'
+      image: sriRajaRajeswariImg
     }
   ];
 
   return (
     <section id="miracles" className="bg-warm-cream py-16 md:py-24">
       <div className="max-w-7xl mx-auto px-4">
-        <SectionHeading subtitle={t('miracles.subtitle')} title={t('miracles.title')} centered />
-        <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed">
-          {t('miracles.description')}
-        </p>
+        <SectionHeading subtitle='Divine Experiences' title='Miracles & Spiritual Phenomena' centered />
+        <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> Witness the divine manifestations and miraculous events that have graced Sri Siddheswari Peetham through the grace of Sri Mounaswamy and our sacred deities.</p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
           {miracles.map((miracle, i) => (
@@ -2195,7 +2237,6 @@ const MiraclesSection = () => {
 
 // ── Homam Section ──────────────────────────────────────────────────────────────
 const HomamSection = () => {
-  const { t } = useLanguage();
   const [form, setForm] = useState({ type: '', date: '', name: '', gotra: '', nakshatra: '', sankalpa: '' });
   const [submitted, setSubmitted] = useState(false);
   const [procedureOpen, setProcedureOpen] = useState(false);
@@ -2211,10 +2252,8 @@ const HomamSection = () => {
   return (
     <section id="homam" className="bg-neutral-950 py-16 md:py-24 border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4">
-        <SectionHeading subtitle={t('homam.subtitle')} title={t('homam.title')} centered dark />
-        <p className="text-center text-warm-cream/50 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed">
-          {t('homam.description')}
-        </p>
+        <SectionHeading subtitle='Vedic Fire Ritual' title='Homam' centered dark />
+        <p className="text-center text-warm-cream/50 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> Homam (Havan) is a sacred Vedic fire ritual performed for purification, protection, and fulfillment of noble intentions.</p>
 
         {/* Procedure accordion */}
         <div className="max-w-3xl mx-auto mb-14">
@@ -2222,7 +2261,7 @@ const HomamSection = () => {
             onClick={() => setProcedureOpen(o => !o)}
             className="w-full flex items-center justify-between px-6 py-4 bg-white/5 hover:bg-white/8 border border-white/10 rounded-xl text-warm-cream font-ui text-xs tracking-widest uppercase font-semibold transition-colors"
           >
-            <span>{t('homam.procedure')}</span>
+            <span>Standard Homa Procedure (Overview)</span>
             <ChevronRight size={16} className={`transition-transform duration-300 ${procedureOpen ? 'rotate-90' : ''}`} />
           </button>
           {procedureOpen && (
@@ -2238,9 +2277,7 @@ const HomamSection = () => {
                 </li>
               ))}
               <li className="pt-2">
-                <a href="#" className="text-spiritual-gold font-ui text-xs tracking-widest uppercase underline underline-offset-4">
-                  {t('homam.download')}
-                </a>
+                <a href="#" className="text-spiritual-gold font-ui text-xs tracking-widest uppercase underline underline-offset-4"> Download: Homa Procedure (PDF)</a>
               </li>
             </motion.ol>
           )}
@@ -2250,7 +2287,7 @@ const HomamSection = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 max-w-6xl mx-auto">
           {/* Left: Homam type cards */}
           <div>
-            <h3 className="font-serif text-3xl text-warm-cream mb-8">{t('homam.available')}</h3>
+            <h3 className="font-serif text-3xl text-warm-cream mb-8">Available Homams</h3>
             <div className="space-y-6">
               {HOMAM_TYPES.map(h => (
                 <motion.div
@@ -2269,9 +2306,7 @@ const HomamSection = () => {
                       <button
                         onClick={() => setForm(f => ({ ...f, type: h.id }))}
                         className="font-ui text-[10px] tracking-widest uppercase font-semibold text-sacred-red border border-sacred-red/40 px-4 py-2 rounded-lg hover:bg-sacred-red hover:text-white transition-all"
-                      >
-                        {t('homam.bookSeva')}
-                      </button>
+                      > Book Seva</button>
                     </div>
                   </div>
                 </motion.div>
@@ -2281,7 +2316,7 @@ const HomamSection = () => {
 
           {/* Right: Booking form */}
           <div>
-            <h3 className="font-serif text-3xl text-warm-cream mb-8">{t('homam.offer')}</h3>
+            <h3 className="font-serif text-3xl text-warm-cream mb-8">Offer a Homam</h3>
             {submitted ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
@@ -2289,13 +2324,13 @@ const HomamSection = () => {
                 className="text-center py-12 px-6 bg-white/5 border border-spiritual-gold/30 rounded-2xl"
               >
                 <div className="text-4xl mb-4">🙏</div>
-                <h4 className="font-serif text-2xl text-spiritual-gold mb-3">{t('homam.requestReceived')}</h4>
-                <p className="text-warm-cream/50 text-sm">{t('homam.requestMessage')}</p>
+                <h4 className="font-serif text-2xl text-spiritual-gold mb-3">Request Received</h4>
+                <p className="text-warm-cream/50 text-sm">Our team will contact you to confirm the schedule. May the divine blessings be upon you.</p>
               </motion.div>
             ) : (
               <form onSubmit={handleSubmit} className="bg-white/5 border border-white/10 rounded-2xl p-7 space-y-5 sticky top-24">
                 <div>
-                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">{t('homam.title')}</label>
+                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">Homam</label>
                   <select
                     name="type"
                     value={form.type}
@@ -2303,12 +2338,12 @@ const HomamSection = () => {
                     required
                     className="w-full bg-white/8 border border-white/15 rounded-xl px-4 py-3 text-warm-cream text-sm focus:outline-none focus:border-sacred-red/60 transition-colors"
                   >
-                    <option value="" disabled>{t('homam.select')}</option>
+                    <option value="" disabled>Select a Homam</option>
                     {HOMAM_TYPES.map(h => <option key={h.id} value={h.id}>{h.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">{t('homam.preferredDate')}</label>
+                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">Preferred Date</label>
                   <input
                     type="date"
                     name="date"
@@ -2319,9 +2354,9 @@ const HomamSection = () => {
                   />
                 </div>
                 {[
-                  { name: 'name', label: t('homam.devoteeName'), placeholder: t('homam.namePlaceholder') },
-                  { name: 'gotra', label: t('homam.gotra'), placeholder: t('homam.gotraPlaceholder') },
-                  { name: 'nakshatra', label: t('homam.nakshatra'), placeholder: t('homam.nakshatraPlaceholder') },
+                  { name: 'name', label: 'Devotee Name', placeholder: 'Your full name' },
+                  { name: 'gotra', label: 'Gotra', placeholder: 'Your gotra' },
+                  { name: 'nakshatra', label: 'Nakshatra', placeholder: 'Your birth star' },
                 ].map(f => (
                   <div key={f.name}>
                     <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">{f.label}</label>
@@ -2336,22 +2371,20 @@ const HomamSection = () => {
                   </div>
                 ))}
                 <div>
-                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">{t('homam.sankalpa')}</label>
+                  <label className="block font-ui text-[10px] tracking-widest uppercase text-warm-cream/50 mb-2">Sankalpa / Notes</label>
                   <textarea
                     name="sankalpa"
                     value={form.sankalpa}
                     onChange={handleChange}
                     rows={3}
-                    placeholder={t('homam.sankalpaPlaceholder')}
+                    placeholder='Your intention or prayer...'
                     className="w-full bg-white/8 border border-white/15 rounded-xl px-4 py-3 text-warm-cream text-sm placeholder-white/20 focus:outline-none focus:border-sacred-red/60 transition-colors resize-none"
                   />
                 </div>
                 <button
                   type="submit"
                   className="w-full bg-sacred-red text-white font-ui text-xs tracking-widest uppercase font-semibold py-3.5 rounded-xl hover:bg-neutral-900 transition-all active:scale-[0.98]"
-                >
-                  {t('homam.submit')}
-                </button>
+                > Submit Request</button>
               </form>
             )}
           </div>
@@ -2426,11 +2459,10 @@ const GuruHorizontalTimeline = ({
 };
 
 export default function App() {
-  const { t } = useLanguage();
   const [isMuted, setIsMuted] = useState(true);
   const [currentTrack, setCurrentTrack] = useState(AUDIO_TRACKS[0].id);
   const [trackMenuOpen, setTrackMenuOpen] = useState(false);
-  const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'booking-status' | 'admin'> = {
+  const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin'> = {
     '/': 'home',
     '/about': 'about',
     '/donate': 'donate',
@@ -2439,6 +2471,7 @@ export default function App() {
     '/swami': 'swami',
     '/activities': 'activities',
     '/publications': 'publications',
+    '/spiritual-updates': 'spiritual-updates',
     '/bookings': 'booking-status',
     '/admin': 'admin',
   };
@@ -2455,12 +2488,12 @@ export default function App() {
     return 0;
   };
 
-  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'booking-status' | 'admin'>(() => {
+  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin'>(() => {
     if (typeof window === 'undefined') return 'home';
     return getPageFromPath();
   });
 
-  const [heroStyle, setHeroStyle] = useState<'primary' | 'secondary'>('primary');
+  const [heroStyle, setHeroStyle] = useState<'primary' | 'secondary'>('secondary');
 
   // ── Admin auth state ──────────────────────────────────────────────────────────
   const [adminAuthState, setAdminAuthState] = useState<'login' | 'dashboard'>('login');
@@ -2576,6 +2609,7 @@ export default function App() {
   const goToContactPage = () => navigate('/contact');
   const goToActivitiesPage = () => navigate('/activities');
   const goToPublicationsPage = () => navigate('/publications');
+  const goToSpiritualUpdatesPage = () => navigate('/spiritual-updates');
 
   useEffect(() => {
     if (page === 'home' && pendingScrollTarget.current) {
@@ -2830,22 +2864,6 @@ export default function App() {
   },
   {
     "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "Sri Siddheswari Peetham",
-    "url": "https://srisiddheshwaripeetham.com",
-    "description": "Official website of Sri Siddheswari Peetham, Courtallam - a sacred spiritual sanctuary preserving Sanatana Dharma.",
-    "inLanguage": ["en", "te"],
-    "potentialAction": {
-      "@type": "SearchAction",
-      "target": {
-        "@type": "EntryPoint",
-        "urlTemplate": "https://srisiddheshwaripeetham.com/?s={search_term_string}"
-      },
-      "query-input": "required name=search_term_string"
-    }
-  },
-  {
-    "@context": "https://schema.org",
     "@type": "BreadcrumbList",
     "name": "Breadcrumb",
     "itemListElement": [
@@ -2916,7 +2934,7 @@ export default function App() {
                 transition={{ duration: 0.18 }}
                 className="bg-neutral-900/95 backdrop-blur-xl border border-sacred-red/20 rounded-2xl overflow-hidden shadow-2xl"
               >
-                <p className="px-4 pt-3 pb-1.5 font-ui text-[9px] tracking-[0.3em] uppercase text-warm-cream/30">{t('audio.ambient')}</p>
+                <p className="px-4 pt-3 pb-1.5 font-ui text-[9px] tracking-[0.3em] uppercase text-warm-cream/30">Ambient Track</p>
                 {AUDIO_TRACKS.map(track => (
                   <button
                     key={track.id}
@@ -2935,7 +2953,7 @@ export default function App() {
                   className="w-full flex items-center gap-3 px-4 py-2.5 pb-3 hover:bg-sacred-red/10 transition-colors text-left"
                 >
                   <span className={`font-ui text-[9px] tracking-widest uppercase whitespace-nowrap ${isMuted ? 'text-warm-cream/30' : 'text-spiritual-gold'}`}>
-                    {isMuted ? t('audio.unmuted') : t('audio.playing')}
+                    {isMuted ? 'Unmuted off' : 'Playing'}
                   </span>
                 </button>
               </motion.div>
@@ -2965,7 +2983,6 @@ export default function App() {
         </div>}
 
         {page !== 'admin' && <SpiritualChatbot />}
-        {page !== 'admin' && <LanguagePrompt />}
 
         {/* ── Seva Booking Modal ── */}
         {page !== 'admin' && <SevaBookingModal
@@ -3000,6 +3017,7 @@ export default function App() {
             '/swami': () => goToSwamiPage(0),
             '/activities': goToActivitiesPage,
             '/publications': goToPublicationsPage,
+            '/spiritual-updates': goToSpiritualUpdatesPage,
             '/bookings': () => navigate('/bookings'),
           };
           const sectionHandlers: Record<string, string> = {
@@ -3039,6 +3057,8 @@ export default function App() {
           <ActivitiesPage onBack={goToHomePage} />
         ) : page === 'publications' ? (
           <PublicationsPage onBack={goToHomePage} />
+        ) : page === 'spiritual-updates' ? (
+          <SpiritualUpdatesPage onBack={goToHomePage} />
         ) : page === 'booking-status' ? (
           <BookingStatusPage onBack={goToHomePage} />
         ) : page === 'admin' ? (
@@ -3103,9 +3123,7 @@ export default function App() {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-[#2D1A0A]/80 mb-6 block">
-                        {t('hero.established')}
-                      </span>
+                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-[#2D1A0A]/80 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
                       <motion.h1
                         initial="hidden"
                         animate="visible"
@@ -3126,9 +3144,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.silence')}
-                          </motion.span>
+                          >Silence</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block mr-4">
                           <motion.span
@@ -3137,9 +3153,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.is')}
-                          </motion.span>
+                          >is</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block">
                           <motion.span
@@ -3148,9 +3162,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.the')}
-                          </motion.span>
+                          >the</motion.span>
                         </div>
                         <br />
                         <div className="overflow-hidden inline-block mr-4 italic font-light opacity-60">
@@ -3160,9 +3172,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.greatest')}
-                          </motion.span>
+                          >Greatest</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block italic font-light opacity-60">
                           <motion.span
@@ -3171,20 +3181,16 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.speech')}
-                          </motion.span>
+                          >Speech</motion.span>
                         </div>
                       </motion.h1>
                       <p className="text-[#2D1A0A]/70 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        {t('hero.description')}
+                        'Founded by Sri Mounaswamy in Courtallam\'s sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
                       </p>
                   <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                    <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">{t('hero.explore')}</button>
+                    <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                     <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red to-transparent opacity-50"></div>
-                    <button className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm">
-                      {t('hero.virtualTour')}
-                    </button>
+                    <button className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                   </div>
                 </motion.div>
               </div>
@@ -3233,9 +3239,7 @@ export default function App() {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block">
-                        {t('hero.established')}
-                      </span>
+                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
                       <motion.h1
                         initial="hidden"
                         animate="visible"
@@ -3256,9 +3260,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.silence')}
-                          </motion.span>
+                          >Silence</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block mr-4">
                           <motion.span
@@ -3267,9 +3269,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.is')}
-                          </motion.span>
+                          >is</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block">
                           <motion.span
@@ -3278,9 +3278,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.the')}
-                          </motion.span>
+                          >the</motion.span>
                         </div>
                         <br />
                         <div className="overflow-hidden inline-block mr-4 italic font-light opacity-60">
@@ -3290,9 +3288,7 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.greatest')}
-                          </motion.span>
+                          >Greatest</motion.span>
                         </div>
                         <div className="overflow-hidden inline-block italic font-light opacity-60">
                           <motion.span
@@ -3301,20 +3297,16 @@ export default function App() {
                               visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
                             }}
                             className="inline-block"
-                          >
-                            {t('hero.speech')}
-                          </motion.span>
+                          >Speech</motion.span>
                         </div>
                       </motion.h1>
                       <p className="text-warm-cream/50 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        {t('hero.description')}
+                        'Founded by Sri Mounaswamy in Courtallam\'s sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
                       </p>
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                        <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">{t('hero.explore')}</button>
+                        <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                         <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red/50 to-transparent opacity-50"></div>
-                        <button className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm">
-                          {t('hero.virtualTour')}
-                        </button>
+                        <button className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                       </div>
                     </motion.div>
                   </div>
@@ -3344,17 +3336,12 @@ export default function App() {
                   whileInView={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.8 }}
                 >
-                  <SectionHeading subtitle={t('about.subtitle')} title={t('about.title')} />
+                  <SectionHeading subtitle='Rooted in Tradition' title='The Legacy of Silence' />
                   <div className="space-y-6 text-neutral-600 leading-relaxed text-lg">
-                    <p>
-                      {t('about.para1')}
-                    </p>
-                    <p>
-                      {t('about.para2')}
-                    </p>
+                    <p> Sri Siddheswari Peetham, located in the scenic town of Courtallam, was founded by the legendary Mouna Swamy. Known for his profound vow of silence, he established this Peetham as a sanctuary for those seeking spiritual solace.</p>
+                    <p> Our philosophy centers on the transformative power of Mouna (Silence), which allows the soul to hear the whisper of the divine and find peace amidst the chaos of the modern world.</p>
                     <div className="pt-2">
-                      <a href="#about" onClick={(event) => { event.preventDefault(); goToAboutPage(); }} className="inline-flex items-center gap-2 text-sacred-red font-semibold group">
-                        {t('about.learnMore')} <ChevronRight className="transition-transform group-hover:translate-x-1" size={20} />
+                      <a href="#about" onClick={(event) => { event.preventDefault(); goToAboutPage(); }} className="inline-flex items-center gap-2 text-sacred-red font-semibold group"> Learn about our history<ChevronRight className="transition-transform group-hover:translate-x-1" size={20} />
                       </a>
                     </div>
                   </div>
@@ -3367,7 +3354,7 @@ export default function App() {
                 >
                   <motion.img
                     style={{ y: aboutY }}
-                    src="https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png"
+                    src={courtallomTempleImage}
                     alt="Temple Entrance"
                     loading="lazy"
                     className="w-full h-full object-cover scale-110"
@@ -3384,14 +3371,10 @@ export default function App() {
                   className="z-[110] bg-warm-cream/95 backdrop-blur-md pt-4 pb-3 border-b border-sacred-red/5"
                 >
                   <div className="max-w-7xl mx-auto px-4">
-                    <span className="font-ui text-[9px] tracking-[0.28em] uppercase text-sacred-red/70 font-semibold block mb-2">
-                      {t('guru.subtitle')}
-                    </span>
+                    <span className="font-ui text-[9px] tracking-[0.28em] uppercase text-sacred-red/70 font-semibold block mb-2"> Succession of Wisdom</span>
                     <div className="flex items-center gap-4 mb-3">
                       <div className="h-[1px] bg-spiritual-gold/40 flex-1" />
-                      <h2 className="text-3xl md:text-4xl lg:text-5xl text-neutral-900 leading-tight whitespace-nowrap font-serif">
-                        {t('guru.title')}
-                      </h2>
+                      <h2 className="text-3xl md:text-4xl lg:text-5xl text-neutral-900 leading-tight whitespace-nowrap font-serif"> Guru Parampara</h2>
                       <div className="h-[1px] bg-spiritual-gold/40 flex-1" />
                     </div>
                     <div className="mt-3">
@@ -3448,9 +3431,7 @@ export default function App() {
                                   <button
                                     onClick={() => goToSwamiPage(index)}
                                     className="lg:hidden inline-flex items-center gap-2 mt-5 text-spiritual-gold font-ui text-[10px] tracking-[0.2em] uppercase font-semibold hover:opacity-80 transition-opacity"
-                                  >
-                                    {t('guru.readMore')}
-                                    <ChevronRight size={13} />
+                                  > Read more about Swami<ChevronRight size={13} />
                                   </button>
                                 </motion.div>
                               </div>
@@ -3505,9 +3486,7 @@ export default function App() {
                               <button
                                 onClick={() => goToSwamiPage(activeGuruIndex)}
                                 className="inline-flex items-center gap-2 mt-7 text-sacred-red font-ui text-[10px] tracking-[0.2em] uppercase font-semibold hover:gap-3 transition-all duration-200"
-                              >
-                                {t('cta.readMoreSwami')}
-                                <ChevronRight size={13} />
+                              > Read more about Swami<ChevronRight size={13} />
                               </button>
                             </motion.div>
                           </AnimatePresence>
@@ -3528,14 +3507,14 @@ export default function App() {
                     <SwamijiPortrait />
                   </div>
                   <div className="lg:col-span-7 order-1 lg:order-2">
-                    <SectionHeading subtitle={t('guru.tradition')} title="Sri Siddheswarananda Bharathi Swamy" dark />
+                    <SectionHeading subtitle='The Living Tradition' title="Sri Siddheswarananda Bharathi Swamy" dark />
                     <div className="space-y-6 text-warm-cream/60 leading-relaxed text-lg italic font-serif border-l-2 border-sacred-red pl-8 mb-12">
                       "Spiritual realization is not about acquiring new things, but about revealing the eternal truth that is already within you."
                     </div>
                     <p className="text-warm-cream/40 text-lg leading-relaxed mb-8">
                       As the current Peethadhipathi, Swamiji continues the divine lineage with his profound wisdom in Vedas, Shastras, and modern science, bridging the gap for the contemporary seeker.
                     </p>
-                    <button className="sacred-button !bg-warm-cream !text-neutral-900 border-none" onClick={() => document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' })}>{t('cta.discoursesTeachings')}</button>
+                    <button className="sacred-button !bg-warm-cream !text-neutral-900 border-none" onClick={() => document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' })}>Discourses & Teachings</button>
                   </div>
                 </div>
               </div>
@@ -3552,7 +3531,7 @@ export default function App() {
             {/* Activities Section */}
             <section id="activities" className="bg-neutral-950 py-16 md:py-24 border-t border-white/5">
               <div className="max-w-7xl mx-auto px-4">
-                <SectionHeading subtitle={t('activities.subtitle')} title={t('activities.title')} centered dark />
+                <SectionHeading subtitle='Our Efforts' title='Compassion in Action' centered dark />
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
                   {ACTIVITIES.map((activity, index) => (
                     <SpotlightCard
@@ -3586,7 +3565,7 @@ export default function App() {
                             {activity.description}
                           </p>
                           <div className="mt-6 flex items-center gap-2 text-sacred-red opacity-0 group-hover:opacity-100 transition-opacity">
-                            <span className="font-ui text-[10px] tracking-widest uppercase font-bold">{t('cta.readDetails')}</span>
+                            <span className="font-ui text-[10px] tracking-widest uppercase font-bold">Read Details</span>
                             <ChevronRight size={14} />
                           </div>
                         </div>
@@ -3614,13 +3593,9 @@ export default function App() {
                   whileInView={{ opacity: 1, y: 0 }}
                   transition={{ duration: 1.2 }}
                 >
-                  <h2 className="text-4xl md:text-6xl text-warm-cream font-serif mb-8">{t('donate.title')}</h2>
-                  <p className="text-warm-cream/70 text-lg mb-12 max-w-2xl mx-auto">
-                    {t('donate.description')}
-                  </p>
-                  <button className="px-12 py-5 bg-warm-cream text-sacred-red font-ui text-sm tracking-[0.2em] uppercase font-bold hover:scale-105 transition-transform" onClick={() => goToDonatePage()}>
-                    {t('donate.button')}
-                  </button>
+                  <h2 className="text-4xl md:text-6xl text-warm-cream font-serif mb-8">Support the Mission</h2>
+                  <p className="text-warm-cream/70 text-lg mb-12 max-w-2xl mx-auto"> Your contributions help us maintain the Peetham, run the Veda Patasala, and expand our social service activities. Become a part of this divine legacy.</p>
+                  <button className="px-12 py-5 bg-warm-cream text-sacred-red font-ui text-sm tracking-[0.2em] uppercase font-bold hover:scale-105 transition-transform" onClick={() => goToDonatePage()}> Make a Donation</button>
                 </motion.div>
               </div>
             </section>
@@ -3644,9 +3619,7 @@ export default function App() {
             <span className="font-serif text-2xl lg:text-3xl font-bold text-warm-cream tracking-tighter mb-4 block">
               SRI SIDDHESHWARI <span className="font-light italic opacity-50">PEETHAM</span>
             </span>
-            <p className="text-warm-cream/40 max-w-sm mb-6 leading-relaxed text-sm">
-              {t('footer.devoted')}
-            </p>
+            <p className="text-warm-cream/40 max-w-sm mb-6 leading-relaxed text-sm"> Devoted to Sanatana Dharma and the spiritual upliftment of all beings.</p>
             <div className="flex gap-3">
               <a href="https://www.facebook.com/people/Courtallam-Sri-Siddheshwari-Peetam-Mounaswamy-mutt/61576632191990/" target="_blank" rel="noopener noreferrer" className="w-9 h-9 border border-warm-cream/10 rounded-full flex items-center justify-center text-warm-cream/40 hover:text-sacred-red hover:border-sacred-red transition-all">
                 <Facebook size={16} />
@@ -3665,46 +3638,44 @@ export default function App() {
 
           {/* Peetham */}
           <div>
-            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">{t('nav.peetham')}</h4>
+            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Peetham</h4>
             <ul className="space-y-3">
-              <li><a href="/" onClick={(e) => { e.preventDefault(); goToHomePage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.home')}</a></li>
-              <li><a href="/about" onClick={(e) => { e.preventDefault(); goToAboutPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.about')}</a></li>
-              <li><a href="/visit" onClick={(e) => { e.preventDefault(); goToVisitPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.visit')}</a></li>
-              <li><a href="/contact" onClick={(e) => { e.preventDefault(); goToContactPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.contact')}</a></li>
+              <li><a href="/" onClick={(e) => { e.preventDefault(); goToHomePage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Home</a></li>
+              <li><a href="/about" onClick={(e) => { e.preventDefault(); goToAboutPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">About</a></li>
+              <li><a href="/visit" onClick={(e) => { e.preventDefault(); goToVisitPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Visit</a></li>
+              <li><a href="/contact" onClick={(e) => { e.preventDefault(); goToContactPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Contact</a></li>
             </ul>
           </div>
 
           {/* Dharma */}
           <div>
-            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">{t('nav.dharma')}</h4>
+            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Dharma</h4>
             <ul className="space-y-3">
-              <li><a href="/swami" onClick={(e) => { e.preventDefault(); goToSwamiPage(0); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.swamiji')}</a></li>
-              <li><a href="/teachings" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#teachings'; navigate('/'); } else document.querySelector('#teachings')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.teachings')}</a></li>
-              <li><a href="/discourses" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#discourses'; navigate('/'); } else document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.discourses')}</a></li>
-              <li><a href="/deities" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#deities'; navigate('/'); } else document.querySelector('#deities')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.deities')}</a></li>
+              <li><a href="/swami" onClick={(e) => { e.preventDefault(); goToSwamiPage(0); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Swamiji</a></li>
+              <li><a href="/teachings" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#teachings'; navigate('/'); } else document.querySelector('#teachings')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Teachings</a></li>
+              <li><a href="/discourses" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#discourses'; navigate('/'); } else document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Discourses</a></li>
+              <li><a href="/deities" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#deities'; navigate('/'); } else document.querySelector('#deities')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Deities</a></li>
             </ul>
           </div>
 
           {/* Sangha */}
           <div>
-            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">{t('nav.sangha')}</h4>
+            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Sangha</h4>
             <ul className="space-y-3">
-              <li><a href="/calendar" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#calendar'; navigate('/'); } else document.querySelector('#calendar')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.calendar')}</a></li>
-              <li><a href="/activities" onClick={(e) => { e.preventDefault(); goToActivitiesPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.activities')}</a></li>
-              <li><a href="/homam" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#homam'; navigate('/'); } else document.querySelector('#homam')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">{t('nav.homam')}</a></li>
+              <li><a href="/calendar" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#calendar'; navigate('/'); } else document.querySelector('#calendar')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Calendar</a></li>
+              <li><a href="/activities" onClick={(e) => { e.preventDefault(); goToActivitiesPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Activities</a></li>
+              <li><a href="/homam" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#homam'; navigate('/'); } else document.querySelector('#homam')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Homam</a></li>
               <li>
                 <a href="/bookings"
                   onClick={(e) => { e.preventDefault(); navigate('/bookings'); }}
-                  className="text-spiritual-gold/60 hover:text-spiritual-gold transition-colors text-sm font-semibold">
-                  {t('nav.bookings')}
-                </a>
+                  className="text-spiritual-gold/60 hover:text-spiritual-gold transition-colors text-sm font-semibold"> My Bookings</a>
               </li>
             </ul>
           </div>
 
           {/* Contact Info */}
           <div>
-            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">{t('nav.contact')}</h4>
+            <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Contact</h4>
             <div className="space-y-4 text-warm-cream/40 text-sm">
               <div className="flex gap-2 items-start">
                 <MapPin size={16} className="text-sacred-red mt-0.5 flex-shrink-0" />
@@ -3725,7 +3696,7 @@ export default function App() {
         {/* Bottom bar */}
         <div className="max-w-7xl mx-auto pt-8 border-t border-warm-cream/5 text-center mb-2">
           <p className="text-warm-cream/20 font-ui text-[10px] tracking-widest uppercase">
-            © {new Date().getFullYear()} Sri Siddheswari Peetham. {t('footer.rights')}
+            © {new Date().getFullYear()} Sri Siddheswari Peetham. 'All rights reserved.'
           </p>
         </div>
       </footer>}

@@ -6,14 +6,14 @@ import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 
 import logoImg from '../assets/Logo.png';
-import templeImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.png';
+import templeImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
 import deitiesImg from '../assets/deities-shrines-card.webp';
 import samadhiImg from '../assets/mounaswamy-samadhi-mandir.jpg';
 import mounaSwamyImg from '../assets/mouna-swami-portrait-1.jpg';
 import vimalanandaImg from '../assets/vimalananda-bharati-portrait.jpg';
 import trivikramaImg from '../assets/trivikrama-ramananda-standing.jpg';
 import sivachidanandaImg from '../assets/siva-chidananda-standing.jpg';
-import peethadhipathiImg from '../assets/peethadhipathi-updated.png';
+import peethadhipathiImg from '../assets/peethadhipathi-updated.webp';
 import datteshwaranandaImg from '../assets/datteshwarananda-final.jpg';
 import dandayudhapaniImg from '../assets/dandayudhapani.jpg';
 import naadiGanapathiImg from '../assets/naadi-ganapathi-exact.jpg';

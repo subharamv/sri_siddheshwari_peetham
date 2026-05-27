@@ -36,6 +36,7 @@ interface CardNavProps {
   onDonate?: () => void;
   onCtaClick?: () => void;
   onStyleToggle?: () => void;
+  onHomeClick?: () => void;
   closeSignal?: number;
 }
 
@@ -57,6 +58,7 @@ const CardNav = ({
   onDonate,
   onCtaClick,
   onStyleToggle,
+  onHomeClick,
   closeSignal,
 }: CardNavProps) => {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
@@ -235,10 +237,14 @@ const CardNav = ({
           </div>
 
           {/* Center: brand — absolute on desktop, static (left) on mobile */}
-          <div className="card-nav-brand">
+          <button
+            type="button"
+            className="card-nav-brand"
+            onClick={e => { e.preventDefault(); onHomeClick?.(); }}
+          >
             {logo && <img src={logo} alt={logoAlt} loading="lazy" className="card-nav-logo" />}
             {logoTitle && <span className="card-nav-logo-title">{logoTitle}</span>}
-          </div>
+          </button>
 
           {/* Right: CTA + optional Donate (hidden on mobile) */}
           <div className="card-nav-end">

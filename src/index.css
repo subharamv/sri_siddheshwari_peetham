@@ -58,10 +58,10 @@
     scrollbar-width: none;
   }
 
-  /* 1px swami selector scrollbar */
+  /* 2px swami selector scrollbar */
   .swami-selector::-webkit-scrollbar {
-    height: 1px;
-    width: 0.5px;
+    height: 2px;
+    width: 2px;
   }
 
   .swami-selector::-webkit-scrollbar-track {

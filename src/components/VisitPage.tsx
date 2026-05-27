@@ -2,6 +2,10 @@ import { motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, Leaf, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
+import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
+import nearbyWaterfallsImg from '../assets/nearby-courtallam-waterfalls-and-sites.png';
+import howToReachImg from '../assets/how-to-reach.jpg';
+import templeEtiquetteImg from '../assets/temple-etiquette-and-dress-code.png';
 
 interface VisitPageProps {
     onBack?: () => void;
@@ -176,7 +180,7 @@ const VisitPage = ({ onBack }: VisitPageProps) => {
                         </div>
                         <div className="mb-8 overflow-hidden rounded-2xl border border-warm-cream/10 bg-neutral-950 shadow-2xl">
                             <img
-                                src="https://srisiddheshwaripeetham.com/_next/image?url=%2Fcourtallam-temple-gopuram-and-peetham-campus.png&w=1920&q=75"
+                                src={courtallomTempleImg}
                                 alt="Sri Siddheswari Campus Map"
                                 loading="lazy"
                                 className="w-full h-auto object-cover"
@@ -222,19 +226,19 @@ const VisitPage = ({ onBack }: VisitPageProps) => {
                         title: 'Best Season',
                         description: 'Southwest monsoon (June–September) is the ideal time to experience Courtallam’s waterfalls.',
                         icon: <Leaf size={20} className="text-sacred-red" />,
-                        image: 'https://srisiddheshwaripeetham.com/_next/image?url=%2Fnearby-courtallam-waterfalls-and-sites.png&w=828&q=75',
+                        image: nearbyWaterfallsImg,
                     },
                     {
                         title: 'Travel Access',
                         description: 'Nearest airports: Madurai & Trivandrum. Rail: Sengottai, Tenkasi, Tirunelveli.',
                         icon: <MapPin size={20} className="text-sacred-red" />,
-                        image: 'https://srisiddheshwaripeetham.com/_next/image?url=%2Fimages%2Fhow-to-reach.jpg&w=828&q=75',
+                        image: howToReachImg,
                     },
                     {
                         title: 'Etiquette',
                         description: 'Traditional attire preferred. Maintain silence inside sanctum. Photography may be restricted near deities. Follow volunteer guidance.',
                         icon: <ShieldCheck size={20} className="text-sacred-red" />,
-                        image: 'https://srisiddheshwaripeetham.com/_next/image?url=%2Ftemple-etiquette-and-dress-code.png&w=828&q=75',
+                        image: templeEtiquetteImg,
                     },
                 ].map((feature) => (
                     <motion.div

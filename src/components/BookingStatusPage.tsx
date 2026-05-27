@@ -500,6 +500,8 @@ export default function BookingStatusPage({ onBack }: BookingStatusPageProps) {
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: '#0f0603 linear-gradient(175deg,#0f0603 0%,#1c0b05 50%,#2d1209 100%)', paddingTop: '72px' }}>
+      {/* Spacer pushes scroll section to the bottom when content is short */}
+      <div className="flex-1" />
       {/* Fixed Home Button */}
       <button
         type="button"
@@ -625,7 +627,7 @@ export default function BookingStatusPage({ onBack }: BookingStatusPageProps) {
         </div>
       )}
 
-      <div className="bg-neutral-900 overflow-hidden py-14 mt-22">
+      <div className="bg-neutral-900 overflow-hidden py-14">
         <ScrollVelocity
           texts={['Sri Siddheswari Peetham • Courtallam • Om Namah Shivaya • Seva Bookings • Sanatana Dharma • Mouna Swamy Mutt • ']}
           velocity={30}

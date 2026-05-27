@@ -1,5 +1,7 @@
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform, OGLRenderingContext } from 'ogl';
 import React, { useEffect, useRef } from 'react';
+import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
+import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
 
 function debounce(func: Function, wait: number) {
   let timeout: ReturnType<typeof setTimeout>;
@@ -394,9 +396,9 @@ class App {
   }
   createMedias(items: any[], bend = 1, textColor: string, borderRadius: number, font: string) {
     const defaultItems = [
-      { image: `https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png`, text: 'Temple Gopuram' },
-      { image: `https://srisiddheshwaripeetham.com/annadanam-seva-peetham.jpg`, text: 'Annadanam Seva' },
-      { image: `https://srisiddheshwaripeetham.com/courtallam-temple-gopuram-and-peetham-campus.png`, text: 'Peetham Campus' }
+      { image: courtallomTempleImg, text: 'Temple Gopuram' },
+      { image: annadanamSevaImg, text: 'Annadanam Seva' },
+      { image: courtallomTempleImg, text: 'Peetham Campus' }
     ];
     const galleryItems = items && items.length ? items : defaultItems;
     this.mediasImages = galleryItems.concat(galleryItems);

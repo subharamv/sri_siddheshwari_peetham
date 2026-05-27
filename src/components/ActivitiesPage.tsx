@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import InfiniteMenu, { MenuItem } from './InfiniteMenu';
 import annadanamImg from '../assets/annadanam.jpg';
-import goSevaImg from '../assets/go-seva.png';
+import goSevaImg from '../assets/go-seva.webp';
 import oldAgeHomeImg from '../assets/old-age-home.png';
 import srisailamImg from '../assets/srisailam.jpg';
 import dharmaRakshanaImg from '../assets/dharma-rakshana.jpg';

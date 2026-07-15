@@ -9,8 +9,9 @@ import {
   Shield, User, ChevronRight, Heart, Clock3, Wifi, Building,
   Users, UserPlus, Eye, EyeOff,
 } from 'lucide-react';
+import { Helmet } from 'react-helmet-async';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/Logo (1).webp';
+import logoImage from '../assets/logo1.png';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 import PaginatedBookings from './PaginatedBookings';
 import PaginatedSlots from './PaginatedSlots';
@@ -1343,7 +1344,11 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
   const sectionLabel = NAV_ITEMS.find(n => n.section === activeSection)?.label ?? '';
 
   return (
-    <div className="min-h-screen flex" data-admin-theme={isDark ? 'dark' : 'light'} style={{ background: 'var(--at-bg)' }}>
+    <>
+      <Helmet>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+      <div className="min-h-screen flex" data-admin-theme={isDark ? 'dark' : 'light'} style={{ background: 'var(--at-bg)' }}>
       {/* ── Collapsed sidebar (desktop, icon-only) ──────────────────── */}
       <aside
         className="hidden lg:flex fixed top-0 left-0 h-full z-30 flex-col items-center"
@@ -1529,5 +1534,6 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
         />
       )}
     </div>
+    </>
   );
 }

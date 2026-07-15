@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Loader2, Shield, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/Logo (1).webp';
+import logoImage from '../assets/logo1.png';
 
 type Screen = 'login' | 'forgot' | 'reset';
 
@@ -144,10 +145,14 @@ export default function AdminLoginPage({ onLoginSuccess }: AdminLoginPageProps) 
   const labelCls = 'block font-ui text-[10px] tracking-[0.25em] uppercase text-warm-cream/40 mb-2';
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4"
-      style={{ background: 'linear-gradient(135deg, #0d0806 0%, #1a0d08 40%, #0a0505 100%)' }}
-    >
+    <>
+      <Helmet>
+        <meta name="robots" content="noindex, nofollow" />
+      </Helmet>
+      <div
+        className="min-h-screen flex items-center justify-center p-4"
+        style={{ background: 'linear-gradient(135deg, #0d0806 0%, #1a0d08 40%, #0a0505 100%)' }}
+      >
       {/* Ambient glow */}
       <div className="absolute inset-0 pointer-events-none">
         <div
@@ -432,5 +437,6 @@ export default function AdminLoginPage({ onLoginSuccess }: AdminLoginPageProps) 
         </p>
       </motion.div>
     </div>
+    </>
   );
 }

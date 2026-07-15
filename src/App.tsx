@@ -42,7 +42,6 @@ import {
 } from 'lucide-react';
 import React, { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import SpotlightCard from './components/SpotlightCard';
-import BlurText from './components/BlurText';
 import ScrollVelocity from './components/ScrollVelocity';
 import TiltedCard from './components/TiltedCard';
 import FlowingMenu from './components/FlowingMenu';
@@ -56,6 +55,7 @@ import BookingStatusPage from './components/BookingStatusPage';
 import AdminLoginPage from './components/AdminLoginPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
 import CardNav from './components/CardNav';
+import LanguageSwitcher, { reapplyGoogleTranslate } from './components/LanguageSwitcher';
 import { supabase } from './lib/supabase';
 import DonationPage from './components/DonationPage';
 import AboutPage from './components/AboutPage';
@@ -65,7 +65,8 @@ import SwamyPage from './components/SwamyPage';
 import ActivitiesPage from './components/ActivitiesPage';
 import PublicationsPage from './components/PublicationsPage';
 import SpiritualUpdatesPage from './components/SpiritualUpdatesPage';
-import logoImage from './assets/Logo (1).webp';
+import GitaMagazine from './components/GitaMagazine';
+import logoImage from './assets/logo1.png';
 import mounaSwamiPortrait from './assets/mouna-swami-portrait-1.jpg';
 import vimalanandaPortrait from './assets/vimalananda-bharati-portrait.jpg';
 import trivikramaPortrait from './assets/trivikrama-ramananda-standing.jpg';
@@ -77,7 +78,7 @@ import dandayudhapaniImage from './assets/dandayudhapani.jpg';
 import courtallomTempleImage from './assets/courtallam-temple-gopuram-and-peetham-campus.webp';
 import mounasamadhiImage from './assets/mounaswamy-samadhi-mandir.jpg';
 import himalaya from './assets/himalaya.jpg';
-import swamiMeditation from './assets/swami_meditation.webp';
+import swamiMeditation from './assets/swami_meditation.png';
 import pathalingaCaves from './assets/pathalinga_caves.jpg';
 import deitiesShrines from './assets/deities-shrines-card.webp';
 import naadiGanapathi from './assets/naadi-ganapathi-exact.jpg';
@@ -413,6 +414,102 @@ teṣhāṁ nityābhiyuktānāṁ
 yogakṣhemaṁ vahāmyaham`,
     english: 'To those who are constantly devoted and worship Me with love, I provide what they lack and preserve what they have.',
     context: 'Divine Grace — Yoga of Protection'
+  },
+  {
+    id: 13,
+    chapter: 2,
+    verse: 14,
+    topic: 'Philosophy',
+    sanskrit: `मात्रास्पर्शास्तु कौन्तेय
+शीतोष्णसुखदुःखदाः।
+आगमापायिनोऽनित्यास्
+तांस्तितिक्षस्व भारत॥`,
+    transliteration: `mātrā-sparśhās tu kaunteya
+śhītoṣhṇa-sukha-duḥkha-dāḥ
+āgamāpāyino 'nityās
+tāṁs titikṣhasva bhārata`,
+    english: 'O son of Kunti, the contacts between the senses and sense objects give rise to fleeting perceptions of happiness and distress. These are non-permanent and come and go like the winter and summer seasons. One must learn to tolerate them without being disturbed.',
+    context: 'Endurance — Tolerating Pleasure and Pain'
+  },
+  {
+    id: 14,
+    chapter: 3,
+    verse: 27,
+    topic: 'Vedas',
+    sanskrit: `प्रकृतेः क्रियमाणानि
+गुणैः कर्माणि सर्वशः।
+अहङ्कारविमूढात्मा
+कर्ताहमिति मन्यते॥`,
+    transliteration: `prakṛiteḥ kriyamāṇāni
+guṇaiḥ karmāṇi sarvaśhaḥ
+ahaṅkāra-vimūḍhātmā
+kartāham iti manyate`,
+    english: 'All actions are carried out by the three modes of material nature. But in ignorance, the soul deluded by false identification with the body thinks of itself as the doer.',
+    context: 'Ego — The Illusion of Doership'
+  },
+  {
+    id: 15,
+    chapter: 5,
+    verse: 18,
+    topic: 'Spirituality',
+    sanskrit: `विद्याविनयसम्पन्ने
+ब्राह्मणे गवि हस्तिनि।
+शुनि चैव श्वपाके च
+पण्डिताः समदर्शिनः॥`,
+    transliteration: `vidyā-vinaya-sampanne
+brāhmaṇe gavi hastini
+śhuni chaiva śhvapāke cha
+paṇḍitāḥ sama-darśhinaḥ`,
+    english: 'The truly learned, with the eye of divine knowledge, see with equal vision a Brahmin, a cow, an elephant, a dog, and a dog-eater.',
+    context: 'Equanimity — Equal Vision in All Beings'
+  },
+  {
+    id: 16,
+    chapter: 6,
+    verse: 34,
+    topic: 'Philosophy',
+    sanskrit: `चञ्चलं हि मनः कृष्ण
+प्रमाथि बलवद् दृढम्।
+तस्याहं निग्रहं मन्ये
+वायोरिव सुदुष्करम्॥`,
+    transliteration: `chañchalaṁ hi manaḥ kṛiṣhṇa
+pramāthi balavad dṛiḍham
+tasyāhaṁ nigrahaṁ manye
+vāyor iva su-duṣhkaram`,
+    english: 'The mind is restless, turbulent, obstinate, and very strong, O Krishna. It seems to me that it is more difficult to control than the wind.',
+    context: 'Mind Control — Taming the Restless Mind'
+  },
+  {
+    id: 17,
+    chapter: 13,
+    verse: 28,
+    topic: 'Spirituality',
+    sanskrit: `समं सर्वेषु भूतेषु
+तिष्ठन्तं परमेश्वरम्।
+विनश्यत्स्वविनश्यन्तं
+यः पश्यति स पश्यति॥`,
+    transliteration: `samaṁ sarveṣhu bhūteṣhu
+tiṣhṭhantaṁ parameśhvaram
+vinaśhyatsv avinaśhyantaṁ
+yaḥ paśhyati sa paśhyati`,
+    english: 'One who sees the Supreme Lord dwelling equally in all beings, and not destroyed when they are destroyed — that person truly sees.',
+    context: 'Divine Vision — God in All Beings'
+  },
+  {
+    id: 18,
+    chapter: 18,
+    verse: 65,
+    topic: 'Spirituality',
+    sanskrit: `मन्मना भव मद्भक्तो
+मद्याजी मां नमस्कुरु।
+मामेवैष्यसि सत्यं ते
+प्रतिजाने प्रियोऽसि मे॥`,
+    transliteration: `man-manā bhava mad-bhakto
+mad-yājī māṁ namaskuru
+mām evaiṣhyasi satyaṁ te
+pratijāne priyo 'si me`,
+    english: 'Always think of Me, be devoted to Me, worship Me, and bow down to Me. So shall you come to Me. I promise you truly, for you are dear to Me.',
+    context: 'Devotion — The Supreme Promise of Krishna'
   }
 ];
 
@@ -840,6 +937,46 @@ const HOMAM_TYPES = [
 
 // --- Components ---
 
+/* --- Particles --- */
+function Particles() {
+  const allDots = useMemo(() => {
+    const smallDots = Array.from({ length: 30 }, (_, i) => ({
+      id: i, x: Math.random() * 100, delay: i * 0.1,
+      size: 2 + Math.random() * 4, duration: 4 + Math.random() * 5,
+    }));
+    const largeDots = Array.from({ length: 10 }, (_, i) => ({
+      id: 100 + i, x: Math.random() * 100, delay: i * 0.2,
+      size: 6 + Math.random() * 6, duration: 8 + Math.random() * 6,
+    }));
+    return [...smallDots, ...largeDots];
+  }, []);
+  return (
+    <div className="absolute inset-0 pointer-events-none overflow-hidden">
+      {/* Glow aura */}
+      <motion.div
+        className="absolute inset-0 opacity-30"
+        animate={{ opacity: [0.15, 0.35, 0.15] }}
+        transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        style={{ background: 'radial-gradient(ellipse at 50% 0%, rgba(212,175,55,0.2) 0%, transparent 60%)' }}
+      />
+      {allDots.map(p => (
+        <motion.div
+          key={p.id} className="absolute rounded-full"
+          style={{
+            left: `${p.x}%`,
+            width: p.size, height: p.size,
+            background: `radial-gradient(circle, rgba(212,175,55,${p.size > 6 ? 0.8 : 0.4}), transparent)`,
+            boxShadow: p.size > 6 ? '0 0 14px rgba(212,175,55,0.6), 0 0 40px rgba(212,175,55,0.2)' : undefined,
+          }}
+          initial={{ y: -20, opacity: 0 }}
+          animate={{ y: ['0%', '115vh'], opacity: [0, 0.9, 0.5, 1, 0] }}
+          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: 'easeIn' }}
+        />
+      ))}
+    </div>
+  );
+}
+
 const CustomCursor = () => {
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
@@ -1003,8 +1140,8 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex justify-between h-20 items-center">
               <button onClick={() => onNavigate('/')} className="flex-shrink-0 flex items-center cursor-pointer">
-                <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-14 h-14 mr-[10px]" />
-                <span className="font-serif text-2xl font-bold text-sacred-red tracking-tighter">
+                <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-12 h-12 mr-2" />
+                <span className="font-serif text-xl md:text-2xl font-bold text-sacred-red tracking-tight">
                   SRI SIDDHESHWARI <span className="font-light italic">PEETHAM</span>
                 </span>
               </button>
@@ -1023,6 +1160,7 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
                   <span>Card</span>
                 </button>
                 <button onClick={() => onNavigate('/contact')} className="bg-sacred-red text-white px-6 py-2 font-ui text-xs tracking-widest uppercase hover:bg-neutral-900 transition-all" type="button">Contact</button>
+                <LanguageSwitcher variant={isDark ? 'dark' : 'light'} />
                 <button
                   type="button"
                   onClick={onDonate}
@@ -1078,12 +1216,56 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
           onHomeClick={() => onNavigate('/')}
           onStyleToggle={toggleNavStyle}
           closeSignal={closeSignal}
+          languageSwitcher={<LanguageSwitcher variant="light" />}
         />
 
       </div>
     </>
   );
 };
+
+// Memoized so unrelated state changes elsewhere in the page (e.g. hero cursor-mask
+// mouse tracking) never re-render this subtree — Google Translate rewrites these
+// text nodes in place, and a React re-render mid-translation garbles the words.
+//
+// IMPORTANT: Words are grouped into coherent PHRASES (not individual words) so
+// Google Translate sees meaningful chunks rather than 5 isolated tokens.
+// This dramatically improves sentence-level translation accuracy.
+const HeroTitle = React.memo(({ dark }: { dark: boolean }) => (
+  <motion.h1
+    initial="hidden"
+    animate="visible"
+    variants={{
+      visible: {
+        transition: {
+          staggerChildren: 0.25,
+          delayChildren: 0.3
+        }
+      }
+    }}
+    className={`text-4xl md:text-5xl lg:text-6xl ${dark ? 'text-warm-cream' : 'text-[#2D1A0A]'} font-serif leading-[1.2] mb-6 lg:mb-8`}
+  >
+    <span className="inline-flex mr-2 md:mr-4 whitespace-nowrap">
+      <motion.span
+        variants={{
+          hidden: { opacity: 0, y: 24, filter: 'blur(6px)' },
+          visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } }
+        }}
+        className="inline-flex"
+      >Silence is the</motion.span>
+    </span>
+    <br />
+    <span className="inline-flex italic font-light opacity-60 whitespace-nowrap">
+      <motion.span
+        variants={{
+          hidden: { opacity: 0, y: 24, filter: 'blur(6px)' },
+          visible: { opacity: 1, y: 0, filter: 'blur(0px)', transition: { duration: 0.9, ease: [0.22, 1, 0.36, 1] } }
+        }}
+        className="inline-flex"
+      >Greatest Speech</motion.span>
+    </span>
+  </motion.h1>
+));
 
 const SectionHeading = ({ subtitle, title, centered = false, dark = false }: { subtitle: string, title: string, centered?: boolean, dark?: boolean }) => (
   <div className={`mb-10 ${centered ? 'text-center' : ''}`}>
@@ -1232,19 +1414,15 @@ const TeachingsSlider = () => {
                     <div className="h-12 w-12 bg-sacred-red/20 rounded-full flex items-center justify-center mb-8">
                       <Leaf className="text-sacred-red" size={24} />
                     </div>
-                    {isClone ? (
-                      <p className="text-2xl md:text-3xl font-serif text-warm-cream leading-relaxed mb-8 italic">
-                        "{item.quote}"
-                      </p>
-                    ) : (
-                      <BlurText
-                        text={`"${item.quote}"`}
-                        delay={50}
-                        animateBy="words"
-                        direction="bottom"
-                        className="text-2xl md:text-3xl font-serif text-warm-cream leading-relaxed mb-8 italic"
-                      />
-                    )}
+                    <motion.p
+                      initial={{ opacity: 0, y: 30, filter: 'blur(8px)' }}
+                      whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                      viewport={{ once: true, amount: 0.5 }}
+                      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1], delay: index * 0.05 }}
+                      className="text-2xl md:text-3xl font-serif text-warm-cream leading-relaxed mb-8 italic"
+                    >
+                      "{item.quote}"
+                    </motion.p>
                     <div className="flex items-center gap-4">
                       <div className="w-10 h-[1px] bg-sacred-red" />
                       <span className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/40 group-hover:text-spiritual-gold transition-colors">
@@ -1416,10 +1594,14 @@ const DiscoursesSection = () => {
   const [expandedShloka, setExpandedShloka] = useState<number | null>(null);
   const [shlokaPage, setShlokaPage] = useState(0);
   const [flowPage, setFlowPage] = useState(0);
+  const [showGitaMagazine, setShowGitaMagazine] = useState(false);
+  const [gitaFilterPage, setGitaFilterPage] = useState(0);
   const ITEMS_PER_PAGE = 5;
   const SHLOKAS_PER_PAGE = 6;
   const totalShlokaPages = Math.ceil(GITA_SHLOKAS.length / SHLOKAS_PER_PAGE);
   const paginatedShlokas = GITA_SHLOKAS.slice(shlokaPage * SHLOKAS_PER_PAGE, (shlokaPage + 1) * SHLOKAS_PER_PAGE);
+  const totalGitaFilterPages = Math.ceil(GITA_SHLOKAS.length / ITEMS_PER_PAGE);
+  const paginatedGitaFilter = GITA_SHLOKAS.slice(gitaFilterPage * ITEMS_PER_PAGE, (gitaFilterPage + 1) * ITEMS_PER_PAGE);
 
   const categories = useMemo(() => {
     const topics = [...Array.from(new Set(DISCOURSES.map(d => d.topic))), 'Gita'];
@@ -1443,32 +1625,25 @@ const DiscoursesSection = () => {
       image: d.thumbnail,
       link: "#"
     }));
-    if (activeFilter === 'topic') {
-      const filteredShlokas = GITA_SHLOKAS.filter(s => {
-        const matchesFilter = filterValue === 'All' || filterValue === 'Gita' || s.topic === filterValue;
-        const matchesSearch = searchQuery === '' ||
-          s.context.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          s.english.toLowerCase().includes(searchQuery.toLowerCase());
-        return matchesFilter && matchesSearch;
-      });
-      const shlokaItems = filteredShlokas.map(s => ({
+    if (filterValue === 'All') {
+      const shlokaItems = GITA_SHLOKAS.map(s => ({
         text: s.context,
-        hoverText: s.transliteration,
+        hoverText: s.transliteration.replace(/\n/g, '  •  '),
         subtext: s.english,
-        image: '',
-        link: "#"
+        image: courtallomTempleImage,
+        link: '#'
       }));
       return [...discourseItems, ...shlokaItems];
     }
     return discourseItems;
-  }, [filteredDiscourses, filterValue, activeFilter, searchQuery]);
+  }, [filteredDiscourses, filterValue]);
 
   const totalFlowPages = Math.ceil(allFlowItems.length / ITEMS_PER_PAGE);
   const paginatedFlowItems = allFlowItems.slice(flowPage * ITEMS_PER_PAGE, (flowPage + 1) * ITEMS_PER_PAGE);
 
   const activeFlowItems = paginatedFlowItems;
 
-  useEffect(() => { setFlowPage(0); }, [filterValue, activeFilter, searchQuery]);
+  useEffect(() => { setFlowPage(0); setGitaFilterPage(0); }, [filterValue, activeFilter, searchQuery]);
 
   return (
     <section id="discourses" className="py-16 md:py-24 bg-neutral-900 overflow-hidden border-t border-warm-cream/5">
@@ -1488,6 +1663,17 @@ const DiscoursesSection = () => {
             >
               <BookOpen size={14} className="inline mr-2 -mt-0.5" /> Gita Shlokas</button>
           </div>
+          {/* Gita Magazine Button */}
+          <motion.button
+            onClick={() => setShowGitaMagazine(true)}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0, boxShadow: ['0 0 0px rgba(212,175,55,0.3)', '0 0 18px rgba(212,175,55,0.6)', '0 0 0px rgba(212,175,55,0.3)'] }}
+            transition={{ duration: 0.6, delay: 0.2, boxShadow: { duration: 2, repeat: Infinity, ease: 'easeInOut' } }}
+            className="mt-5 px-8 py-3 rounded-full bg-gradient-to-r from-spiritual-gold/15 to-sacred-red/15 border border-spiritual-gold/25 text-spiritual-gold font-ui text-[11px] tracking-widest uppercase font-semibold hover:from-spiritual-gold/25 hover:to-sacred-red/25 hover:border-spiritual-gold/50 hover:shadow-lg hover:shadow-spiritual-gold/10 transition-all duration-300 group"
+          >
+            <BookOpen size={15} className="inline mr-2 -mt-0.5 group-hover:scale-110 transition-transform" />
+            Gita - Maha Granth
+          </motion.button>
         </div>
       </div>
 
@@ -1508,117 +1694,147 @@ const DiscoursesSection = () => {
                 />
               </div>
               <div className="flex items-center gap-3">
-              <div className="flex bg-warm-cream/5 border border-warm-cream/10 p-1 rounded-full">
-                {(['topic', 'series', 'type'] as const).map((filter) => (
-                  <button
-                    key={filter}
-                    onClick={() => { setActiveFilter(filter); setFilterValue('All'); }}
-                    className={`px-6 py-2 rounded-full font-ui text-[10px] tracking-widest uppercase transition-all ${activeFilter === filter ? 'bg-sacred-red text-warm-cream' : 'text-warm-cream/40 hover:text-warm-cream'
-                      }`}
-                  >
-                    {filter.charAt(0).toUpperCase() + filter.slice(1)}
-                  </button>
-                ))}
+                <div className="flex bg-warm-cream/5 border border-warm-cream/10 p-1 rounded-full">
+                  {(['topic', 'series', 'type'] as const).map((filter) => (
+                    <button
+                      key={filter}
+                      onClick={() => { setActiveFilter(filter); setFilterValue('All'); }}
+                      className={`px-6 py-2 rounded-full font-ui text-[10px] tracking-widest uppercase transition-all ${activeFilter === filter ? 'bg-sacred-red text-warm-cream' : 'text-warm-cream/40 hover:text-warm-cream'
+                        }`}
+                    >
+                      {filter.charAt(0).toUpperCase() + filter.slice(1)}
+                    </button>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        {/* Filter Values */}
-        <div className="flex flex-wrap gap-3 mb-12">
-          <button
-            onClick={() => setFilterValue('All')}
-            className={`px-4 py-1.5 rounded-full border text-[11px] font-ui tracking-wider transition-all ${filterValue === 'All' ? 'bg-warm-cream text-neutral-900 border-warm-cream' : 'bg-transparent text-warm-cream/40 border-warm-cream/10 hover:border-warm-cream/30'
-              }`}
-          >ALL</button>
-          {categories[activeFilter].map((val) => (
+          {/* Filter Values */}
+          <div className="flex flex-wrap gap-3 mb-12">
             <button
-              key={val}
-              onClick={() => setFilterValue(val)}
-              className={`px-4 py-1.5 rounded-full border text-[11px] font-ui tracking-wider uppercase transition-all ${filterValue === val ? 'bg-sacred-red text-warm-cream border-sacred-red' : 'bg-transparent text-warm-cream/40 border-warm-cream/10 hover:border-warm-cream/30'
+              onClick={() => setFilterValue('All')}
+              className={`px-4 py-1.5 rounded-full border text-[11px] font-ui tracking-wider transition-all ${filterValue === 'All' ? 'bg-warm-cream text-neutral-900 border-warm-cream' : 'bg-transparent text-warm-cream/40 border-warm-cream/10 hover:border-warm-cream/30'
                 }`}
-            >
-              {val}
-            </button>
-          ))}
-        </div>
-
-      {/* Flowing Menu -- full width */}
-      <div className="h-[70vh] min-h-[400px]">
-        <FlowingMenu
-          items={activeFlowItems}
-        />
-      </div>
-
-      {/* Pagination */}
-      {totalFlowPages > 1 && (
-        <div className="flex items-center justify-center gap-3 mt-8">
-          {Array.from({ length: totalFlowPages }, (_, i) => (
-            <button
-              key={i}
-              onClick={() => setFlowPage(i)}
-              className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${
-                flowPage === i
-                  ? 'bg-sacred-red text-warm-cream'
-                  : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Media Player Modal */}
-      {playingMedia && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 1.2 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-950/95 p-4 md:p-12 backdrop-blur-xl"
-        >
-          <div className="relative w-full max-w-6xl aspect-video bg-neutral-900 rounded-[40px] overflow-hidden shadow-2xl ring-1 ring-white/10">
-            <button
-              onClick={() => setPlayingMedia(null)}
-              className="absolute top-8 right-8 z-20 w-12 h-12 bg-white/10 hover:bg-sacred-red rounded-full flex items-center justify-center text-white transition-all shadow-lg"
-            >
-              <X size={24} />
-            </button>
-
-            {playingMedia.type === 'video' ? (
-              <iframe
-                src={playingMedia.url}
-                className="w-full h-full border-none"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center p-12 text-center bg-gradient-to-br from-neutral-900 to-sacred-red/10">
-                <div className="w-32 h-32 bg-sacred-red/20 rounded-full flex items-center justify-center mb-12 animate-pulse">
-                  <Volume2 size={64} className="text-sacred-red" />
-                </div>
-                <h2 className="text-4xl md:text-6xl text-warm-cream font-serif mb-4">{playingMedia.title}</h2>
-                <p className="text-sacred-red font-ui text-sm tracking-widest uppercase mb-12">{playingMedia.series}</p>
-
-                {/* Mock Audio Player Controls */}
-                <div className="w-full max-w-2xl bg-white/5 p-8 rounded-3xl border border-white/10">
-                  <div className="h-1 bg-white/10 rounded-full mb-8 relative">
-                    <div className="absolute left-0 top-0 h-full w-1/3 bg-sacred-red rounded-full" />
-                    <div className="absolute left-1/3 top-1/2 -translate-y-1/2 w-4 h-4 bg-warm-cream rounded-full shadow-lg" />
-                  </div>
-                  <div className="flex items-center justify-center gap-12 text-warm-cream">
-                    <button className="opacity-40 hover:opacity-100 transition-opacity"><ChevronLeft size={32} /></button>
-                    <button className="w-20 h-20 bg-warm-cream rounded-full flex items-center justify-center text-neutral-900 transform hover:scale-110 transition-all shadow-xl">
-                      <Play fill="currentColor" size={32} className="ml-1" />
-                    </button>
-                    <button className="opacity-40 hover:opacity-100 transition-opacity"><ChevronRight size={32} /></button>
-                  </div>
-                </div>
-              </div>
-            )}
+            >ALL</button>
+            {categories[activeFilter].map((val) => (
+              <button
+                key={val}
+                onClick={() => setFilterValue(val)}
+                className={`px-4 py-1.5 rounded-full border text-[11px] font-ui tracking-wider uppercase transition-all ${filterValue === val ? 'bg-sacred-red text-warm-cream border-sacred-red' : 'bg-transparent text-warm-cream/40 border-warm-cream/10 hover:border-warm-cream/30'
+                  }`}
+              >
+                {val}
+              </button>
+            ))}
           </div>
-        </motion.div>
-      )}
+
+          {filterValue === 'Gita' ? (
+            /* ── Gita shlokas as FlowingMenu inside discourses view ── */
+            <div>
+              <div className="h-[70vh] min-h-[400px]">
+                <FlowingMenu
+                  items={paginatedGitaFilter.map(s => ({
+                    text: s.context,
+                    hoverText: s.transliteration.replace(/\n/g, '  •  '),
+                    subtext: s.english,
+                    image: courtallomTempleImage,
+                    link: '#'
+                  }))}
+                />
+              </div>
+              {totalGitaFilterPages > 1 && (
+                <div className="flex items-center justify-center gap-3 mt-8">
+                  {Array.from({ length: totalGitaFilterPages }, (_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setGitaFilterPage(i)}
+                      className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${gitaFilterPage === i
+                        ? 'bg-sacred-red text-warm-cream'
+                        : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
+                        }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            /* ── Regular discourses flowing menu ── */
+            <div>
+              <div className="h-[70vh] min-h-[400px]">
+                <FlowingMenu items={activeFlowItems} />
+              </div>
+              {totalFlowPages > 1 && (
+                <div className="flex items-center justify-center gap-3 mt-8">
+                  {Array.from({ length: totalFlowPages }, (_, i) => (
+                    <button
+                      key={i}
+                      onClick={() => setFlowPage(i)}
+                      className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${flowPage === i
+                        ? 'bg-sacred-red text-warm-cream'
+                        : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
+                        }`}
+                    >
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Media Player Modal */}
+          {playingMedia && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 1.2 }}
+              className="fixed inset-0 z-[100] flex items-center justify-center bg-neutral-950/95 p-4 md:p-12 backdrop-blur-xl"
+            >
+              <div className="relative w-full max-w-6xl aspect-video bg-neutral-900 rounded-[40px] overflow-hidden shadow-2xl ring-1 ring-white/10">
+                <button
+                  onClick={() => setPlayingMedia(null)}
+                  className="absolute top-8 right-8 z-20 w-12 h-12 bg-white/10 hover:bg-sacred-red rounded-full flex items-center justify-center text-white transition-all shadow-lg"
+                >
+                  <X size={24} />
+                </button>
+
+                {playingMedia.type === 'video' ? (
+                  <iframe
+                    src={playingMedia.url}
+                    className="w-full h-full border-none"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : (
+                  <div className="w-full h-full flex flex-col items-center justify-center p-12 text-center bg-gradient-to-br from-neutral-900 to-sacred-red/10">
+                    <div className="w-32 h-32 bg-sacred-red/20 rounded-full flex items-center justify-center mb-12 animate-pulse">
+                      <Volume2 size={64} className="text-sacred-red" />
+                    </div>
+                    <h2 className="text-4xl md:text-6xl text-warm-cream font-serif mb-4">{playingMedia.title}</h2>
+                    <p className="text-sacred-red font-ui text-sm tracking-widest uppercase mb-12">{playingMedia.series}</p>
+
+                    {/* Mock Audio Player Controls */}
+                    <div className="w-full max-w-2xl bg-white/5 p-8 rounded-3xl border border-white/10">
+                      <div className="h-1 bg-white/10 rounded-full mb-8 relative">
+                        <div className="absolute left-0 top-0 h-full w-1/3 bg-sacred-red rounded-full" />
+                        <div className="absolute left-1/3 top-1/2 -translate-y-1/2 w-4 h-4 bg-warm-cream rounded-full shadow-lg" />
+                      </div>
+                      <div className="flex items-center justify-center gap-12 text-warm-cream">
+                        <button className="opacity-40 hover:opacity-100 transition-opacity"><ChevronLeft size={32} /></button>
+                        <button className="w-20 h-20 bg-warm-cream rounded-full flex items-center justify-center text-neutral-900 transform hover:scale-110 transition-all shadow-xl">
+                          <Play fill="currentColor" size={32} className="ml-1" />
+                        </button>
+                        <button className="opacity-40 hover:opacity-100 transition-opacity"><ChevronRight size={32} /></button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          )}
         </div>
       ) : (
         <div className="max-w-7xl mx-auto px-4 pb-16">
@@ -1642,7 +1858,8 @@ const DiscoursesSection = () => {
                       className="group cursor-pointer bg-warm-cream/5 border border-warm-cream/10 rounded-2xl p-6 hover:border-sacred-red/30 transition-all duration-300"
                     >
                       <div className="flex items-start justify-between mb-3">
-                        <span className="font-ui text-[10px] tracking-widest uppercase text-sacred-red font-semibold"> Chapter {shloka.chapter}, 'Verse' {shloka.verse}
+                        <span className="font-ui text-[10px] tracking-widest uppercase text-sacred-red font-semibold">
+                          Chapter {shloka.chapter}, Verse {shloka.verse}
                         </span>
                         <motion.div
                           animate={{ rotate: isExpanded ? 180 : 0 }}
@@ -1689,27 +1906,30 @@ const DiscoursesSection = () => {
               </div>
             </motion.div>
           </AnimatePresence>
+          {totalShlokaPages > 1 && (
+            <div className="flex items-center justify-center gap-3 mt-8 pb-4">
+              {Array.from({ length: totalShlokaPages }, (_, i) => (
+                <button
+                  key={i}
+                  onClick={() => setShlokaPage(i)}
+                  className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${shlokaPage === i
+                    ? 'bg-sacred-red text-warm-cream'
+                    : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
+                    }`}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       )}
-
-      {/* Gita filter pagination */}
-      {filterValue === 'Gita' && totalShlokaPages > 1 && (
-        <div className="flex items-center justify-center gap-3 mt-8">
-          {Array.from({ length: totalShlokaPages }, (_, i) => (
-            <button
-              key={i}
-              onClick={() => setShlokaPage(i)}
-              className={`w-8 h-8 rounded-full font-ui text-[11px] tracking-wider transition-all ${
-                shlokaPage === i
-                  ? 'bg-sacred-red text-warm-cream'
-                  : 'bg-transparent text-warm-cream/40 border border-warm-cream/10 hover:border-warm-cream/30'
-              }`}
-            >
-              {i + 1}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Gita Magazine Overlay */}
+      <AnimatePresence>
+        {showGitaMagazine && (
+          <GitaMagazine onClose={() => setShowGitaMagazine(false)} />
+        )}
+      </AnimatePresence>
     </section>
   );
 };
@@ -1913,67 +2133,67 @@ const DeityCard = ({
   onSchedule: (d: typeof DEITIES[0]) => void;
 }) => {
   return (
-  <motion.div
-    initial={{ opacity: 0, y: 30 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    viewport={{ once: true, amount: 0.15 }}
-    transition={{ duration: 0.55, ease: 'easeOut' }}
-    className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden flex flex-col group"
-  >
-    {/* Image / gradient area */}
-    <div className="relative h-64 flex items-end overflow-hidden" style={{ background: deity.grad }}>
-      <div className="absolute inset-0 opacity-[0.1]" style={{
-        backgroundImage: 'radial-gradient(circle, #fff 1.5px, transparent 1.5px)',
-        backgroundSize: '20px 20px'
-      }} />
-      <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
-        <motion.img
-          src={deity.image}
-          alt={deity.name}
-          loading="lazy"
-          className="h-full w-full object-cover object-top drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-10"
-          whileHover={{ scale: 1.05 }}
-          transition={{ type: 'spring', stiffness: 300, damping: 20 }}
-        />
-      </div>
-      <span className="absolute top-4 right-5 text-white/10 font-serif text-7xl select-none leading-none z-0">ॐ</span>
-      {/* Action buttons */}
-      <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-gradient-to-t from-black/60 to-transparent p-4 flex gap-3">
-        <button
-          onClick={() => onSchedule(deity)}
-          className="flex-1 text-center bg-spiritual-gold text-neutral-900 font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white transition-colors"
-        > View Schedule</button>
-        <button
-          onClick={() => onBook(deity)}
-          className="flex-1 text-center border border-white text-white font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white hover:text-neutral-900 transition-colors"
-        > Book Seva</button>
-      </div>
-    </div>
-
-    {/* Text body */}
-    <div className="p-5 flex flex-col flex-1">
-      <h3 className="font-serif text-xl text-sacred-red font-semibold mb-2 leading-snug">{deity.name}</h3>
-      <p className="text-neutral-600 text-sm leading-relaxed flex-1 line-clamp-3">{deity.description}</p>
-      {deity.sevas.length > 0 && (
-        <div className="mt-4">
-          <p className="font-ui text-[9px] tracking-widest uppercase text-sacred-red/60 font-semibold mb-2">Sevas</p>
-          <div className="flex flex-wrap gap-1.5">
-            {deity.sevas.map(s => (
-              <span key={s} className="bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-wide px-2.5 py-0.5 rounded-full border border-sacred-red/10">
-                {s}
-              </span>
-            ))}
-          </div>
+    <motion.div
+      initial={{ opacity: 0, y: 30 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.55, ease: 'easeOut' }}
+      className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-shadow duration-300 overflow-hidden flex flex-col group"
+    >
+      {/* Image / gradient area */}
+      <div className="relative h-64 flex items-end overflow-hidden" style={{ background: deity.grad }}>
+        <div className="absolute inset-0 opacity-[0.1]" style={{
+          backgroundImage: 'radial-gradient(circle, #fff 1.5px, transparent 1.5px)',
+          backgroundSize: '20px 20px'
+        }} />
+        <div className="absolute inset-0 flex items-center justify-center overflow-hidden">
+          <motion.img
+            src={deity.image}
+            alt={deity.name}
+            loading="lazy"
+            className="h-full w-full object-cover object-top drop-shadow-[0_20px_35px_rgba(0,0,0,0.5)] z-10"
+            whileHover={{ scale: 1.05 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 20 }}
+          />
         </div>
-      )}
-      <div className="mt-4 flex gap-2">
-        <button onClick={() => onSchedule(deity)}
-          className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">Schedule</button>
-        <button onClick={() => onBook(deity)}
-          className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all"> Book Seva</button>
+        <span className="absolute top-4 right-5 text-white/10 font-serif text-7xl select-none leading-none z-0">ॐ</span>
+        {/* Action buttons */}
+        <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-gradient-to-t from-black/60 to-transparent p-4 flex gap-3">
+          <button
+            onClick={() => onSchedule(deity)}
+            className="flex-1 text-center bg-spiritual-gold text-neutral-900 font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white transition-colors"
+          > View Schedule</button>
+          <button
+            onClick={() => onBook(deity)}
+            className="flex-1 text-center border border-white text-white font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white hover:text-neutral-900 transition-colors"
+          > Book Seva</button>
+        </div>
       </div>
-    </div>
-  </motion.div>
+
+      {/* Text body */}
+      <div className="p-5 flex flex-col flex-1">
+        <h3 className="font-serif text-xl text-sacred-red font-semibold mb-2 leading-snug">{deity.name}</h3>
+        <p className="text-neutral-600 text-sm leading-relaxed flex-1 line-clamp-3">{deity.description}</p>
+        {deity.sevas.length > 0 && (
+          <div className="mt-4">
+            <p className="font-ui text-[9px] tracking-widest uppercase text-sacred-red/60 font-semibold mb-2">Sevas</p>
+            <div className="flex flex-wrap gap-1.5">
+              {deity.sevas.map(s => (
+                <span key={s} className="bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-wide px-2.5 py-0.5 rounded-full border border-sacred-red/10">
+                  {s}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="mt-4 flex gap-2">
+          <button onClick={() => onSchedule(deity)}
+            className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">Schedule</button>
+          <button onClick={() => onBook(deity)}
+            className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all"> Book Seva</button>
+        </div>
+      </div>
+    </motion.div>
   );
 };
 
@@ -2007,46 +2227,46 @@ const DeitiesSection = ({ onBook, onSchedule }: {
 
   const displaySchedule = liveSchedule.length > 0 ? liveSchedule : DAILY_SEVA_SCHEDULE;
   return (
-  <section id="deities" className="bg-warm-cream py-16 md:py-24">
-    <div className="max-w-7xl mx-auto px-4">
-      <SectionHeading subtitle='Sacred Worship' title='Deities & Nithya Seva' centered />
-      <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> Experience divine darshan of our sacred deities, each with their unique spiritual significance and daily worship rituals preserved for generations.</p>
+    <section id="deities" className="bg-warm-cream py-16 md:py-24">
+      <div className="max-w-7xl mx-auto px-4">
+        <SectionHeading subtitle='Sacred Worship' title='Deities & Nithya Seva' centered />
+        <p className="text-center text-neutral-500 text-base max-w-2xl mx-auto -mt-6 mb-14 leading-relaxed"> Experience divine darshan of our sacred deities, each with their unique spiritual significance and daily worship rituals preserved for generations.</p>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {DEITIES.map(d => <DeityCard key={d.id} deity={d} onBook={onBook} onSchedule={onSchedule} />)}
-      </div>
-
-      {/* Daily Seva Schedule */}
-      <div className="mt-20">
-        <SectionHeading subtitle='Temple Timings' title='Daily Seva Schedule' centered />
-        <div className="relative max-w-3xl mx-auto mt-10">
-          {/* vertical line */}
-          <div className="absolute left-1/2 -translate-x-px top-0 bottom-0 w-px bg-sacred-red/20" />
-          <div className="space-y-8">
-            {displaySchedule.map((seva, i) => (
-              <motion.div
-                key={seva.name}
-                initial={{ opacity: 0, x: i % 2 === 0 ? -24 : 24 }}
-                whileInView={{ opacity: 1, x: 0 }}
-                viewport={{ once: true, amount: 0.5 }}
-                transition={{ duration: 0.5, delay: i * 0.07 }}
-                className={`flex items-center gap-6 ${i % 2 === 0 ? 'flex-row' : 'flex-row-reverse'}`}
-              >
-                <div className={`flex-1 ${i % 2 === 0 ? 'text-right' : 'text-left'}`}>
-                  <p className="font-ui text-[10px] tracking-widest uppercase text-sacred-red/70 font-semibold mb-0.5">{seva.time}</p>
-                  <h4 className="font-serif text-xl text-neutral-900">{seva.name}</h4>
-                  <p className="text-neutral-500 text-sm">{seva.description}</p>
-                </div>
-                <div className="w-3 h-3 rounded-full bg-sacred-red ring-4 ring-sacred-red/20 z-10 flex-shrink-0" />
-                <div className="flex-1" />
-              </motion.div>
-            ))}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+          {DEITIES.map(d => <DeityCard key={d.id} deity={d} onBook={onBook} onSchedule={onSchedule} />)}
         </div>
-        <p className="text-center text-neutral-400 text-xs mt-10 max-w-xl mx-auto"> Schedules are indicative and may vary on festival days. Please check Events for the latest timings and special celebrations.</p>
+
+        {/* Daily Seva Schedule */}
+        <div className="mt-20">
+          <SectionHeading subtitle='Temple Timings' title='Daily Seva Schedule' centered />
+          <div className="relative max-w-3xl mx-auto mt-10">
+            {/* vertical line */}
+            <div className="absolute left-1/2 -translate-x-px top-0 bottom-0 w-px bg-sacred-red/20" />
+            <div className="space-y-8">
+              {displaySchedule.map((seva, i) => (
+                <motion.div
+                  key={seva.name}
+                  initial={{ opacity: 0, x: i % 2 === 0 ? -24 : 24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={{ once: true, amount: 0.5 }}
+                  transition={{ duration: 0.5, delay: i * 0.07 }}
+                  className={`flex items-center gap-6 ${i % 2 === 0 ? 'flex-row' : 'flex-row-reverse'}`}
+                >
+                  <div className={`flex-1 ${i % 2 === 0 ? 'text-right' : 'text-left'}`}>
+                    <p className="font-ui text-[10px] tracking-widest uppercase text-sacred-red/70 font-semibold mb-0.5">{seva.time}</p>
+                    <h4 className="font-serif text-xl text-neutral-900">{seva.name}</h4>
+                    <p className="text-neutral-500 text-sm">{seva.description}</p>
+                  </div>
+                  <div className="w-3 h-3 rounded-full bg-sacred-red ring-4 ring-sacred-red/20 z-10 flex-shrink-0" />
+                  <div className="flex-1" />
+                </motion.div>
+              ))}
+            </div>
+          </div>
+          <p className="text-center text-neutral-400 text-xs mt-10 max-w-xl mx-auto"> Schedules are indicative and may vary on festival days. Please check Events for the latest timings and special celebrations.</p>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
   );
 };
 
@@ -2553,7 +2773,7 @@ export default function App() {
   const STACK_TOP = NAVBAR_HEIGHT + 200;
   const PANEL_BOTTOM_SPACING = 40;
   const heroRef = useRef<HTMLElement>(null);
-  const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
+  const [mousePos, setMousePos] = useState({ x: 50, y: 22 });
   const handleHeroMouse = useCallback((e: React.MouseEvent) => {
     const rect = heroRef.current?.getBoundingClientRect();
     if (rect) {
@@ -2564,9 +2784,6 @@ export default function App() {
     }
   }, []);
   const pendingScrollTarget = useRef<string | null>(null);
-  const footerRef = useRef<HTMLElement>(null);
-  const [footerHeight, setFooterHeight] = useState(0);
-
   const aboutRef = useRef(null);
   const guruSectionRef = useRef<HTMLDivElement>(null);
   const guruHeaderRef = useRef<HTMLDivElement>(null);
@@ -2596,6 +2813,9 @@ export default function App() {
     window.history.pushState(null, '', path);
     syncPageFromURL();
     window.scrollTo({ top: 0, behavior: 'auto' });
+    // Re-trigger Google Translate after SPA page transition so newly rendered
+    // text nodes get translated instead of appearing in the original language.
+    window.setTimeout(reapplyGoogleTranslate, 100);
   };
 
   const goToDonatePage = () => navigate('/donate');
@@ -2649,11 +2869,11 @@ export default function App() {
   const { scrollY } = useScroll();
   const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
   const scrollYProgress = useTransform(scrollY, [0, vh], [0, 1]);
-  const aboutScroll    = useTransform(scrollY, [vh * 2, vh * 4], [0, 1]);
+  const aboutScroll = useTransform(scrollY, [vh * 2, vh * 4], [0, 1]);
 
-  const heroY      = useTransform(scrollYProgress, [0, 1],   ["0%", "50%"]);
+  const heroY = useTransform(scrollYProgress, [0, 1], ["0%", "50%"]);
   const heroOpacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const aboutY     = useTransform(aboutScroll,    [0, 1],   ["-5%", "5%"]);
+  const aboutY = useTransform(aboutScroll, [0, 1], ["-5%", "5%"]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -2711,13 +2931,6 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    const footer = footerRef.current;
-    if (!footer) return;
-    const ro = new ResizeObserver(() => setFooterHeight(footer.offsetHeight));
-    ro.observe(footer);
-    return () => ro.disconnect();
-  }, []);
 
   const baseUrl = 'https://srisiddheshwaripeetham.com';
   const seo = useMemo(() => {
@@ -2828,13 +3041,13 @@ export default function App() {
       "addressCountry": "IN"
     },
     "openingHoursSpecification": [
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Monday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Tuesday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Wednesday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Thursday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "05:30", "closes": "20:30"},
-      {"@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "05:30", "closes": "20:30"}
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Monday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Tuesday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Wednesday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Thursday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Friday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Saturday", "opens": "05:30", "closes": "20:30" },
+      { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "05:30", "closes": "20:30" }
     ],
     "hasMap": "https://maps.app.goo.gl/1bxYbmGL6ZYdbYJE9",
     "foundingDate": "1910",
@@ -2867,13 +3080,13 @@ export default function App() {
     "@type": "BreadcrumbList",
     "name": "Breadcrumb",
     "itemListElement": [
-      {"@type": "ListItem", "position": 1, "item": {"@id": baseUrl, "name": "Home"}},
-      {"@type": "ListItem", "position": 2, "item": {"@id": baseUrl + "/" + (page === 'home' ? '' : page), "name": page === 'home' ? 'Home' : page.charAt(0).toUpperCase() + page.slice(1)}}
+      { "@type": "ListItem", "position": 1, "item": { "@id": baseUrl, "name": "Home" } },
+      { "@type": "ListItem", "position": 2, "item": { "@id": baseUrl + "/" + (page === 'home' ? '' : page), "name": page === 'home' ? 'Home' : page.charAt(0).toUpperCase() + page.slice(1) } }
     ]
   }], [baseUrl, seo.image, page]);
 
   return (
-    <div className="relative" style={{ overflowX: 'clip' }}>
+    <div className="relative" style={{ overflow: 'clip' }}>
       <Helmet>
         <title>{seo.title}</title>
         <meta name="description" content={seo.description} />
@@ -2886,6 +3099,8 @@ export default function App() {
         <meta name="geo.position" content="8.9333;77.2833" />
         <meta name="ICBM" content="8.9333, 77.2833" />
         <link rel="canonical" href={seo.url} />
+        <link rel="alternate" hrefLang="en" href={seo.url} />
+        <link rel="alternate" hrefLang="x-default" href={seo.url} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={seo.url} />
         <meta property="og:title" content={seo.title} />
@@ -2900,7 +3115,7 @@ export default function App() {
           {JSON.stringify(schemaData)}
         </script>
       </Helmet>
-      <div className="min-h-screen relative" style={{ zIndex: 1, marginBottom: page !== 'admin' ? footerHeight : 0, background: '#FDFBF7' }}>
+      <div className="min-h-screen relative" style={{ zIndex: 1, background: '#FDFBF7' }}>
         <CustomCursor />
         {/* Film Grain Overlay */}
         <div
@@ -3124,76 +3339,17 @@ export default function App() {
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <span className="font-ui text-xs tracking-[0.4em] uppercase text-[#2D1A0A]/80 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
-                      <motion.h1
-                        initial="hidden"
-                        animate="visible"
-                        variants={{
-                          visible: {
-                            transition: {
-                              staggerChildren: 0.08,
-                              delayChildren: 0.3
-                            }
-                          }
-                        }}
-                        className="text-6xl md:text-8xl lg:text-[7.5rem] text-[#2D1A0A] font-serif leading-[0.9] mb-10 lg:mb-12"
-                      >
-                        <div className="overflow-hidden inline-block mr-4">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Silence</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block mr-4">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >is</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >the</motion.span>
-                        </div>
-                        <br />
-                        <div className="overflow-hidden inline-block mr-4 italic font-light opacity-60">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Greatest</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block italic font-light opacity-60">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Speech</motion.span>
-                        </div>
-                      </motion.h1>
+                      <HeroTitle dark={false} />
                       <p className="text-[#2D1A0A]/70 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        'Founded by Sri Mounaswamy in Courtallam\'s sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
+                        'Founded by Sri Mounaswamy in Courtallam's sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
                       </p>
-                  <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                    <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
-                    <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red to-transparent opacity-50"></div>
-                    <button className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
+                        <button onClick={goToAboutPage} className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
+                        <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red to-transparent opacity-50"></div>
+                        <button className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
+                      </div>
+                    </motion.div>
                   </div>
-                </motion.div>
-              </div>
 
                   {/* Hero style toggle */}
                   <div className="absolute bottom-8 left-8 z-30 flex items-center gap-2">
@@ -3232,6 +3388,11 @@ export default function App() {
                   {/* Dark vignette overlay */}
                   <div className="absolute inset-0 z-[1] bg-black/60 pointer-events-none" />
 
+                  {/* Falling sacred particles */}
+                  <div className="absolute inset-0 z-[2] pointer-events-none">
+                    <Particles />
+                  </div>
+
                   {/* Main content */}
                   <div className="relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl">
                     <motion.div
@@ -3240,71 +3401,12 @@ export default function App() {
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
                       <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
-                      <motion.h1
-                        initial="hidden"
-                        animate="visible"
-                        variants={{
-                          visible: {
-                            transition: {
-                              staggerChildren: 0.08,
-                              delayChildren: 0.3
-                            }
-                          }
-                        }}
-                        className="text-6xl md:text-8xl lg:text-[7.5rem] text-warm-cream font-serif leading-[0.9] mb-10 lg:mb-12"
-                      >
-                        <div className="overflow-hidden inline-block mr-4">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Silence</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block mr-4">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >is</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >the</motion.span>
-                        </div>
-                        <br />
-                        <div className="overflow-hidden inline-block mr-4 italic font-light opacity-60">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Greatest</motion.span>
-                        </div>
-                        <div className="overflow-hidden inline-block italic font-light opacity-60">
-                          <motion.span
-                            variants={{
-                              hidden: { y: "100%" },
-                              visible: { y: 0, transition: { duration: 0.7, ease: [0.22, 1, 0.36, 1] } }
-                            }}
-                            className="inline-block"
-                          >Speech</motion.span>
-                        </div>
-                      </motion.h1>
+                      <HeroTitle dark={true} />
                       <p className="text-warm-cream/50 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        'Founded by Sri Mounaswamy in Courtallam\'s sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
+                        'Founded by Sri Mounaswamy in Courtallam's sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
                       </p>
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                        <button className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
+                        <button onClick={goToAboutPage} className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                         <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red/50 to-transparent opacity-50"></div>
                         <button className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                       </div>
@@ -3604,21 +3706,26 @@ export default function App() {
               <ScrollVelocity
                 texts={['Sri Siddheswari Peetham • Courtallam • Silence is Peace • Mouna Swamy Mutt • Sanatana Dharma • ']}
                 velocity={30}
-                className="font-serif text-3xl italic text-warm-cream/20 mx-24 tracking-widest"
+                className="font-serif text-3xl italic text-warm-cream/20 mx-24 tracking-widest whitespace-nowrap"
                 numCopies={4}
+                parallaxClassName="overflow-hidden"
+                scrollerClassName="whitespace-nowrap"
               />
             </div>
           </div>
         )}
 
       </div>
-      {page !== 'admin' && <footer ref={footerRef} className="fixed bottom-0 left-0 right-0 z-0 w-full bg-neutral-900 pt-16 pb-12 px-4 border-t border-warm-cream/5 flex flex-col justify-between">
+      {page !== 'admin' && <footer className="block w-full bg-neutral-900 pt-16 pb-16 px-4 border-t border-warm-cream/5 flex flex-col justify-between">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
           {/* Brand */}
           <div className="col-span-2 md:col-span-3 lg:col-span-2">
-            <span className="font-serif text-2xl lg:text-3xl font-bold text-warm-cream tracking-tighter mb-4 block">
-              SRI SIDDHESHWARI <span className="font-light italic opacity-50">PEETHAM</span>
-            </span>
+            <div className="flex items-center gap-3 mb-4">
+              <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-[68px] h-[68px] object-contain" />
+              <span className="font-serif text-2xl lg:text-3xl font-bold text-warm-cream tracking-tighter">
+                SRI SIDDHESHWARI <span className="font-light italic opacity-50">PEETHAM</span>
+              </span>
+            </div>
             <p className="text-warm-cream/40 max-w-sm mb-6 leading-relaxed text-sm"> Devoted to Sanatana Dharma and the spiritual upliftment of all beings.</p>
             <div className="flex gap-3">
               <a href="https://www.facebook.com/people/Courtallam-Sri-Siddheshwari-Peetam-Mounaswamy-mutt/61576632191990/" target="_blank" rel="noopener noreferrer" className="w-9 h-9 border border-warm-cream/10 rounded-full flex items-center justify-center text-warm-cream/40 hover:text-sacred-red hover:border-sacred-red transition-all">
@@ -3631,7 +3738,7 @@ export default function App() {
                 <Youtube size={16} />
               </a>
               <a href="https://chat.whatsapp.com/CjrsFyJSZMHGIUG2ICwfLt?mode=ac_t" target="_blank" rel="noopener noreferrer" className="w-9 h-9 border border-warm-cream/10 rounded-full flex items-center justify-center text-warm-cream/40 hover:text-sacred-red hover:border-sacred-red transition-all">
-                <MessageCircle size={16} />
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
               </a>
             </div>
           </div>
@@ -3694,7 +3801,7 @@ export default function App() {
         </div>
 
         {/* Bottom bar */}
-        <div className="max-w-7xl mx-auto pt-8 border-t border-warm-cream/5 text-center mb-2">
+        <div className="max-w-7xl mx-auto pt-12 border-t border-warm-cream/5 text-center mb-2">
           <p className="text-warm-cream/20 font-ui text-[10px] tracking-widest uppercase">
             © {new Date().getFullYear()} Sri Siddheswari Peetham. 'All rights reserved.'
           </p>

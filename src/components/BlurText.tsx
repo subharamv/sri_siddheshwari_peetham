@@ -85,7 +85,7 @@ const BlurText: React.FC<BlurTextProps> = ({
   const times = Array.from({ length: stepCount }, (_, i) => (stepCount === 1 ? 0 : i / (stepCount - 1)));
 
   return (
-    <div ref={ref} className={className} style={{ display: 'flex', flexWrap: 'wrap' }}>
+    <span ref={ref} className={className} style={{ display: 'inline-flex', flexWrap: 'wrap' }}>
       {elements.map((segment, index) => {
         const animateKeyframes = buildKeyframes(fromSnapshot, toSnapshots);
 
@@ -98,8 +98,9 @@ const BlurText: React.FC<BlurTextProps> = ({
 
         return (
           <motion.span
-            className="inline-block will-change-[transform,filter,opacity]"
+            className="inline-flex will-change-[transform,filter,opacity]"
             key={index}
+            translate={animateBy === 'words' ? 'no' : undefined}
             initial={fromSnapshot}
             animate={inView ? (animateKeyframes as any) : fromSnapshot}
             transition={spanTransition}
@@ -110,7 +111,7 @@ const BlurText: React.FC<BlurTextProps> = ({
           </motion.span>
         );
       })}
-    </div>
+    </span>
   );
 };
 

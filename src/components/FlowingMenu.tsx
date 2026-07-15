@@ -141,11 +141,11 @@ const MenuItem: React.FC<MenuItemProps> = ({
           <div className="marquee__inner" ref={marqueeInnerRef} aria-hidden="true">
               {[...Array(repetitions)].map((_, idx) => (
                 <div className="marquee__part" key={idx} style={{ color: marqueeTextColor }}>
-                  <div className="flex flex-col items-center justify-center" style={{ padding: '0 2vw' }}>
+                  <div className="flex flex-col items-center justify-center" style={{ padding: '0 2vw', gap: '10px' }}>
                     <span>{hoverText || text}</span>
                     {subtext && (
-                      <span style={{ fontSize: 'clamp(0.8rem,1.5vw,1.2rem)', fontWeight: 700, color: '#000', lineHeight: 1.3, marginTop: '12px', fontStyle: 'normal', whiteSpace: 'normal', textTransform: 'none' }}>
-                        Meaning: {subtext}
+                      <span style={{ fontSize: 'clamp(0.55rem,1vw,0.85rem)', fontWeight: 700, color: 'rgba(253,251,247,0.85)', lineHeight: 1.4, fontStyle: 'normal', whiteSpace: 'normal', textTransform: 'none', maxWidth: '60vw', textAlign: 'center' }}>
+                        {subtext}
                       </span>
                     )}
                   </div>

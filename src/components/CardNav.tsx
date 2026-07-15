@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, useEffect } from 'react';
+import { useLayoutEffect, useRef, useState, useEffect, type ReactNode } from 'react';
 import { gsap } from 'gsap';
 import { ArrowUpRight, AlignJustify } from 'lucide-react';
 import './CardNav.css';
@@ -38,6 +38,7 @@ interface CardNavProps {
   onStyleToggle?: () => void;
   onHomeClick?: () => void;
   closeSignal?: number;
+  languageSwitcher?: ReactNode;
 }
 
 const CardNav = ({
@@ -60,6 +61,7 @@ const CardNav = ({
   onStyleToggle,
   onHomeClick,
   closeSignal,
+  languageSwitcher,
 }: CardNavProps) => {
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -248,6 +250,7 @@ const CardNav = ({
 
           {/* Right: CTA + optional Donate (hidden on mobile) */}
           <div className="card-nav-end">
+            {languageSwitcher && <span className="card-nav-lang">{languageSwitcher}</span>}
             {donateLabel && (
               onDonate ? (
                 <button
@@ -318,6 +321,7 @@ const CardNav = ({
 
           {/* Mobile-only action row */}
           <div className="nav-mobile-actions">
+              {languageSwitcher}
               <a
                 href={ctaHref}
                 className="nav-mobile-btn nav-mobile-btn--filled"

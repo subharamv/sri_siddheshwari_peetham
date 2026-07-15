@@ -33,6 +33,29 @@
   }
 }
 
+/* Global scrollbar -- sacred red #A02D23 */
+  html {
+    scrollbar-color: #A02D23 transparent;
+    scrollbar-width: thin;
+  }
+
+  html::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  html::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  html::-webkit-scrollbar-thumb {
+    background: #A02D23;
+    border-radius: 3px;
+  }
+
+  html::-webkit-scrollbar-thumb:hover {
+    background: #A02D23;
+  }
+
 .glass-nav {
   @apply bg-warm-cream/10 border-b border-warm-cream/20;
   backdrop-filter: blur(40px);
@@ -69,13 +92,36 @@
   }
 
   .swami-selector::-webkit-scrollbar-thumb {
-    background: rgba(160, 45, 35, 0.4);
+    background: #A02D23;
     border-radius: 1px;
   }
 
   .swami-selector {
     scrollbar-width: thin;
-    scrollbar-color: rgba(160, 45, 35, 0.4) transparent;
+    scrollbar-color: #A02D23 transparent;
+  }
+
+  /* Gita Magazine scrollbar — ~4px, sacred red */
+  .gita-magazine-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .gita-magazine-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .gita-magazine-scrollbar::-webkit-scrollbar-thumb {
+    background: #A02D23;
+    border-radius: 2px;
+  }
+
+  .gita-magazine-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #A02D23;
+  }
+
+  .gita-magazine-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #A02D23 transparent;
   }
 
   .chatbot-scrollbar::-webkit-scrollbar {
@@ -87,13 +133,13 @@
   }
 
   .chatbot-scrollbar::-webkit-scrollbar-thumb {
-    background: #f97316;
+    background: #A02D23;
     border-radius: 10px;
   }
 
   .chatbot-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: #f97316 transparent;
+    scrollbar-color: #A02D23 transparent;
   }
 
   /* Activity modal scrollbar — 6px, brand red */
@@ -107,17 +153,41 @@
   }
 
   .activity-modal-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(160, 45, 35, 0.65);
+    background: #A02D23;
     border-radius: 10px;
   }
 
   .activity-modal-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: #A02d23;
+    background: #A02D23;
   }
 
   .activity-modal-scrollbar {
     scrollbar-width: thin;
-    scrollbar-color: rgba(160, 45, 35, 0.65) rgba(255, 255, 255, 0.04);
+    scrollbar-color: #A02D23 rgba(255, 255, 255, 0.04);
+  }
+
+  /* Language switcher dropdown scrollbar — thin, sacred red */
+  .lang-switcher-scrollbar::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .lang-switcher-scrollbar::-webkit-scrollbar-track {
+    background: rgba(160, 45, 35, 0.06);
+    border-radius: 2px;
+  }
+
+  .lang-switcher-scrollbar::-webkit-scrollbar-thumb {
+    background: #A02D23;
+    border-radius: 2px;
+  }
+
+  .lang-switcher-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: #A02D23;
+  }
+
+  .lang-switcher-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #A02D23 rgba(160, 45, 35, 0.06);
   }
 
   .cinematic-grade {
@@ -498,4 +568,28 @@
 .scroll-stack-end {
   width: 100%;
   height: 1px;
+}
+
+/* Google Translate: keep the widget functional but visually hidden;
+   we drive it via LanguageSwitcher.tsx and only need its underlying <select>. */
+.google-translate-widget {
+  position: fixed;
+  top: -9999px;
+  left: -9999px;
+}
+
+.goog-te-banner-frame.skiptranslate,
+.goog-te-gadget-icon,
+body > .skiptranslate {
+  display: none !important;
+}
+
+body {
+  top: 0 !important;
+  position: static !important;
+}
+
+.goog-text-highlight {
+  background: none !important;
+  box-shadow: none !important;
 }

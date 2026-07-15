@@ -647,7 +647,7 @@ export default function SwamyPage({ swamiIndex, onBack, onSelectSwami, onDonate 
               initial={{ opacity: 0, y: 24 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2, duration: 0.75, ease: [0.16, 1, 0.3, 1] }}
-              className="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-8xl text-warm-cream leading-[0.9] mb-6"
+              className="font-serif text-4xl sm:text-6xl md:text-7xl lg:text-4xl text-warm-cream leading-[0.9] mb-6"
             >
               {swami.name}
             </motion.h1>

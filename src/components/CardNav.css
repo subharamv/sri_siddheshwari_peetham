@@ -92,11 +92,12 @@
 
 .card-nav-logo-title {
   font-family: 'Cormorant Garamond', Georgia, serif;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 700;
   color: #a02d23;
   letter-spacing: 0.05em;
   line-height: 1.2;
+  padding-top: 4px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -133,6 +134,11 @@
 /* ─────────────────────────────────────
    Donate button — hidden on mobile
 ───────────────────────────────────── */
+.card-nav-lang {
+  display: inline-flex;
+  margin-right: 6px;
+}
+
 .card-nav-donate-button {
   display: none;
   background: transparent;

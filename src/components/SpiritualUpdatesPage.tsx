@@ -1465,6 +1465,21 @@ const SpiritualUpdatesPage = ({ onBack }: SpiritualUpdatesPageProps) => {
         {/* Header */}
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between mb-12">
           <div className="max-w-3xl">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.3, rotate: -6, y: -10 }}
+              animate={{ opacity: 1, scale: 1, rotate: 0, y: 0 }}
+              transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
+              className="mb-4"
+            >
+              <motion.span
+                className="text-spiritual-gold/30 text-5xl font-serif inline-block"
+                animate={{ opacity: [0.25, 0.45, 0.25] }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+                style={{ textShadow: '0 0 30px rgba(212,175,55,0.15)' }}
+              >
+                ॐ
+              </motion.span>
+            </motion.div>
             <motion.span
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -1924,7 +1939,7 @@ const SpiritualUpdatesPage = ({ onBack }: SpiritualUpdatesPageProps) => {
               >
                 <X size={20} />
               </button>
-              <div className="max-h-[90dvh] overflow-y-auto [&::-webkit-scrollbar]:w-[2px] [&::-webkit-scrollbar-thumb]:bg-[#A02D23] [&::-webkit-scrollbar-track]:bg-transparent">
+              <div className="max-h-[90dvh] overflow-y-auto [&::-webkit-scrollbar]:w-[1px] [&::-webkit-scrollbar-thumb]:bg-[#A02D23] [&::-webkit-scrollbar-track]:bg-transparent">
                 <PanchangViewer />
               </div>
             </motion.div>

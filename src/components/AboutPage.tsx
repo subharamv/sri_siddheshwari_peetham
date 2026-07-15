@@ -25,8 +25,8 @@ const FEATURES = [
     },
     {
         title: 'Natural Healing',
-        description: 'Courtallam\'s majestic waterfalls and medicinal springs complement the spiritual practices, offering both physical and divine healing.',
-        icon: <Leaf size={20} className="text-sacred-red" />,
+        description: "Courtallam's majestic waterfalls and medicinal springs complement the spiritual practices, offering both physical and divine healing.",
+        icon: < Leaf size = { 20} className = "text-sacred-red" />,
     },
 ];
 

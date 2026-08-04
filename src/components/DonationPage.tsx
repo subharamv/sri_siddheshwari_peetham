@@ -3,9 +3,9 @@ import { ArrowRight, BookOpen, ChevronLeft, Gift, Heart, ShieldCheck, Sparkles, 
 import React, { useState } from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import { supabase } from '../lib/supabase';
-import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
-import goSevaCowImg from '../assets/go-seva-cow-protection.png';
-import templeMaintenanceImg from '../assets/temple-maintenance.jpg';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
+import goSevaCowImg from '../assets/shared/go-seva.webp';
+import templeMaintenanceImg from '../assets/donate/temple-maintenance.jpg';
 
 interface DonationPageProps {
     onBack?: () => void;

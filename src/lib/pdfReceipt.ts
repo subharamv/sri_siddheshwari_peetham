@@ -70,7 +70,7 @@ async function qrDataUrl(text: string): Promise<string> {
 }
 
 export async function downloadBookingPDF(booking: BookingRecord): Promise<void> {
-  const logoMod = await import('../assets/Logo.png');
+  const logoMod = await import('../assets/shared/Logo.png');
   const [bookingQR, mapsQR, logoBase64] = await Promise.all([
     qrDataUrl(`SSP-BOOKING:${booking.id}`),
     qrDataUrl(MAPS_URL),

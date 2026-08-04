@@ -1,32 +1,30 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { CreateMLCEngine, prebuiltAppConfig } from '@mlc-ai/web-llm';
-import type { MLCEngineInterface } from '@mlc-ai/web-llm';
-import { X, Send, RotateCcw, ChevronDown, Loader2, Trash2, ArrowLeft, Navigation, BookOpen, ChevronRight } from 'lucide-react';
+import type { MLCEngineInterface, AppConfig } from '@mlc-ai/web-llm';
+import { X, Send, RotateCcw, ChevronDown, Loader2, Trash2, ArrowLeft, Navigation, BookOpen, ChevronRight, Sparkles } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import ReactMarkdown from 'react-markdown';
 
-import logoImg from '../assets/Logo.png';
-import templeImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import deitiesImg from '../assets/deities-shrines-card.webp';
-import samadhiImg from '../assets/mounaswamy-samadhi-mandir.jpg';
-import mounaSwamyImg from '../assets/mouna-swami-portrait-1.jpg';
-import vimalanandaImg from '../assets/vimalananda-bharati-portrait.jpg';
-import trivikramaImg from '../assets/trivikrama-ramananda-standing.jpg';
-import sivachidanandaImg from '../assets/siva-chidananda-standing.jpg';
-import peethadhipathiImg from '../assets/peethadhipathi-updated.webp';
-import datteshwaranandaImg from '../assets/datteshwarananda-final.jpg';
-import dandayudhapaniImg from '../assets/dandayudhapani.jpg';
-import naadiGanapathiImg from '../assets/naadi-ganapathi-exact.jpg';
+import logoImg from '../assets/shared/Logo.png?format=webp&quality=80';
+import templeImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import deitiesImg from '../assets/shared/deities-shrines-card.webp';
+import samadhiImg from '../assets/guru-lineage/mounaswamy-samadhi-mandir.jpg';
+import mounaSwamyImg from '../assets/guru-lineage/mouna-swami-portrait-1.jpg';
+import vimalanandaImg from '../assets/guru-lineage/vimalananda-bharati-portrait.jpg';
+import trivikramaImg from '../assets/guru-lineage/trivikrama-ramananda-standing.jpg';
+import sivachidanandaImg from '../assets/guru-lineage/siva-chidananda-standing.jpg';
+import peethadhipathiImg from '../assets/guru-lineage/peethadhipathi-updated.webp';
+import datteshwaranandaImg from '../assets/guru-lineage/datteshwarananda-final.jpg';
+import dandayudhapaniImg from '../assets/guru-lineage/dandayudhapani.jpg';
+import naadiGanapathiImg from '../assets/deities/naadi-ganapathi-exact.jpg';
 
 const STORAGE_KEY = 'ssp_chat_history';
 const DEFAULT_MODEL = 'Llama-3.2-1B-Instruct-q4f32_1-MLC';
 const MODEL_CONTEXT = 4096;
-const SYSTEM_PROMPT_TOKENS = 1600; // ~3200 chars at 2 chars/token (Indian names + ₹ tokenize densely)
+const SYSTEM_PROMPT_TOKENS = 1600;
 const MAX_RESPONSE_TOKENS = 512;
-// budget left for conversation history
 const MAX_HISTORY_TOKENS = MODEL_CONTEXT - SYSTEM_PROMPT_TOKENS - MAX_RESPONSE_TOKENS - 64;
 
-// Conservative: LLaMA tokenizes ~3 chars/token for mixed English/Sanskrit content
 const estimateTokens = (text: string) => Math.ceil(text.length / 3);
 
 type ChatHistoryEntry = { role: 'user' | 'assistant'; content: string };
@@ -45,10 +43,10 @@ function buildTrimmedHistory(history: ChatHistoryEntry[]) {
 
 const SYSTEM_PROMPT = `You are a compassionate spiritual guide of Sri Siddheswari Peetham, Courtallam, Tamil Nadu. Answer questions with warmth and spiritual depth, drawing on Vedanta, Advaita, and Sanatana Dharma.
 
-PEETHAM: Founded 1910 by Mounaswamy. Sri Vidya tradition, Sri Chakra Maha Meru worship. Principal deity: Sri Raja Rajeswari Ambal (installed 1916). Address: Courtallam 627802, Tenkasi Dist, TN. Phone: +91 9443184738. Email: feedback@srisiddheshwaripeetham.com. Map: https://maps.app.goo.gl/YNcAvUPf2qmtd9pL9
+PEETHAM: Founded 1916 by Mounaswamy. Sri Vidya tradition, Sri Chakra Maha Meru worship. Principal deity: Sri Raja Rajeswari Ambal (installed 1916). Address: Courtallam 627802, Tenkasi Dist, TN. Phone: +91 9443184738. Email: feedback@srisiddheshwaripeetham.com. Map: https://maps.app.goo.gl/YNcAvUPf2qmtd9pL9
 
 LINEAGE:
-1. Mounaswamy (1868-1943) — Founder. Practiced absolute silence (Mouna Vratam). Met Ramana Maharshi and Shirdi Sai Baba. Established Peetham Oct 7, 1910.
+1. Mounaswamy (1868-1943) — Founder. Practiced absolute silence (Meditation). Met Ramana Maharshi and Shirdi Sai Baba. Established Peetham Oct 7, 1916.
 2. Sri Vimalananda Bharathi (1878-1950) — First Pontiff. Vedic scholar, discourses on Upanishads and Bhagavad Gita.
 3. Sri Trivikramaramananda Bharathi (1901-1991) — Second Pontiff. Lalitha Sahasranama recitations, spread Veda Dharma across India.
 4. Sri Sivachidananda Bharathi (1929-2002) — Third Pontiff. Lawyer, Vasthu and Jyotishya master. Called "Abhinava Mounaswamy."
@@ -76,19 +74,23 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'What is Sri Siddheswari Peetham?',
-        a: 'Sri Siddheswari Peetham is a sacred institution founded in **1910** by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy) in Courtallam, Tamil Nadu.\n\nIt follows the ancient **Sri Vidya tradition**, venerating **Sri Raja Rajeswari Ambal** as the principal deity, and preserves Sanatana Dharma through rituals, Annadanam, and Vedic education.\n\n__LINK:About Peetham:#about__',
+        a: 'Sri Siddheswari Peetham is a sacred institution founded in **1916** by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy) in Courtallam, Tamil Nadu.\n\nIt follows the ancient **Sri Vidya tradition**, venerating **Sri Raja Rajeswari Ambal** as the principal deity, and preserves Sanatana Dharma through rituals, Annadanam, and Vedic education.\n\n__LINK:About Peetham:#about__',
+        followups: ['Who is Mounaswamy?', 'What is the Guru Parampara?', 'What seva programs are offered?'],
       },
       {
         q: 'Who is Mounaswamy?',
-        a: '**H.H. Sri Sivachidananda Saraswati Swamy** — Mounaswamy (the Silent Sage) — founded the Peetham. Born 1868, he renounced worldly life and practiced **Mouna Vratam** (absolute silence) as his path to liberation.\n\nHe met **Ramana Maharshi** and **Shirdi Sai Baba**, established the Peetham on October 7, 1910, and attained Mahasamadhi on December 28, 1943.\n\n__PORTRAIT:mouna__\n\n__LINK:Life of Mounaswamy:#swamiji__',
+        a: '**H.H. Sri Sivachidananda Saraswati Swamy** — Mounaswamy (the Silent Sage) — founded the Peetham. Born 1868, he renounced worldly life and practiced **Meditation** (absolute silence) as his path to liberation.\n\nHe met **Ramana Maharshi** and **Shirdi Sai Baba**, established the Peetham on October 7, 1916, and attained Mahasamadhi on December 28, 1943.\n\n__PORTRAIT:mouna__\n\n__LINK:Life of Mounaswamy:#swamiji__',
+        followups: ['What is the Guru Parampara?', 'Who is the current Peethadhipathi?', 'What is Sri Siddheswari Peetham?'],
       },
       {
         q: 'Who is the current Peethadhipathi?',
         a: '**H.H. Sri Siddheswarananda Bharati Swamy** (born 1937) is the Fourth and current Peethadhipathi. A scholar-poet, former college principal, and great yogi, he ascended the throne on December 19, 2002.\n\n**Sri Datteshwarananda Bharati** (formerly Dr. Kadambari Aravind) is the designated successor.\n\n__PORTRAIT:current__\n\n__LINK:Current Peethadhipathi:#swamiji__',
+        followups: ['What is the Guru Parampara?', 'Who is Mounaswamy?', 'Upcoming festivals & events'],
       },
       {
         q: 'What is the Guru Parampara?',
-        a: '**Sacred Lineage:**\n\n1. **Mounaswamy** — Founder (1910–1943)\n2. **Sri Vimalananda Bharathi** — First Pontiff (1944–1950)\n3. **Sri Trivikramaramananda Bharathi** — Second Pontiff (1950–1991)\n4. **Sri Sivachidananda Bharathi** — Third Pontiff (1991–2002)\n5. **Sri Siddheswarananda Bharati** — Fourth Pontiff (2002–present)\n6. **Sri Datteshwarananda Bharati** — Designated Successor\n\n__SWAMI_CARDS__\n\n__LINK:Guru Parampara Details:#swamiji__',
+        a: '**Sacred Lineage:**\n\n1. **Mounaswamy** — Founder (1916–1943)\n2. **Sri Vimalananda Bharathi** — First Pontiff (1944–1950)\n3. **Sri Trivikramaramananda Bharathi** — Second Pontiff (1950–1991)\n4. **Sri Sivachidananda Bharathi** — Third Pontiff (1991–2002)\n5. **Sri Siddheswarananda Bharati** — Fourth Pontiff (2002–present)\n6. **Sri Datteshwarananda Bharati** — Designated Successor\n\n__SWAMI_CARDS__\n\n__LINK:Guru Parampara Details:#swamiji__',
+        followups: ['Who is Mounaswamy?', 'Who is the current Peethadhipathi?', 'What is Sri Siddheswari Peetham?'],
       },
     ],
   },
@@ -98,19 +100,22 @@ const QUICK_CATEGORIES = [
       {
         q: 'Where is the Peetham located?',
         a: '📍 **Sri Siddheswari Peetham**\nCourtallam – 627 802, Tenkasi District, Tamil Nadu\n\nCourtallam (*Agasthya Kshethram*) is the sacred abode of Sage Agasthya, renowned for its majestic waterfalls.\n\n**Phone:** +91 9443184738\n**Email:** feedback@srisiddheshwaripeetham.com\n\n__MAP_EMBED__\n\n__LINK:Plan Your Visit:#visit__',
+        followups: ['How do I reach Courtallam?', 'What are the daily pooja timings?', 'Temple etiquette & tips'],
       },
       {
         q: 'What are the daily pooja timings?',
         a: '**Daily Pooja Schedule:**\n\n🌅 **5:30 AM** — Suprabhatam\n🪔 **6:00 AM** — Abhishekam\n🌸 **7:30 AM** — Alankaram\n☀️ **12:00 PM** — Madhyahna Puja\n🌆 **6:00 PM** — Sandhya Arati\n🌙 **8:00 PM** — Sayana Arati\n\n*Special:* Pratyangira Homam on Amavasya · Rahu Kala Pooja on Tuesdays 2:30–4 PM\n\n__LINK:Temple Calendar:#calendar__',
+        followups: ['Where is the Peetham located?', 'Temple etiquette & tips', 'How do I reach Courtallam?'],
       },
-
       {
         q: 'How do I reach Courtallam?',
         a: '**📍 How to Reach Courtallam**\n\n**✈️ By Air**\nThe nearest airports are:\n- Madurai Airport (~160 km)\n- Trivandrum International Airport (~110 km)\n\nFrom the airport, you can hire a taxi or take a bus to reach Courtallam.\n\n**🚂 By Rail**\nNearest railway stations:\n- Sengottai Railway Station (~10 km)\n- Tenkasi Junction (~6 km)\n- Tirunelveli Junction (~60 km)\n\nTaxis, autos, and buses are easily available from these stations.\n\n**🚌 By Road**\nCourtallam is well-connected by road:\n- Frequent buses from Tenkasi and Tirunelveli\n- Good motorable roads for cars and taxis\n- Ideal for a scenic road trip, especially during monsoon\n\n**🌧 Best Time to Visit**\nJune – September (Monsoon Season)\n- Experience the famous Courtallam waterfalls in full flow\n- Pleasant weather with lush green surroundings\n- Roads remain accessible and safe for travel',
+        followups: ['Where is the Peetham located?', 'Temple etiquette & tips', 'What are the daily pooja timings?'],
       },
       {
         q: 'Temple etiquette & tips',
         a: '**Visiting Guidelines:**\n\n- 👗 Traditional attire preferred\n- 🤫 Maintain silence inside the sanctum\n- 📷 Photography restricted near deities\n- 🙏 Follow volunteer guidance\n\n*Nearby:* Courtallam waterfalls · Kutralanathar Temple · peaceful hill trails',
+        followups: ['What are the daily pooja timings?', 'Where is the Peetham located?', 'How do I reach Courtallam?'],
       },
     ],
   },
@@ -120,14 +125,17 @@ const QUICK_CATEGORIES = [
       {
         q: 'What seva programs are offered?',
         a: '**Seva Programs:**\n\n🍽️ **Annadanam** — Free meals twice daily for all\n🐄 **Go Shala** — Sacred cow sanctuary\n🏠 **Old Age Home** — Spiritual accommodation\n🔥 **Prayojana Homas** — Homams for health, education & family\n📚 **Vedic Library** — Vedas, Upanishads, Puranas\n🎓 **Veda Patasala** — Vedic education\n🛕 **Sri Sailam Retreat** — Near Jyotirlinga\n\n__DEITY_CARDS__\n\n__LINK:Peetham Activities:#activities-page__',
+        followups: ['What is Annadanam?', 'Upcoming festivals & events', 'How can I donate?'],
       },
       {
         q: 'What is Annadanam?',
-        a: '**Annadanam** — the sacred gift of food — is the Peetham\'s most cherished seva.\n\n**Free meals served twice daily** to all devotees, pilgrims, and the needy with no distinction of caste or creed.\n\nInitiated by Sri Mounaswamy himself and continued **unbroken since 1910**, run by the *Raja Rajeswari Annadaana Samaajam*.\n\n__LINK:Read About Annadanam:#activities-page__',
+        a: '**Annadanam** — the sacred gift of food — is the Peetham\'s most cherished seva.\n\n**Free meals served twice daily** to all devotees, pilgrims, and the needy with no distinction of caste or creed.\n\nInitiated by Sri Mounaswamy himself and continued **unbroken since 1916**, run by the *Raja Rajeswari Annadaana Samaajam*.\n\n__LINK:Read About Annadanam:#activities-page__',
+        followups: ['What seva programs are offered?', 'How can I donate?', 'How do donations help?'],
       },
       {
         q: 'Upcoming festivals & events',
         a: '**Upcoming Festivals 2026–2027:**\n\n📅 Feb 15, 2026 — Akhanda Mouna Shivaratri\n📅 Apr 19, 2026 — Akshaya Tritiya\n📅 Jul 29, 2026 — Guru Purnima\n📅 Aug 21, 2026 — Varalakshmi Vratam\n📅 Sep 4, 2026 — Sri Krishna Janmashtami\n📅 Sep 14, 2026 — Ganesh Chaturthi\n📅 Oct 12, 2026 — Navaratri Brahmotsavam\n📅 Nov 8, 2026 — Deepavali\n📅 Mar 6, 2027 — Maha Shivaratri\n\n__LINK:View Event Calendar:#calendar__',
+        followups: ['What seva programs are offered?', 'What are the daily pooja timings?', 'How can I donate?'],
       },
     ],
   },
@@ -137,24 +145,35 @@ const QUICK_CATEGORIES = [
       {
         q: 'How can I donate?',
         a: '**Donation Programs:**\n\n🍽️ **Annadanam** — ₹501 to ₹5,001\n🐄 **Go Seva** — ₹1,001 to ₹10,001\n🛕 **Temple Maintenance** — ₹2,001 to ₹25,001\n\n**Monthly Sponsorships:**\n🪔 Daily Deepam — ₹365/month\n📚 Vedic Education — ₹1,001/month\n🎵 Bhajan & Satsang — ₹751/month\n\n📧 feedback@srisiddheshwaripeetham.com\n📞 +91 9443184738\n\n__LINK:Donate Now:#donate-page__',
+        followups: ['Is my donation tax-exempt?', 'How do donations help?', 'What seva programs are offered?'],
       },
-
       {
         q: 'Is my donation tax-exempt?',
         a: '**Yes!** All donations are eligible for **tax deduction under Section 80G** of the Indian Income Tax Act.\n\n✅ Secure encrypted payment processing\n✅ Regular updates on donation utilization\n✅ Tax receipts provided on request\n\n📧 feedback@srisiddheshwaripeetham.com\n\n__LINK:Donation FAQ:#donate-page__',
+        followups: ['How can I donate?', 'How do donations help?', 'What is Annadanam?'],
       },
       {
         q: 'How do donations help?',
         a: 'Your contributions directly support:\n\n🍽️ **Daily Annadanam** — feeding thousands of visitors\n🐄 **Go Shala** — protecting sacred cows\n📚 **Education** — Vedic scholarships via Trivikrama Trust\n🛕 **Temple upkeep** — preserving shrines for generations\n🔥 **Sacred rituals** — Homams and Yagnas for Dharma\n\n*Every offering carries the blessings of Sri Raja Rajeswari Ambal.*\n\n__LINK:Support the Peetham:#donate-page__',
+        followups: ['How can I donate?', 'Is my donation tax-exempt?', 'What is Annadanam?'],
       },
     ],
   },
 ];
 
+// Flat lookup map: question text -> { answer, categoryId }
+const PREDEFINED_MAP = new Map<string, { a: string; categoryId: string; followups: string[] }>();
+QUICK_CATEGORIES.forEach(cat => {
+  cat.questions.forEach(q => {
+    PREDEFINED_MAP.set(q.q, { a: q.a, categoryId: cat.id, followups: q.followups ?? [] });
+  });
+});
+
 type Message = {
   role: 'user' | 'assistant';
   content: string;
   id: string;
+  followups?: string[];
 };
 
 type LoadState = 'idle' | 'loading' | 'ready' | 'error' | 'switching';
@@ -174,42 +193,34 @@ function saveHistory(msgs: Message[]) {
   } catch { }
 }
 
+// Proxy HuggingFace through Netlify rewrites to bypass CORS.
+// Must be an absolute URL: web-llm calls `new URL(modelUrl)` with no base,
+// which throws "Invalid URL" on a bare relative path like "/hf".
+const HF_PROXY_BASE = `${window.location.origin}/hf`;
+const PROXIED_APP_CONFIG: AppConfig = {
+  ...prebuiltAppConfig,
+  model_list: prebuiltAppConfig.model_list.map(model => ({
+    ...model,
+    model: model.model.replace('https://huggingface.co', HF_PROXY_BASE),
+  })),
+};
+
 const ALL_MODELS = prebuiltAppConfig.model_list.map(m => m.model_id);
 
-/* Lotus SVG icon — replaces the ॐ text logo */
 const LotusIcon = ({ size = 20, className = '' }: { size?: number; className?: string }) => (
-  <svg
-    width={size}
-    height={size}
-    viewBox="0 0 48 48"
-    fill="none"
-    className={className}
-    xmlns="http://www.w3.org/2000/svg"
-  >
-    {/* Centre petal */}
-    <path d="M24 38 C24 38 14 28 14 20 C14 14 18.5 10 24 10 C29.5 10 34 14 34 20 C34 28 24 38 24 38Z"
-      fill="currentColor" opacity="0.9" />
-    {/* Left petal */}
-    <path d="M24 38 C24 38 8 30 6 22 C4 15 9 9 15 11 C18 12 21 17 24 22Z"
-      fill="currentColor" opacity="0.6" />
-    {/* Right petal */}
-    <path d="M24 38 C24 38 40 30 42 22 C44 15 39 9 33 11 C30 12 27 17 24 22Z"
-      fill="currentColor" opacity="0.6" />
-    {/* Outer left petal */}
-    <path d="M24 36 C24 36 5 26 4 17 C3 10 9 6 14 9 C16 10 18 13 20 17Z"
-      fill="currentColor" opacity="0.3" />
-    {/* Outer right petal */}
-    <path d="M24 36 C24 36 43 26 44 17 C45 10 39 6 34 9 C32 10 30 13 28 17Z"
-      fill="currentColor" opacity="0.3" />
-    {/* Water line */}
+  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
+    <path d="M24 38 C24 38 14 28 14 20 C14 14 18.5 10 24 10 C29.5 10 34 14 34 20 C34 28 24 38 24 38Z" fill="currentColor" opacity="0.9" />
+    <path d="M24 38 C24 38 8 30 6 22 C4 15 9 9 15 11 C18 12 21 17 24 22Z" fill="currentColor" opacity="0.6" />
+    <path d="M24 38 C24 38 40 30 42 22 C44 15 39 9 33 11 C30 12 27 17 24 22Z" fill="currentColor" opacity="0.6" />
+    <path d="M24 36 C24 36 5 26 4 17 C3 10 9 6 14 9 C16 10 18 13 20 17Z" fill="currentColor" opacity="0.3" />
+    <path d="M24 36 C24 36 43 26 44 17 C45 10 39 6 34 9 C32 10 30 13 28 17Z" fill="currentColor" opacity="0.3" />
     <path d="M8 38 Q24 34 40 38" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.4" />
-    {/* Stem */}
     <path d="M24 38 L24 44" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
   </svg>
 );
 
 const SWAMI_DATA = [
-  { name: 'Mounaswamy', title: 'Founder · 1910–1943', img: mounaSwamyImg },
+  { name: 'Mounaswamy', title: 'Founder · 1916–1943', img: mounaSwamyImg },
   { name: 'Sri Vimalananda Bharathi', title: 'First Pontiff · 1944–1950', img: vimalanandaImg },
   { name: 'Sri Trivikramaramananda Bharathi', title: 'Second Pontiff · 1950–1991', img: trivikramaImg },
   { name: 'Sri Sivachidananda Bharathi', title: 'Third Pontiff · 1991–2002', img: sivachidanandaImg },
@@ -286,18 +297,11 @@ const MapCard = () => (
   <div className="mt-3 rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(212,175,55,0.2)' }}>
     <iframe
       src="https://maps.google.com/maps?q=Sri+Siddheswari+Peetham+Courtallam+Tamil+Nadu&output=embed"
-      width="100%"
-      height="180"
-      style={{ border: 0, display: 'block' }}
-      allowFullScreen
-      loading="lazy"
-      referrerPolicy="no-referrer-when-downgrade"
+      width="100%" height="180" style={{ border: 0, display: 'block' }}
+      allowFullScreen loading="lazy" referrerPolicy="no-referrer-when-downgrade"
       title="Sri Siddheswari Peetham Location"
     />
-    <a
-      href="https://maps.app.goo.gl/YNcAvUPf2qmtd9pL9"
-      target="_blank"
-      rel="noopener noreferrer"
+    <a href="https://maps.app.goo.gl/YNcAvUPf2qmtd9pL9" target="_blank" rel="noopener noreferrer"
       className="flex items-center justify-center gap-2 py-2.5 w-full transition-colors"
       style={{ background: 'rgba(160,45,35,0.15)', color: '#D4AF37', fontFamily: 'Montserrat, sans-serif', fontSize: '11px', fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', textDecoration: 'none' }}
       onMouseEnter={e => (e.currentTarget.style.background = 'rgba(160,45,35,0.3)')}
@@ -309,20 +313,9 @@ const MapCard = () => (
 );
 
 const PageLink = ({ label, href, onNavigate }: { label: string; href: string; onNavigate?: (href: string) => void }) => (
-  <a
-    href={href}
-    onClick={(e) => {
-      if (onNavigate) {
-        e.preventDefault();
-        onNavigate(href);
-      }
-    }}
+  <a href={href} onClick={(e) => { if (onNavigate) { e.preventDefault(); onNavigate(href); } }}
     className="mt-3 flex items-center justify-between px-4 py-3 rounded-xl transition-all hover:scale-[1.02] active:scale-95 group"
-    style={{ 
-      background: 'rgba(212,175,55,0.08)', 
-      border: '1px solid rgba(212,175,55,0.2)',
-      textDecoration: 'none'
-    }}
+    style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', textDecoration: 'none' }}
   >
     <div className="flex items-center gap-3">
       <div className="w-8 h-8 rounded-full flex items-center justify-center"
@@ -338,52 +331,39 @@ const PageLink = ({ label, href, onNavigate }: { label: string; href: string; on
   </a>
 );
 
-/* Markdown renderer with v10-compatible component API */
 const MarkdownMessage = ({ content }: { content: string }) => {
-  // Single \n is ignored by Markdown; convert to soft-break (two trailing spaces + \n)
-  // while preserving paragraph breaks (\n\n) unchanged.
   const processed = content.replace(/\n(?!\n)/g, '  \n');
   return (
-    <ReactMarkdown
-      components={{
-        p: ({ children }) => (
-          <p style={{ marginBottom: '0.5rem', lineHeight: '1.7' }} className="last:mb-0">{children}</p>
-        ),
-        strong: ({ children }) => (
-          <strong style={{ color: '#D4AF37', fontWeight: 700, fontFamily: 'Cormorant Garamond, serif' }}>
-            {children}
-          </strong>
-        ),
-        em: ({ children }) => (
-          <em style={{ color: '#e8c97a', fontStyle: 'italic' }}>{children}</em>
-        ),
-        ul: ({ children }) => (
-          <ul style={{ listStyleType: 'none', paddingLeft: '0', marginBottom: '0.5rem' }}>{children}</ul>
-        ),
-        ol: ({ children }) => (
-          <ol style={{ listStyleType: 'decimal', paddingLeft: '1.2rem', marginBottom: '0.5rem' }}>{children}</ol>
-        ),
-        li: ({ children }) => (
-          <li style={{ marginBottom: '0.35rem', paddingLeft: '0.1rem' }}>{children}</li>
-        ),
-        h1: ({ children }) => (
-          <h1 style={{ color: '#D4AF37', fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>{children}</h1>
-        ),
-        h2: ({ children }) => (
-          <h2 style={{ color: '#D4AF37', fontSize: '1rem', fontWeight: 700, marginBottom: '0.3rem' }}>{children}</h2>
-        ),
-        h3: ({ children }) => (
-          <h3 style={{ color: '#e8c97a', fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.3rem' }}>{children}</h3>
-        ),
-        code: ({ children }) => (
-          <code style={{ background: 'rgba(212,175,55,0.1)', color: '#D4AF37', padding: '0.1rem 0.3rem', borderRadius: 4, fontSize: '0.85em' }}>
-            {children}
-          </code>
-        ),
-      }}
-    >
-      {processed}
-    </ReactMarkdown>
+    <ReactMarkdown components={{
+      p: ({ children }) => <p style={{ marginBottom: '0.5rem', lineHeight: '1.7' }} className="last:mb-0">{children}</p>,
+      strong: ({ children }) => <strong style={{ color: '#D4AF37', fontWeight: 700, fontFamily: 'Cormorant Garamond, serif' }}>{children}</strong>,
+      em: ({ children }) => <em style={{ color: '#e8c97a', fontStyle: 'italic' }}>{children}</em>,
+      ul: ({ children }) => <ul style={{ listStyleType: 'none', paddingLeft: '0', marginBottom: '0.5rem' }}>{children}</ul>,
+      ol: ({ children }) => <ol style={{ listStyleType: 'decimal', paddingLeft: '1.2rem', marginBottom: '0.5rem' }}>{children}</ol>,
+      li: ({ children }) => <li style={{ marginBottom: '0.35rem', paddingLeft: '0.1rem' }}>{children}</li>,
+      h1: ({ children }) => <h1 style={{ color: '#D4AF37', fontSize: '1.1rem', fontWeight: 700, marginBottom: '0.4rem' }}>{children}</h1>,
+      h2: ({ children }) => <h2 style={{ color: '#D4AF37', fontSize: '1rem', fontWeight: 700, marginBottom: '0.3rem' }}>{children}</h2>,
+      h3: ({ children }) => <h3 style={{ color: '#e8c97a', fontSize: '0.95rem', fontWeight: 600, marginBottom: '0.3rem' }}>{children}</h3>,
+      code: ({ children }) => <code style={{ background: 'rgba(212,175,55,0.1)', color: '#D4AF37', padding: '0.1rem 0.3rem', borderRadius: 4, fontSize: '0.85em' }}>{children}</code>,
+    }}>{processed}</ReactMarkdown>
+  );
+};
+
+// Follow-up chip rendered below assistant messages
+const FollowupChips = ({ followups, onSelect, disabled }: { followups: string[]; onSelect: (q: string) => void; disabled?: boolean }) => {
+  if (!followups.length) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5 mt-2 pt-2" style={{ borderTop: '1px solid rgba(212,175,55,0.08)' }}>
+      <span className="text-warm-cream/20 font-ui text-[8px] tracking-widest uppercase self-center mr-1">Ask next:</span>
+      {followups.map(q => (
+        <button key={q} onClick={() => onSelect(q)} disabled={disabled}
+          className="px-2.5 py-1 rounded-full text-[10px] transition-all hover:scale-[1.03] active:scale-95 disabled:opacity-40"
+          style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.2)', color: '#D4AF37', fontFamily: 'Montserrat, sans-serif', letterSpacing: '0.01em' }}
+        >
+          {q}
+        </button>
+      ))}
+    </div>
   );
 };
 
@@ -398,7 +378,7 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
   const [selectedModel, setSelectedModel] = useState(DEFAULT_MODEL);
   const [modelMenuOpen, setModelMenuOpen] = useState(false);
   const [modelSearch, setModelSearch] = useState('');
-  const [suggestionCategoryId, setSuggestionCategoryId] = useState<string | null>(null);
+  const [showPredefined, setShowPredefined] = useState(true);
 
   const engineRef = useRef<MLCEngineInterface | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -410,17 +390,9 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
   );
 
   useEffect(() => { saveHistory(messages); }, [messages]);
-
+  useEffect(() => { messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages, isGenerating]);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, isGenerating]);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
+    if (isOpen) { document.body.style.overflow = 'hidden'; } else { document.body.style.overflow = ''; }
     return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
@@ -431,6 +403,7 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     abortRef.current = false;
     try {
       const engine = await CreateMLCEngine(modelId, {
+        appConfig: PROXIED_APP_CONFIG,
         initProgressCallback: (info) => {
           setProgress(info.text);
           setProgressPct(Math.round((info.progress ?? 0) * 100));
@@ -447,11 +420,7 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     }
   }, []);
 
-  useEffect(() => {
-    if (isOpen && loadState === 'idle') {
-      loadEngine(selectedModel);
-    }
-  }, [isOpen, loadState, loadEngine, selectedModel]);
+  // NO auto-load — user must click "Load AI Guide"
 
   const switchModel = async (modelId: string) => {
     if (modelId === selectedModel && loadState === 'ready') return;
@@ -462,13 +431,15 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     await loadEngine(modelId);
   };
 
-  const send = async () => {
-    if (!input.trim() || isGenerating || loadState !== 'ready' || !engineRef.current) return;
-    const userMsg: Message = { role: 'user', content: input.trim(), id: crypto.randomUUID() };
+  const send = async (text?: string) => {
+    const msg = text ?? input.trim();
+    if (!msg || isGenerating || loadState !== 'ready' || !engineRef.current) return;
+    const userMsg: Message = { role: 'user', content: msg, id: crypto.randomUUID() };
     const assistantId = crypto.randomUUID();
     setMessages(prev => [...prev, userMsg, { role: 'assistant', content: '', id: assistantId }]);
-    setInput('');
+    if (!text) setInput('');
     setIsGenerating(true);
+    setShowPredefined(false);
     abortRef.current = false;
     const rawHistory = [...messages, userMsg].map(m => ({ role: m.role, content: m.content } as ChatHistoryEntry));
     const history = buildTrimmedHistory(rawHistory);
@@ -478,16 +449,18 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     ];
     try {
       const chunks = await engineRef.current.chat.completions.create({
-        messages: apiMessages,
-        stream: true,
-        temperature: 0.8,
-        max_tokens: MAX_RESPONSE_TOKENS,
+        messages: apiMessages, stream: true, temperature: 0.8, max_tokens: MAX_RESPONSE_TOKENS,
       });
       let reply = '';
       for await (const chunk of chunks) {
         if (abortRef.current) break;
         reply += chunk.choices[0]?.delta.content || '';
         setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, content: reply } : m));
+      }
+      // After streaming completes, attach related predefined follow-ups
+      const relatedFollowups = findRelatedFollowups(msg);
+      if (relatedFollowups.length) {
+        setMessages(prev => prev.map(m => m.id === assistantId ? { ...m, followups: relatedFollowups } : m));
       }
     } catch (e: unknown) {
       const msg = e instanceof Error ? e.message : 'An error occurred';
@@ -501,18 +474,27 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
 
   const clearHistory = () => {
     setMessages([]);
-    setSuggestionCategoryId(null);
     localStorage.removeItem(STORAGE_KEY);
   };
 
-  const handleQuickQuestion = (question: string, answer: string) => {
+  const handlePredefinedQuestion = (question: string, answer: string) => {
+    const entry = PREDEFINED_MAP.get(question);
     const userId = crypto.randomUUID();
     const botId = crypto.randomUUID();
     setMessages(prev => [...prev,
-      { role: 'user', content: question, id: userId },
-      { role: 'assistant', content: answer, id: botId },
+    { role: 'user', content: question, id: userId },
+    { role: 'assistant', content: answer, id: botId, followups: entry?.followups ?? [] },
     ]);
-    setSuggestionCategoryId(null);
+    setShowPredefined(false);
+  };
+
+  const handleFollowup = (questionText: string) => {
+    const entry = PREDEFINED_MAP.get(questionText);
+    if (entry) {
+      handlePredefinedQuestion(questionText, entry.a);
+    } else if (loadState === 'ready') {
+      send(questionText);
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -521,87 +503,97 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
 
   const modelShortName = (id: string) => id.split('-').slice(0, 3).join('-');
 
+  // Find related predefined questions based on keywords in the user's query
+  const findRelatedFollowups = (userQuery: string): string[] => {
+    const lower = userQuery.toLowerCase();
+    const keywords: Record<string, string[]> = {
+      peetham: ['What is Sri Siddheswari Peetham?', 'Who is Mounaswamy?'],
+      founder: ['Who is Mounaswamy?', 'What is the Guru Parampara?'],
+      mouna: ['Who is Mounaswamy?', 'What is the Guru Parampara?'],
+      guru: ['What is the Guru Parampara?', 'Who is the current Peethadhipathi?'],
+      lineage: ['What is the Guru Parampara?', 'Who is Mounaswamy?'],
+      pontiff: ['Who is the current Peethadhipathi?', 'What is the Guru Parampara?'],
+      location: ['Where is the Peetham located?', 'How do I reach Courtallam?'],
+      visit: ['Where is the Peetham located?', 'What are the daily pooja timings?', 'Temple etiquette & tips'],
+      timings: ['What are the daily pooja timings?', 'Where is the Peetham located?'],
+      pooja: ['What are the daily pooja timings?', 'Upcoming festivals & events'],
+      festival: ['Upcoming festivals & events', 'What are the daily pooja timings?'],
+      seva: ['What seva programs are offered?', 'What is Annadanam?'],
+      annadanam: ['What is Annadanam?', 'What seva programs are offered?'],
+      food: ['What is Annadanam?', 'How can I donate?'],
+      donate: ['How can I donate?', 'Is my donation tax-exempt?', 'How do donations help?'],
+      donation: ['How can I donate?', 'Is my donation tax-exempt?'],
+      tax: ['Is my donation tax-exempt?', 'How can I donate?'],
+      deity: ['What seva programs are offered?', 'What is Sri Siddheswari Peetham?'],
+      temple: ['Where is the Peetham located?', 'Temple etiquette & tips', 'What are the daily pooja timings?'],
+      reach: ['How do I reach Courtallam?', 'Where is the Peetham located?'],
+      courtallam: ['Where is the Peetham located?', 'How do I reach Courtallam?'],
+      silence: ['Who is Mounaswamy?', 'What is the Guru Parampara?'],
+      teaching: ['What is Sri Siddheswari Peetham?', 'Who is the current Peethadhipathi?'],
+    };
+    const found = new Set<string>();
+    for (const [kw, qs] of Object.entries(keywords)) {
+      if (lower.includes(kw)) qs.forEach(q => found.add(q));
+    }
+    // Exclude questions already in the conversation
+    const usedQs = new Set(messages.filter(m => m.role === 'user').map(m => m.content));
+    return [...found].filter(q => !usedQs.has(q)).slice(0, 3);
+  };
+
   return (
     <>
-      {/* Backdrop */}
       <AnimatePresence>
         {isOpen && (
-          <motion.div
-            key="backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[190] bg-black/20 backdrop-blur-[2px]"
-            onClick={() => setIsOpen(false)}
-          />
+          <motion.div key="backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[190] bg-black/20 backdrop-blur-[2px]" onClick={() => setIsOpen(false)} />
         )}
       </AnimatePresence>
 
-      {/* Sidebar panel */}
-      <motion.div
-        initial={false}
-        animate={{ x: isOpen ? 0 : '100%' }}
+      <motion.div initial={false} animate={{ x: isOpen ? 0 : '100%' }}
         transition={{ type: 'spring', damping: 28, stiffness: 260 }}
         className="fixed right-0 top-0 h-full z-[195] flex flex-col"
         style={{ width: 'min(420px, 100vw)' }}
       >
-        {/* Tab trigger — attached to left edge */}
-        <button
-          onClick={() => setIsOpen(v => !v)}
+        {/* Tab trigger */}
+        <button onClick={() => setIsOpen(v => !v)}
           className="absolute right-full top-1/2 -translate-y-1/2 z-[200] flex flex-col items-center gap-2 py-5 px-3 rounded-l-2xl shadow-2xl"
-          style={{
-            background: 'linear-gradient(160deg, #1a0a04 0%, #3d1a0a 50%, #A02D23 100%)',
-            border: '1px solid rgba(212,175,55,0.3)',
-            borderRight: 'none',
-          }}
+          style={{ background: 'linear-gradient(160deg, #1a0a04 0%, #3d1a0a 50%, #A02D23 100%)', border: '1px solid rgba(212,175,55,0.3)', borderRight: 'none' }}
           aria-label="Open Spiritual Guide"
         >
           <LotusIcon size={20} className="text-spiritual-gold" />
-          <div
-            style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
-            className="text-warm-cream/80 font-ui text-[9px] tracking-[0.25em] uppercase leading-none"
-          >
-            Guide
-          </div>
-          {loadState === 'loading' || loadState === 'switching'
+          <div style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+            className="text-warm-cream/80 font-ui text-[9px] tracking-[0.25em] uppercase leading-none">Guide</div>
+          {loadState === 'loading'
             ? <Loader2 size={12} className="text-spiritual-gold animate-spin" />
             : <div className={`w-2 h-2 rounded-full ${loadState === 'ready' ? 'bg-emerald-400' : 'bg-warm-cream/20'}`} />
           }
         </button>
 
-        {/* Mobile FAB when closed */}
+        {/* Mobile FAB */}
         {!isOpen && (
-          <button
-            onClick={() => setIsOpen(true)}
+          <button onClick={() => setIsOpen(true)}
             className="md:hidden fixed bottom-24 right-4 w-14 h-14 rounded-full z-[180] flex items-center justify-center shadow-2xl"
-            style={{
-              background: 'linear-gradient(135deg, #A02D23, #5d1a14)',
-              border: '1px solid rgba(212,175,55,0.4)',
-            }}
-          >
+            style={{ background: 'linear-gradient(135deg, #A02D23, #5d1a14)', border: '1px solid rgba(212,175,55,0.4)' }}>
             <LotusIcon size={24} className="text-spiritual-gold" />
           </button>
         )}
 
         {/* Background */}
         <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div className="absolute inset-0"
-            style={{ background: 'linear-gradient(175deg, #0f0603 0%, #1c0b05 40%, #2d1209 100%)' }} />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(175deg, #0f0603 0%, #1c0b05 40%, #2d1209 100%)' }} />
           {[220, 340, 460].map((r, i) => (
             <div key={i} className="absolute rounded-full border border-spiritual-gold/5"
               style={{ width: r, height: r, right: -r / 2.5, top: '50%', transform: 'translateY(-50%)' }} />
           ))}
-          <div className="absolute inset-0 opacity-[0.03]"
-            style={{
-              backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
-              backgroundSize: '256px 256px',
-            }} />
+          <div className="absolute inset-0 opacity-[0.03]" style={{
+            backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+            backgroundSize: '256px 256px',
+          }} />
         </div>
 
         {/* Header */}
-        <div className="relative flex-shrink-0 px-5 pt-5 pb-4"
-          style={{ borderBottom: '1px solid rgba(212,175,55,0.15)' }}>
-          <div className="flex items-center justify-between mb-4">
+        <div className="relative flex-shrink-0 px-5 pt-5 pb-4" style={{ borderBottom: '1px solid rgba(212,175,55,0.15)' }}>
+          <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                 style={{ background: 'linear-gradient(135deg, #A02D23, #5d1a14)', border: '1px solid rgba(212,175,55,0.3)' }}>
@@ -626,75 +618,61 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
             </div>
           </div>
 
-          {/* Model selector */}
-          <div className="relative">
-            <button
-              onClick={() => setModelMenuOpen(v => !v)}
-              disabled={isGenerating}
-              className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all"
-              style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <LotusIcon size={12} className="text-spiritual-gold flex-shrink-0" />
-                <span className="text-warm-cream/60 font-ui text-[10px] tracking-widest uppercase truncate">
-                  {modelShortName(selectedModel)}
-                </span>
-                {(loadState === 'loading' || loadState === 'switching') && (
-                  <Loader2 size={11} className="text-spiritual-gold animate-spin flex-shrink-0" />
+          {/* Model selector — only when model is loaded or loading */}
+          {(loadState !== 'idle') && (
+            <div className="relative">
+              <button onClick={() => setModelMenuOpen(v => !v)} disabled={isGenerating}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-left transition-all"
+                style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
+                <div className="flex items-center gap-2 min-w-0">
+                  <LotusIcon size={12} className="text-spiritual-gold flex-shrink-0" />
+                  <span className="text-warm-cream/60 font-ui text-[10px] tracking-widest uppercase truncate">
+                    {modelShortName(selectedModel)}
+                  </span>
+                  {loadState === 'loading' && (
+                    <Loader2 size={11} className="text-spiritual-gold animate-spin flex-shrink-0" />
+                  )}
+                </div>
+                <ChevronDown size={13} className={`text-warm-cream/30 flex-shrink-0 transition-transform ${modelMenuOpen ? 'rotate-180' : ''}`} />
+              </button>
+              <AnimatePresence>
+                {modelMenuOpen && (
+                  <motion.div initial={{ opacity: 0, y: -6, scaleY: 0.95 }} animate={{ opacity: 1, y: 0, scaleY: 1 }}
+                    exit={{ opacity: 0, y: -6, scaleY: 0.95 }} transition={{ duration: 0.15 }}
+                    className="absolute left-0 right-0 z-50 mt-2 rounded-xl overflow-hidden shadow-2xl"
+                    style={{ background: '#1a0a04', border: '1px solid rgba(212,175,55,0.2)', maxHeight: 320, top: '100%' }}>
+                    <div className="p-2 border-b" style={{ borderColor: 'rgba(212,175,55,0.1)' }}>
+                      <input placeholder="Search models..." value={modelSearch} onChange={e => setModelSearch(e.target.value)}
+                        className="w-full bg-transparent text-warm-cream/70 text-xs px-2 py-1.5 outline-none placeholder-warm-cream/20"
+                        style={{ fontFamily: 'Montserrat, sans-serif' }} />
+                    </div>
+                    <div className="overflow-y-auto overscroll-contain" style={{ maxHeight: 260 }} data-lenis-prevent>
+                      {filteredModels.map(id => (
+                        <button key={id} onClick={() => switchModel(id)}
+                          className="w-full text-left px-3 py-2.5 text-[11px] transition-all flex items-center gap-2"
+                          style={{
+                            color: id === selectedModel ? '#D4AF37' : 'rgba(253,251,247,0.5)',
+                            background: id === selectedModel ? 'rgba(212,175,55,0.08)' : 'transparent',
+                            fontFamily: 'Montserrat, sans-serif', letterSpacing: '0.02em',
+                          }}
+                          onMouseEnter={e => { if (id !== selectedModel) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; }}
+                          onMouseLeave={e => { if (id !== selectedModel) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}>
+                          {id === selectedModel && <span className="w-1.5 h-1.5 rounded-full bg-spiritual-gold flex-shrink-0" />}
+                          <span className="truncate">{id}</span>
+                        </button>
+                      ))}
+                      {filteredModels.length === 0 && (
+                        <p className="text-warm-cream/20 text-xs text-center py-6" style={{ fontFamily: 'Montserrat, sans-serif' }}>No models found</p>
+                      )}
+                    </div>
+                  </motion.div>
                 )}
-              </div>
-              <ChevronDown size={13} className={`text-warm-cream/30 flex-shrink-0 transition-transform ${modelMenuOpen ? 'rotate-180' : ''}`} />
-            </button>
-
-            <AnimatePresence>
-              {modelMenuOpen && (
-                <motion.div
-                  initial={{ opacity: 0, y: -6, scaleY: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scaleY: 1 }}
-                  exit={{ opacity: 0, y: -6, scaleY: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute left-0 right-0 z-50 mt-2 rounded-xl overflow-hidden shadow-2xl"
-                  style={{ background: '#1a0a04', border: '1px solid rgba(212,175,55,0.2)', maxHeight: 320, top: '100%' }}
-                >
-                  <div className="p-2 border-b" style={{ borderColor: 'rgba(212,175,55,0.1)' }}>
-                    <input
-                      placeholder="Search models..."
-                      value={modelSearch}
-                      onChange={e => setModelSearch(e.target.value)}
-                      className="w-full bg-transparent text-warm-cream/70 text-xs px-2 py-1.5 outline-none placeholder-warm-cream/20"
-                      style={{ fontFamily: 'Montserrat, sans-serif' }}
-                    />
-                  </div>
-                  <div className="overflow-y-auto overscroll-contain" style={{ maxHeight: 260 }} data-lenis-prevent>
-                    {filteredModels.map(id => (
-                      <button
-                        key={id}
-                        onClick={() => switchModel(id)}
-                        className="w-full text-left px-3 py-2.5 text-[11px] transition-all flex items-center gap-2"
-                        style={{
-                          color: id === selectedModel ? '#D4AF37' : 'rgba(253,251,247,0.5)',
-                          background: id === selectedModel ? 'rgba(212,175,55,0.08)' : 'transparent',
-                          fontFamily: 'Montserrat, sans-serif',
-                          letterSpacing: '0.02em',
-                        }}
-                        onMouseEnter={e => { if (id !== selectedModel) (e.currentTarget as HTMLElement).style.background = 'rgba(255,255,255,0.04)'; }}
-                        onMouseLeave={e => { if (id !== selectedModel) (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                      >
-                        {id === selectedModel && <span className="w-1.5 h-1.5 rounded-full bg-spiritual-gold flex-shrink-0" />}
-                        <span className="truncate">{id}</span>
-                      </button>
-                    ))}
-                    {filteredModels.length === 0 && (
-                      <p className="text-warm-cream/20 text-xs text-center py-6" style={{ fontFamily: 'Montserrat, sans-serif' }}>No models found</p>
-                    )}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
+              </AnimatePresence>
+            </div>
+          )}
 
           {/* Load progress */}
-          {(loadState === 'loading' || loadState === 'switching') && (
+          {loadState === 'loading' && (
             <div className="mt-3">
               <div className="flex justify-between items-center mb-1">
                 <span className="text-warm-cream/30 font-ui text-[9px] tracking-widest uppercase truncate pr-2">{progress}</span>
@@ -707,7 +685,6 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
               </div>
             </div>
           )}
-
           {loadState === 'error' && (
             <div className="mt-3 flex items-center justify-between">
               <p className="text-red-400 font-ui text-[10px] truncate pr-2">{progress}</p>
@@ -721,8 +698,10 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
 
         {/* Messages */}
         <div className="relative flex-1 overflow-y-auto overscroll-contain px-4 py-4 space-y-4 chatbot-scrollbar" data-lenis-prevent>
-          {messages.length === 0 && loadState === 'ready' && (
-            <div className="flex flex-col px-2 pt-2 pb-3">
+
+          {/* === EMPTY STATE: Predefined questions shown directly === */}
+          {messages.length === 0 && (
+            <div className="flex flex-col pt-1 pb-2">
               {/* Greeting */}
               <div className="flex items-start gap-2 mb-4">
                 <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center mt-0.5"
@@ -732,81 +711,84 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
                 <div className="px-4 py-3 rounded-2xl text-sm"
                   style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(212,175,55,0.15)', color: 'rgba(253,251,247,0.88)', borderRadius: '18px 18px 18px 4px', fontFamily: 'Cormorant Garamond, serif', fontSize: '15px' }}>
                   <p className="mb-1">Namaste 🙏 Welcome to Sri Siddheswari Peetham.</p>
-                  <p className="text-warm-cream/60 text-sm">How may I guide you today?</p>
+                  <p className="text-warm-cream/60 text-sm">Choose a question below or load the AI Guide for custom queries.</p>
                 </div>
               </div>
-              {/* Category buttons */}
-              <div className="grid grid-cols-2 gap-2 px-1">
-                {QUICK_CATEGORIES.map(cat => (
-                  <button
-                    key={cat.id}
-                    onClick={() => setSuggestionCategoryId(cat.id)}
-                    className="flex items-center gap-2 px-3 py-2.5 rounded-2xl text-left transition-all hover:scale-[1.02] active:scale-95"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(253,251,247,0.75)', fontFamily: 'Montserrat, sans-serif', fontSize: '11px', letterSpacing: '0.02em' }}
-                    onMouseEnter={e => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
-                    onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.04)')}
+
+              {/* Predefined questions grouped by category */}
+              {QUICK_CATEGORIES.map(cat => (
+                <div key={cat.id} className="mb-3">
+                  <div className="flex items-center gap-2 mb-2 px-1">
+                    <span className="text-base">{cat.icon}</span>
+                    <span className="text-warm-cream/40 font-ui text-[9px] tracking-[0.18em] uppercase">{cat.label}</span>
+                    <div className="flex-1 h-px" style={{ background: 'rgba(212,175,55,0.08)' }} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    {cat.questions.map(q => (
+                      <button key={q.q} onClick={() => handlePredefinedQuestion(q.q, q.a)}
+                        className="text-left px-3 py-2.5 rounded-xl transition-all hover:scale-[1.01] active:scale-95 flex items-center gap-2 group"
+                        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(212,175,55,0.12)', color: 'rgba(253,251,247,0.75)', fontFamily: 'Montserrat, sans-serif', fontSize: '11px', lineHeight: '1.4' }}
+                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(212,175,55,0.06)')}
+                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}>
+                        <span className="flex-1">{q.q}</span>
+                        <ChevronRight size={12} className="text-warm-cream/15 group-hover:text-spiritual-gold/40 flex-shrink-0 transition-colors" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+
+              {/* Load AI Guide CTA */}
+              {loadState === 'idle' && (
+                <div className="mt-2 mx-1">
+                  <div className="h-px mb-3" style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.2), transparent)' }} />
+                  <button onClick={() => loadEngine(selectedModel)}
+                    className="w-full flex items-center justify-center gap-2.5 px-4 py-3.5 rounded-2xl transition-all hover:scale-[1.02] active:scale-95"
+                    style={{ background: 'linear-gradient(135deg, rgba(160,45,35,0.25) 0%, rgba(212,175,55,0.12) 100%)', border: '1px solid rgba(212,175,55,0.3)' }}
                   >
-                    <div className="w-8 h-8 rounded-full overflow-hidden flex-shrink-0"
-                      style={{ border: '1.5px solid rgba(212,175,55,0.35)' }}>
-                      <img src={cat.img} alt={cat.label} loading="lazy" className="w-full h-full object-cover" />
+                    <Sparkles size={16} className="text-spiritual-gold" />
+                    <div className="text-left">
+                      <p className="text-spiritual-gold font-ui text-[11px] font-semibold tracking-wide">Load AI Guide</p>
+                      <p className="text-warm-cream/35 font-ui text-[9px] tracking-wide">Ask any question · ~1 GB download · runs in browser</p>
                     </div>
-                    <span className="font-medium">{cat.label}</span>
                   </button>
-                ))}
-              </div>
-              {/* Divider hint */}
-              <p className="text-warm-cream/15 font-ui text-[9px] tracking-[0.2em] uppercase text-center mt-4">
-                or type your question below
-              </p>
+                </div>
+              )}
             </div>
           )}
 
-          {messages.length === 0 && (loadState === 'loading' || loadState === 'switching') && (
+          {/* === LOADING STATE === */}
+          {messages.length === 0 && loadState === 'loading' && (
             <div className="flex flex-col items-center justify-center h-full gap-3">
               <Loader2 size={28} className="text-spiritual-gold/40 animate-spin" />
               <p className="text-warm-cream/20 font-ui text-[10px] tracking-widest uppercase">Awakening the guide...</p>
             </div>
           )}
 
+          {/* === CHAT MESSAGES === */}
           {messages.map((msg) => (
-            <motion.div
-              key={msg.id}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
+            <motion.div key={msg.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }}
+              className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {msg.role === 'assistant' && (
                 <div className="w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center mr-2 mt-0.5"
                   style={{ background: 'linear-gradient(135deg, #A02D23, #5d1a14)', border: '1px solid rgba(212,175,55,0.25)' }}>
                   <LotusIcon size={14} className="text-spiritual-gold" />
                 </div>
               )}
-              <div
-                className="max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed"
+              <div className="max-w-[82%] px-4 py-3 rounded-2xl text-sm leading-relaxed"
                 style={msg.role === 'user' ? {
-                  background: 'linear-gradient(135deg, #A02D23 0%, #7a2018 100%)',
-                  color: '#FDFBF7',
-                  borderRadius: '18px 18px 4px 18px',
-                  fontFamily: 'Inter, sans-serif',
-                  fontWeight: 500,
+                  background: 'linear-gradient(135deg, #A02D23 0%, #7a2018 100%)', color: '#FDFBF7',
+                  borderRadius: '18px 18px 4px 18px', fontFamily: 'Inter, sans-serif', fontWeight: 500,
                 } : {
-                  background: 'rgba(255,255,255,0.05)',
-                  border: '1px solid rgba(212,175,55,0.15)',
-                  color: 'rgba(253,251,247,0.88)',
-                  borderRadius: '18px 18px 18px 4px',
-                  fontFamily: 'Cormorant Garamond, serif',
-                  fontSize: '15px',
-                }}
-              >
+                  background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(212,175,55,0.15)',
+                  color: 'rgba(253,251,247,0.88)', borderRadius: '18px 18px 18px 4px',
+                  fontFamily: 'Cormorant Garamond, serif', fontSize: '15px',
+                }}>
                 {msg.role === 'assistant' && msg.content ? (
                   <>
                     <MarkdownMessage content={msg.content
-                      .replace('__MAP_EMBED__', '')
-                      .replace('__SWAMI_CARDS__', '')
-                      .replace('__DEITY_CARDS__', '')
-                      .replace(/__PORTRAIT:\w+__/g, '')
-                      .replace(/__LINK:.*?:.*?__/g, '')} />
+                      .replace('__MAP_EMBED__', '').replace('__SWAMI_CARDS__', '').replace('__DEITY_CARDS__', '')
+                      .replace(/__PORTRAIT:\w+__/g, '').replace(/__LINK:.*?:.*?__/g, '')} />
                     {msg.content.includes('__MAP_EMBED__') && <MapCard />}
                     {msg.content.includes('__PORTRAIT:mouna__') && (
                       <PortraitCard img={mounaSwamyImg} name="H.H. Sri Sivachidananda Saraswati Swamy" title="Mounaswamy · Silent Sage · Founder (1868–1943)" />
@@ -816,19 +798,17 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
                     )}
                     {msg.content.includes('__SWAMI_CARDS__') && <SwamiCards />}
                     {msg.content.includes('__DEITY_CARDS__') && <DeityCards />}
-                    
-                    {/* Render Page Recommendation Links */}
                     {(() => {
                       const linkRegex = /__LINK:(.*?):(.*?)__/g;
-                      const links = [];
+                      const links: { label: string; href: string }[] = [];
                       let match;
-                      while ((match = linkRegex.exec(msg.content)) !== null) {
-                        links.push({ label: match[1], href: match[2] });
-                      }
-                      return links.map((link, idx) => (
-                        <PageLink key={idx} label={link.label} href={link.href} onNavigate={onNavigate} />
-                      ));
+                      while ((match = linkRegex.exec(msg.content)) !== null) links.push({ label: match[1], href: match[2] });
+                      return links.map((link, idx) => <PageLink key={idx} label={link.label} href={link.href} onNavigate={onNavigate} />);
                     })()}
+                    {/* Follow-up chips */}
+                    {msg.followups && msg.followups.length > 0 && (
+                      <FollowupChips followups={msg.followups} onSelect={handleFollowup} disabled={isGenerating} />
+                    )}
                   </>
                 ) : msg.role === 'user' ? (
                   msg.content
@@ -843,112 +823,94 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
             </motion.div>
           ))}
 
-          {/* Suggestion panel */}
-          {loadState === 'ready' && (messages.length > 0 || suggestionCategoryId !== null) && (
-            <AnimatePresence mode="wait">
-              {suggestionCategoryId === null ? (
-                <motion.div key="cats" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="pt-2 pb-1 px-1">
-                  <p className="text-warm-cream/20 font-ui text-[9px] tracking-[0.2em] uppercase text-center mb-2">Quick topics</p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {QUICK_CATEGORIES.map(cat => (
-                      <button key={cat.id} onClick={() => setSuggestionCategoryId(cat.id)}
-                        className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl text-left transition-all hover:scale-[1.02] active:scale-95"
-                        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.15)', color: 'rgba(253,251,247,0.65)', fontFamily: 'Montserrat, sans-serif', fontSize: '10px' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.04)')}>
-                        <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0"
-                          style={{ border: '1px solid rgba(212,175,55,0.3)' }}>
-                          <img src={cat.img} alt={cat.label} loading="lazy" className="w-full h-full object-cover" />
-                        </div>
-                        <span className="font-medium truncate">{cat.label}</span>
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
-              ) : (
-                <motion.div key={suggestionCategoryId} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 6 }} transition={{ duration: 0.2 }} className="pt-2 pb-1 px-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <button onClick={() => setSuggestionCategoryId(null)}
-                      className="flex items-center gap-1 text-warm-cream/30 hover:text-spiritual-gold transition-colors font-ui text-[9px] tracking-widest uppercase">
-                      <ArrowLeft size={11} /> Back
-                    </button>
-                    <span className="text-warm-cream/20 font-ui text-[9px] tracking-widest uppercase">
-                      {QUICK_CATEGORIES.find(c => c.id === suggestionCategoryId)?.label}
-                    </span>
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    {QUICK_CATEGORIES.find(c => c.id === suggestionCategoryId)?.questions.map(q => (
-                      <button key={q.q} onClick={() => handleQuickQuestion(q.q, q.a)}
-                        className="text-left px-3 py-2 rounded-xl transition-all hover:scale-[1.01] active:scale-95"
-                        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(212,175,55,0.15)', color: 'rgba(253,251,247,0.7)', fontFamily: 'Montserrat, sans-serif', fontSize: '11px', lineHeight: '1.4' }}
-                        onMouseEnter={e => (e.currentTarget.style.background = 'rgba(212,175,55,0.08)')}
-                        onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.04)')}>
-                        {q.q}
-                      </button>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+          {/* After chat starts: show remaining predefined questions not yet asked */}
+          {messages.length > 0 && loadState === 'ready' && !isGenerating && (
+            <PredefinedSuggestions messages={messages} onSelect={handleFollowup} />
           )}
+
           <div ref={messagesEndRef} />
         </div>
 
-        {/* Input */}
+        {/* Input area */}
         <div className="relative flex-shrink-0 p-4" style={{ borderTop: '1px solid rgba(212,175,55,0.1)' }}>
           <div className="absolute top-0 left-8 right-8 h-px"
             style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.3), transparent)' }} />
 
-          <div className="flex gap-2 items-end">
-            <div className="flex-1 relative rounded-2xl overflow-hidden"
-              style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(212,175,55,0.12)' }}>
-              <textarea
-                ref={inputRef}
-                rows={1}
-                value={input}
-                onChange={e => {
-                  setInput(e.target.value);
-                  e.target.style.height = 'auto';
-                  e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px';
-                }}
-                onKeyDown={handleKeyDown}
-                disabled={loadState !== 'ready' || isGenerating}
-                placeholder={
-                  loadState === 'loading' || loadState === 'switching' ? 'Loading model...'
-                    : loadState === 'error' ? 'Model failed to load'
-                      : loadState === 'idle' ? 'Opening sidebar loads the model...'
-                        : 'Ask about teachings, festivals, dharma...'
-                }
-                className="w-full bg-transparent resize-none outline-none px-4 py-3 text-sm"
-                data-lenis-prevent
-                style={{ color: 'rgba(253,251,247,0.8)', fontFamily: 'Inter, sans-serif', maxHeight: 120, caretColor: '#D4AF37' }}
-              />
-            </div>
-
-            <button
-              onClick={isGenerating ? stopGeneration : send}
-              disabled={loadState !== 'ready' || (!input.trim() && !isGenerating)}
-              className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-30"
-              style={{
-                background: isGenerating
-                  ? 'linear-gradient(135deg, #5d1a14, #A02D23)'
-                  : 'linear-gradient(135deg, #A02D23, #7a2018)',
-                border: '1px solid rgba(212,175,55,0.2)',
-                boxShadow: '0 4px 15px rgba(160,45,35,0.4)',
-              }}
-            >
-              {isGenerating
-                ? <span className="w-3 h-3 rounded-sm bg-warm-cream/80" />
-                : <Send size={16} className="text-warm-cream/90 -translate-x-0.5" />
-              }
+          {loadState === 'idle' ? (
+            /* Load AI Guide button in input area when model not loaded */
+            <button onClick={() => loadEngine(selectedModel)}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 rounded-2xl transition-all hover:scale-[1.02] active:scale-95"
+              style={{ background: 'linear-gradient(135deg, #A02D23, #7a2018)', border: '1px solid rgba(212,175,55,0.3)', boxShadow: '0 4px 15px rgba(160,45,35,0.4)' }}>
+              <Sparkles size={15} className="text-warm-cream/90" />
+              <span className="text-warm-cream/90 font-ui text-[11px] tracking-wider uppercase font-medium">Load AI Guide</span>
             </button>
-          </div>
+          ) : (
+            /* Text input when model is loaded/loading */
+            <div className="flex gap-2 items-end">
+              <div className="flex-1 relative rounded-2xl overflow-hidden"
+                style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(212,175,55,0.12)' }}>
+                <textarea ref={inputRef} rows={1} value={input}
+                  onChange={e => { setInput(e.target.value); e.target.style.height = 'auto'; e.target.style.height = Math.min(e.target.scrollHeight, 120) + 'px'; }}
+                  onKeyDown={handleKeyDown}
+                  disabled={loadState !== 'ready' || isGenerating}
+                  placeholder={loadState === 'loading' ? 'Loading model...' : loadState === 'error' ? 'Model failed to load' : 'Ask about teachings, festivals, dharma...'}
+                  className="w-full bg-transparent resize-none outline-none px-4 py-3 text-sm"
+                  data-lenis-prevent
+                  style={{ color: 'rgba(253,251,247,0.8)', fontFamily: 'Inter, sans-serif', maxHeight: 120, caretColor: '#D4AF37' }} />
+              </div>
+              <button onClick={isGenerating ? stopGeneration : () => send()}
+                disabled={loadState !== 'ready' || (!input.trim() && !isGenerating)}
+                className="w-11 h-11 rounded-2xl flex items-center justify-center flex-shrink-0 transition-all active:scale-95 disabled:opacity-30"
+                style={{
+                  background: isGenerating ? 'linear-gradient(135deg, #5d1a14, #A02D23)' : 'linear-gradient(135deg, #A02D23, #7a2018)',
+                  border: '1px solid rgba(212,175,55,0.2)', boxShadow: '0 4px 15px rgba(160,45,35,0.4)',
+                }}>
+                {isGenerating
+                  ? <span className="w-3 h-3 rounded-sm bg-warm-cream/80" />
+                  : <Send size={16} className="text-warm-cream/90 -translate-x-0.5" />
+                }
+              </button>
+            </div>
+          )}
 
           <p className="text-warm-cream/15 font-ui text-[9px] text-center mt-2 tracking-widest uppercase">
-            Powered by WebLLM · Runs locally in browser
+            {loadState === 'ready' ? 'Powered by WebLLM · Runs locally in browser' : loadState === 'loading' ? 'Downloading model to browser...' : 'Predefined answers · AI Guide available'}
           </p>
         </div>
       </motion.div>
     </>
+  );
+}
+
+// Shows remaining predefined questions the user hasn't asked yet
+function PredefinedSuggestions({ messages, onSelect }: { messages: Message[]; onSelect: (q: string) => void }) {
+  const askedQs = useMemo(() => new Set(messages.filter(m => m.role === 'user').map(m => m.content)), [messages]);
+  const remaining = useMemo(() => {
+    const all: { q: string; catLabel: string; catIcon: string }[] = [];
+    QUICK_CATEGORIES.forEach(cat => {
+      cat.questions.forEach(q => {
+        if (!askedQs.has(q.q)) all.push({ q: q.q, catLabel: cat.label, catIcon: cat.icon });
+      });
+    });
+    return all.slice(0, 6);
+  }, [askedQs]);
+
+  if (!remaining.length) return null;
+  return (
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="pt-2 pb-1 px-1">
+      <p className="text-warm-cream/20 font-ui text-[9px] tracking-[0.2em] uppercase text-center mb-2">Explore more topics</p>
+      <div className="flex flex-col gap-1.5">
+        {remaining.map(r => (
+          <button key={r.q} onClick={() => onSelect(r.q)}
+            className="text-left px-3 py-2 rounded-xl transition-all hover:scale-[1.01] active:scale-95 flex items-center gap-2"
+            style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(212,175,55,0.12)', color: 'rgba(253,251,247,0.6)', fontFamily: 'Montserrat, sans-serif', fontSize: '10px', lineHeight: '1.4' }}
+            onMouseEnter={e => (e.currentTarget.style.background = 'rgba(212,175,55,0.06)')}
+            onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.03)')}>
+            <span className="text-sm">{r.catIcon}</span>
+            <span className="flex-1">{r.q}</span>
+          </button>
+        ))}
+      </div>
+    </motion.div>
   );
 }

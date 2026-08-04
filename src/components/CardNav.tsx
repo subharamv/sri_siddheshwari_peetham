@@ -16,6 +16,8 @@ interface CardNavItem {
   grad?: string;
   textColor: string;
   links?: CardNavLink[];
+  icon?: string;
+  iconAlt?: string;
 }
 
 interface CardNavProps {
@@ -72,10 +74,10 @@ const CardNav = ({
     const navEl = navRef.current;
     if (!navEl) return 300;
 
-    // Fixed height for horizontal desktop layout (4 cards)
-    if (window.matchMedia('(min-width: 768px)').matches) return 280;
+    // Fixed height for single-row desktop layout (≥1200px, 5 cards in one row)
+    if (window.matchMedia('(min-width: 1200px)').matches) return 280;
 
-    // Mobile: measure stacked content
+    // Mobile (stacked) and tablet/small-laptop (2-row wrap): measure actual content height
     const contentEl = navEl.querySelector('.card-nav-content') as HTMLElement;
     if (contentEl) {
       const wasVisibility = contentEl.style.visibility;
@@ -196,12 +198,19 @@ const CardNav = ({
     };
   }, [isExpanded]);
 
-  useEffect(() => {
+  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
+  if (closeSignal !== prevCloseSignal) {
+    setPrevCloseSignal(closeSignal);
     if (closeSignal && isExpanded) {
       setIsHamburgerOpen(false);
+    }
+  }
+
+  useEffect(() => {
+    if (closeSignal && isExpanded) {
       tlRef.current?.reverse();
     }
-  }, [closeSignal]);
+  }, [closeSignal, isExpanded]);
 
   return (
     <div className={`card-nav-container ${className}`}>
@@ -283,7 +292,7 @@ const CardNav = ({
         </div>
 
         <div className="card-nav-content" aria-hidden={!isExpanded}>
-          {items.slice(0, 4).map((item, idx) => (
+          {items.slice(0, 5).map((item, idx) => (
             <div
               key={`${item.label}-${idx}`}
               className="nav-card"
@@ -291,8 +300,17 @@ const CardNav = ({
             >
               {/* Dot pattern overlay — mirrors deity card */}
               <div className="nav-card-dot-overlay" />
-              {/* OM watermark */}
-              <span className="nav-card-om" style={{ color: item.textColor }}>ॐ</span>
+              {item.icon ? (
+                <img
+                  src={item.icon}
+                  alt={item.iconAlt || item.label}
+                  loading="lazy"
+                  className="nav-card-icon"
+                />
+              ) : (
+                /* OM watermark */
+                <span className="nav-card-om" style={{ color: item.textColor }}>ॐ</span>
+              )}
               <div className="nav-card-label">{item.label}</div>
               <div className="nav-card-links">
                 {item.links?.map((lnk, i) => (

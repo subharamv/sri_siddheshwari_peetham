@@ -51,6 +51,7 @@ import BorderGlow from './components/BorderGlow';
 import MagicRings from './components/MagicRings';
 import SpiritualChatbot from './components/SpiritualChatbot';
 import SevaBookingModal from './components/SevaBookingModal';
+import VirtualTourMap from './components/VirtualTourMap';
 import BookingStatusPage from './components/BookingStatusPage';
 import AdminLoginPage from './components/AdminLoginPage';
 import AdminDashboardPage from './components/AdminDashboardPage';
@@ -65,41 +66,45 @@ import SwamyPage from './components/SwamyPage';
 import ActivitiesPage from './components/ActivitiesPage';
 import PublicationsPage from './components/PublicationsPage';
 import SpiritualUpdatesPage from './components/SpiritualUpdatesPage';
+import TridevaPage from './components/TridevaPage';
+import PeethaPaalithasPage from './components/PeethaPaalithasPage';
 import GitaMagazine from './components/GitaMagazine';
-import logoImage from './assets/logo1.png';
-import mounaSwamiPortrait from './assets/mouna-swami-portrait-1.jpg';
-import vimalanandaPortrait from './assets/vimalananda-bharati-portrait.jpg';
-import trivikramaPortrait from './assets/trivikrama-ramananda-standing.jpg';
-import sivaChidanandaPortrait from './assets/siva-chidananda-standing.jpg';
-import peethadhipathiImage from './assets/peethadhipathi-updated.webp';
-import datteshwaranandaImage from './assets/datteshwarananda-final.jpg';
-import mounaSwamiImage from './assets/mouna-swamy.jpg';
-import dandayudhapaniImage from './assets/dandayudhapani.jpg';
-import courtallomTempleImage from './assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import mounasamadhiImage from './assets/mounaswamy-samadhi-mandir.jpg';
-import himalaya from './assets/himalaya.jpg';
-import swamiMeditation from './assets/swami_meditation.png';
-import pathalingaCaves from './assets/pathalinga_caves.jpg';
-import deitiesShrines from './assets/deities-shrines-card.webp';
-import naadiGanapathi from './assets/naadi-ganapathi-exact.jpg';
-import darshanBg2 from './assets/Untitled (12).webp';
-import darshanBg2Mobile from './assets/Untitled (13).webp';
-import annadanamSevaImg from './assets/annadanam-seva-peetham.jpg';
-import goSevaCowImg from './assets/go-seva-cow-protection.png';
-import sriRajaRajeswariImg from './assets/sri-raja-rajeswari-exact.png';
-import mahaMeruImg from './assets/maha-meru-worship-with-lamps.png';
-import pratyangiraDeviImg from './assets/pratyangira-devi-elaborate.png';
-import kalaBhairavaImg from './assets/kala-bhairava-exact.png';
-import kameswaraSwamiImg from './assets/kameswara-swami.png';
-import narasimhaSwamiImg from './assets/narasimha-swami-exact.png';
-import radhaKrishnaImg from './assets/radha-krishna-new.png';
-import sanjeevarayaHanumanImg from './assets/sanjeevaraya-hanuman-final.png';
-import swethaKaliImg from './assets/swetha-kali-exact.png';
-import nagaDevathaImg from './assets/naga-devatha.png';
-import dandaayudhaPaniImg from './assets/dandaayudha-pani.png';
-import seethaRamaImg from './assets/seetha-rama.png';
-import mounaSwamiTapasImg from './assets/mouna-swami-tapas.jpg';
-import siddheswaranandaBharatiImg from './assets/siddheswarananda-bharati-current.jpg';
+import logoImage from './assets/shared/logo1.png?format=webp&quality=80';
+import mounaSwamiPortrait from './assets/guru-lineage/mouna-swami-portrait-1.jpg';
+import vimalanandaPortrait from './assets/guru-lineage/vimalananda-bharati-portrait.jpg';
+import trivikramaPortrait from './assets/guru-lineage/trivikrama-ramananda-standing.jpg';
+import sivaChidanandaPortrait from './assets/guru-lineage/siva-chidananda-standing.jpg';
+import peethadhipathiImage from './assets/guru-lineage/peethadhipathi-updated.webp';
+import datteshwaranandaImage from './assets/guru-lineage/datteshwarananda-final.jpg';
+import mounaSwamiImage from './assets/guru-lineage/mouna-swamy.jpg';
+import dandayudhapaniImage from './assets/guru-lineage/dandayudhapani.jpg';
+import courtallomTempleImage from './assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import tridevaLogoImage from './assets/shared/trideva-logo.png?format=webp&quality=80';
+import mounasamadhiImage from './assets/guru-lineage/mounaswamy-samadhi-mandir.jpg';
+import himalaya from './assets/home/himalaya.jpg';
+import swamiMeditation from './assets/home/swami_meditation.webp';
+import meditationNewImg from './assets/home/meditation-new.webp';
+import pathalingaCaves from './assets/shared/pathalinga_caves.jpg';
+import deitiesShrines from './assets/shared/deities-shrines-card.webp';
+import naadiGanapathi from './assets/deities/naadi-ganapathi-exact.jpg';
+import darshanBg2 from './assets/home/Untitled (12).webp';
+import darshanBg2Mobile from './assets/home/Untitled (13).webp';
+import annadanamSevaImg from './assets/shared/annadanam-seva-peetham.jpg';
+import goSevaService2Img from './assets/shared/go-seva-service-2.png';
+import sriRajaRajeswariImg from './assets/deities/sri-raja-rajeswari-exact.png?format=webp&quality=80';
+import mahaMeruImg from './assets/deities/maha-meru-worship-with-lamps.png?format=webp&quality=80';
+import pratyangiraDeviImg from './assets/deities/pratyangira-devi-elaborate.png?format=webp&quality=80';
+import kalaBhairavaImg from './assets/deities/kala-bhairava-exact.png?format=webp&quality=80';
+import kameswaraSwamiImg from './assets/deities/kameswara-swami.png?format=webp&quality=80';
+import narasimhaSwamiImg from './assets/deities/narasimha-swami-exact.png?format=webp&quality=80';
+import radhaKrishnaImg from './assets/deities/radha-krishna-new.png?format=webp&quality=80';
+import sanjeevarayaHanumanImg from './assets/deities/sanjeevaraya-hanuman-final.png?format=webp&quality=80';
+import swethaKaliImg from './assets/deities/swetha-kali-exact.png?format=webp&quality=80';
+import nagaDevathaImg from './assets/deities/naga-devatha.png?format=webp&quality=80';
+import dandaayudhaPaniImg from './assets/deities/dandaayudha-pani.png?format=webp&quality=80';
+import seethaRamaImg from './assets/deities/seetha-rama.png?format=webp&quality=80';
+import mounaSwamiTapasImg from './assets/guru-lineage/mouna-swami-tapas.jpg';
+import siddheswaranandaBharatiImg from './assets/guru-lineage/siddheswarananda-bharati-current.jpg';
 
 // --- Constants ---
 const AUDIO_TRACKS = [
@@ -128,6 +133,7 @@ const CARD_NAV_ITEMS = [
     links: [
       { label: 'Home', href: '/', ariaLabel: 'Go to Home' },
       { label: 'About', href: '/about', ariaLabel: 'About the Peetham' },
+      { label: 'Peetha Paalithas', href: '/peetha-paalithas', ariaLabel: 'Peethams and institutions under our care' },
       { label: 'Visit', href: '/visit', ariaLabel: 'Visit the Peetham' },
     ],
   },
@@ -163,6 +169,17 @@ const CARD_NAV_ITEMS = [
       { label: 'Deities', href: '/deities', ariaLabel: 'Sacred Deities & Seva' },
       { label: 'Homam', href: '/homam', ariaLabel: 'Vedic Homam Rituals' },
       { label: 'My Bookings', href: '/bookings', ariaLabel: 'View Seva Booking Status' },
+    ],
+  },
+  {
+    label: 'Trideva',
+    bgColor: '#5C3A0E',
+    grad: 'linear-gradient(145deg, #3A2205, #A9711E)',
+    textColor: '#FCE7B0',
+    icon: tridevaLogoImage,
+    iconAlt: 'Trideva — Unity of the Divine emblem',
+    links: [
+      { label: 'Unity of the Divine', href: '/trideva', ariaLabel: 'Explore the Trideva — Unity of the Divine' },
     ],
   },
 ];
@@ -712,10 +729,10 @@ const TEACHINGS = [
 
 const ACTIVITIES = [
   {
-    title: "Mouna Vratam",
+    title: "Meditation",
     description: "The practice of silence (Mouna) as a path to inner peace and self-realization, as taught by Mouna Swamy.",
     icon: Leaf,
-    image: "https://assets.architecturaldigest.in/photos/68d3b9c70bfdf7c518fac33d/2:3/w_720,h_1080,c_limit/cover%20image%20template%203%20(1).jpg"
+    image: meditationNewImg
   },
   {
     title: "Annadhanam",
@@ -727,7 +744,7 @@ const ACTIVITIES = [
     title: "Go Seva",
     description: "Support cow protection and care. Cows are sacred in our tradition, and their welfare brings divine blessings and prosperity.",
     icon: Sprout,
-    image: goSevaCowImg
+    image: goSevaService2Img
   },
   {
     title: "Veda Patasala",
@@ -1103,12 +1120,11 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
     (localStorage.getItem('ssp-nav-style') as 'card' | 'classic') || 'card'
   );
 
-  const toggleNavStyle = () =>
-    setNavStyle(prev => {
-      const next = prev === 'card' ? 'classic' : 'card';
-      localStorage.setItem('ssp-nav-style', next);
-      return next;
-    });
+  const toggleNavStyle = () => {
+    const next = navStyle === 'card' ? 'classic' : 'card';
+    localStorage.setItem('ssp-nav-style', next);
+    setNavStyle(next);
+  };
 
   useEffect(() => {
     const darkSectionIds = ['swamiji', 'teachings', 'discourses', 'darshan', 'activities', 'donate'];
@@ -1805,6 +1821,7 @@ const DiscoursesSection = () => {
                   <iframe
                     src={playingMedia.url}
                     className="w-full h-full border-none"
+                    title="Video player"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
                   />
@@ -2298,7 +2315,7 @@ const TimelineSection = () => {
       image: pathalingaCaves
     },
     {
-      year: '1910',
+      year: '1916',
       title: 'Peetham Establishment',
       description: 'Founded Sri Dattatreya Matam, installed Sri Dandayudhapani with miraculous events',
       image: dandayudhapaniImage
@@ -2409,7 +2426,7 @@ const MiraclesSection = () => {
     },
     {
       title: 'Divine Light During Installation',
-      description: 'During the installation of Sri Dandayudhapani in 1910, Sri Mounaswamy miraculously created nine gems with his bare hands. A divine ray of light emanated from the idol and remained for a long time, blessing all devotees.',
+      description: 'During the installation of Sri Dandayudhapani in 1916, Sri Mounaswamy miraculously created nine gems with his bare hands. A divine ray of light emanated from the idol and remained for a long time, blessing all devotees.',
       icon: omIcon,
       image: sriRajaRajeswariImg
     }
@@ -2678,23 +2695,26 @@ const GuruHorizontalTimeline = ({
   );
 };
 
+const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas'> = {
+  '/': 'home',
+  '/about': 'about',
+  '/donate': 'donate',
+  '/visit': 'visit',
+  '/contact': 'contact',
+  '/swami': 'swami',
+  '/activities': 'activities',
+  '/publications': 'publications',
+  '/spiritual-updates': 'spiritual-updates',
+  '/bookings': 'booking-status',
+  '/admin': 'admin',
+  '/trideva': 'trideva',
+  '/peetha-paalithas': 'peetha-paalithas',
+};
+
 export default function App() {
   const [isMuted, setIsMuted] = useState(true);
   const [currentTrack, setCurrentTrack] = useState(AUDIO_TRACKS[0].id);
   const [trackMenuOpen, setTrackMenuOpen] = useState(false);
-  const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin'> = {
-    '/': 'home',
-    '/about': 'about',
-    '/donate': 'donate',
-    '/visit': 'visit',
-    '/contact': 'contact',
-    '/swami': 'swami',
-    '/activities': 'activities',
-    '/publications': 'publications',
-    '/spiritual-updates': 'spiritual-updates',
-    '/bookings': 'booking-status',
-    '/admin': 'admin',
-  };
 
   const getPageFromPath = () => {
     const p = window.location.pathname;
@@ -2708,7 +2728,7 @@ export default function App() {
     return 0;
   };
 
-  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin'>(() => {
+  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas'>(() => {
     if (typeof window === 'undefined') return 'home';
     return getPageFromPath();
   });
@@ -2769,6 +2789,8 @@ export default function App() {
     setBookingModal({ open: true, deity, mode: 'schedule' });
   const closeBookingModal = () => setBookingModal(s => ({ ...s, open: false }));
 
+  const [isVirtualTourOpen, setIsVirtualTourOpen] = useState(false);
+
   const NAVBAR_HEIGHT = 80;
   const STACK_TOP = NAVBAR_HEIGHT + 200;
   const PANEL_BOTTOM_SPACING = 40;
@@ -2827,18 +2849,21 @@ export default function App() {
   const goToAboutPage = () => navigate('/about');
   const goToVisitPage = () => navigate('/visit');
   const goToContactPage = () => navigate('/contact');
+  const goToPeethaPaalithasPage = () => navigate('/peetha-paalithas');
   const goToActivitiesPage = () => navigate('/activities');
   const goToPublicationsPage = () => navigate('/publications');
   const goToSpiritualUpdatesPage = () => navigate('/spiritual-updates');
+  const goToTridevaPage = () => navigate('/trideva');
 
   useEffect(() => {
     if (page === 'home' && pendingScrollTarget.current) {
       const target = pendingScrollTarget.current;
       pendingScrollTarget.current = null;
-      setTimeout(() => {
+      const id = setTimeout(() => {
         const el = document.querySelector(target);
         if (el) el.scrollIntoView({ behavior: 'smooth' });
       }, 120);
+      return () => clearTimeout(id);
     }
   }, [page]);
 
@@ -2966,7 +2991,7 @@ export default function App() {
       },
       activities: {
         title: 'Activities | Sri Siddheswari Peetham - Seva & Community Service',
-        description: 'Explore the spiritual and charitable activities of Sri Siddheswari Peetham including Mouna Vratam, Annadhanam, Go Seva, and Veda Patasala.',
+        description: 'Explore the spiritual and charitable activities of Sri Siddheswari Peetham including Meditation, Annadhanam, Go Seva, and Veda Patasala.',
       },
       publications: {
         title: 'Publications | Sri Siddheswari Peetham - Books & Teachings',
@@ -3005,7 +3030,7 @@ export default function App() {
     },
     "telephone": "+919443184738",
     "email": "feedback@srisiddheshwaripeetham.com",
-    "foundingDate": "1910",
+    "foundingDate": "1916",
     "founder": {
       "@type": "Person",
       "name": "Sri Mouna Swamy"
@@ -3050,7 +3075,7 @@ export default function App() {
       { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "05:30", "closes": "20:30" }
     ],
     "hasMap": "https://maps.app.goo.gl/1bxYbmGL6ZYdbYJE9",
-    "foundingDate": "1910",
+    "foundingDate": "1916",
     "currenciesAccepted": "INR",
     "paymentAccepted": ["Cash", "UPI", "Bank Transfer"],
     "priceRange": "Free - Donation Based",
@@ -3083,7 +3108,34 @@ export default function App() {
       { "@type": "ListItem", "position": 1, "item": { "@id": baseUrl, "name": "Home" } },
       { "@type": "ListItem", "position": 2, "item": { "@id": baseUrl + "/" + (page === 'home' ? '' : page), "name": page === 'home' ? 'Home' : page.charAt(0).toUpperCase() + page.slice(1) } }
     ]
-  }], [baseUrl, seo.image, page]);
+  },
+  ...EVENTS.filter(e => e.date).map(e => ({
+    "@context": "https://schema.org",
+    "@type": "Event",
+    "name": e.title,
+    "description": e.description,
+    "startDate": e.date + "T00:00:00+05:30",
+    "location": {
+      "@type": "Place",
+      "name": "Sri Siddheswari Peetham",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "Sri Siddheswari Peetham",
+        "addressLocality": "Courtallam",
+        "addressRegion": "Tenkasi District",
+        "postalCode": "627802",
+        "addressCountry": "IN"
+      }
+    },
+    "organizer": {
+      "@type": "ReligiousOrganization",
+      "name": "Sri Siddheswari Peetham",
+      "url": baseUrl
+    },
+    "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+    "eventStatus": "https://schema.org/EventScheduled"
+  }))
+  ], [baseUrl, seo.image, page]);
 
   return (
     <div className="relative" style={{ overflow: 'clip' }}>
@@ -3129,6 +3181,7 @@ export default function App() {
         {page !== 'admin' && <iframe
           key={currentTrack}
           className="hidden"
+          title="Background music player"
           src={`https://www.youtube.com/embed/${currentTrack}?autoplay=1&mute=${isMuted ? 1 : 0}&loop=1&playlist=${currentTrack}`}
           allow="autoplay"
         />}
@@ -3212,6 +3265,12 @@ export default function App() {
           mode={bookingModal.mode}
         />}
 
+        {/* ── Virtual Tour Map Modal ── */}
+        {page !== 'admin' && <VirtualTourMap
+          isOpen={isVirtualTourOpen}
+          onClose={() => setIsVirtualTourOpen(false)}
+        />}
+
         {page !== 'admin' && <Navbar onDonate={goToDonatePage} closeSignal={navCloseSignal} onNavigate={(href) => {
           const scrollToSection = (sectionId: string) => {
             closeNav();
@@ -3234,6 +3293,8 @@ export default function App() {
             '/publications': goToPublicationsPage,
             '/spiritual-updates': goToSpiritualUpdatesPage,
             '/bookings': () => navigate('/bookings'),
+            '/trideva': goToTridevaPage,
+            '/peetha-paalithas': goToPeethaPaalithasPage,
           };
           const sectionHandlers: Record<string, string> = {
             '/teachings': '#teachings',
@@ -3276,6 +3337,10 @@ export default function App() {
           <SpiritualUpdatesPage onBack={goToHomePage} />
         ) : page === 'booking-status' ? (
           <BookingStatusPage onBack={goToHomePage} />
+        ) : page === 'trideva' ? (
+          <TridevaPage onBack={goToHomePage} />
+        ) : page === 'peetha-paalithas' ? (
+          <PeethaPaalithasPage onBack={goToHomePage} onOpenVirtualTour={() => setIsVirtualTourOpen(true)} />
         ) : page === 'admin' ? (
           adminAuthState === 'dashboard' && adminProfile ? (
             <AdminDashboardPage
@@ -3338,15 +3403,15 @@ export default function App() {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-[#2D1A0A]/80 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
+                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-[#2D1A0A]/80 mb-6 block"> Established 1916 • Courtallam, Agasthya Kshethram</span>
                       <HeroTitle dark={false} />
                       <p className="text-[#2D1A0A]/70 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        'Founded by Sri Mounaswamy in Courtallam's sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
+                        'Sri Siddheswari Peetham was founded in 1916 by the revered Sri Mouna Swamy, under the guidance of His Holiness Jagadguru Sringeri Sri Sacchidananda Siva Abhinava Narasimha Bharati. It was established to provide a safe, serene space and spiritual guidance for sadhakas seeking the ultimate goal of Self-realisation.'
                       </p>
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                         <button onClick={goToAboutPage} className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                         <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red to-transparent opacity-50"></div>
-                        <button className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
+                        <button onClick={() => setIsVirtualTourOpen(true)} className="px-8 py-3 border border-sacred-red/10 text-[#2D1A0A] font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/30 transition-all backdrop-blur-[20px] bg-warm-cream/20 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                       </div>
                     </motion.div>
                   </div>
@@ -3400,15 +3465,15 @@ export default function App() {
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block"> Established 1910 • Courtallam, Agasthya Kshethram</span>
+                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block"> Established 1916 • Courtallam, Agasthya Kshethram</span>
                       <HeroTitle dark={true} />
                       <p className="text-warm-cream/50 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        'Founded by Sri Mounaswamy in Courtallam's sacred Agasthya Kshethram, Sri Siddheswari Peetham preserves Sri Vidya tradition and the grace of Sri Raja Rajeswari Devi.'
+                        'Sri Siddheswari Peetham was founded in 1916 by the revered Sri Mouna Swamy, under the guidance of His Holiness Jagadguru Sringeri Sri Sacchidananda Siva Abhinava Narasimha Bharati. It was established to provide a safe, serene space and spiritual guidance for sadhakas seeking the ultimate goal of Self-realisation.'
                       </p>
                       <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
                         <button onClick={goToAboutPage} className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                         <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red/50 to-transparent opacity-50"></div>
-                        <button className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
+                        <button onClick={() => setIsVirtualTourOpen(true)} className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                       </div>
                     </motion.div>
                   </div>
@@ -3438,10 +3503,10 @@ export default function App() {
                   whileInView={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.8 }}
                 >
-                  <SectionHeading subtitle='Rooted in Tradition' title='The Legacy of Silence' />
+                  <SectionHeading subtitle='Rooted in Tradition' title='The Legacy of Sri Siddheswari Peetham' />
                   <div className="space-y-6 text-neutral-600 leading-relaxed text-lg">
-                    <p> Sri Siddheswari Peetham, located in the scenic town of Courtallam, was founded by the legendary Mouna Swamy. Known for his profound vow of silence, he established this Peetham as a sanctuary for those seeking spiritual solace.</p>
-                    <p> Our philosophy centers on the transformative power of Mouna (Silence), which allows the soul to hear the whisper of the divine and find peace amidst the chaos of the modern world.</p>
+                    <p> Nestled in the peaceful and picturesque town of Courtallam, Sri Siddheswari Peetham stands as a sacred sanctuary for meditation, inner peace, and spiritual awakening. Sri Mouna Swamy, renowned for his unwavering vow of silence and profound spiritual wisdom, founded the Peetham as a place where sincere seekers could pursue self-realisation.</p>
+                    <p> Since its inception, the Peetham has welcomed people from all walks of life who seek tranquillity, divine guidance, and a deeper connection with their spiritual path. It continues to uphold its enduring legacy of service, contemplation, and spiritual guidance.</p>
                     <div className="pt-2">
                       <a href="#about" onClick={(event) => { event.preventDefault(); goToAboutPage(); }} className="inline-flex items-center gap-2 text-sacred-red font-semibold group"> Learn about our history<ChevronRight className="transition-transform group-hover:translate-x-1" size={20} />
                       </a>
@@ -3626,7 +3691,8 @@ export default function App() {
             <DiscoursesSection />
             <DeitiesSection onBook={openBookSeva} onSchedule={openSchedule} />
             <TimelineSection />
-            <MiraclesSection />
+            {/* MiraclesSection hidden from users (Divine Experiences / Miracles & Spiritual Phenomena) */}
+            {false && <MiraclesSection />}
             <HomamSection />
             <CalendarSection />
 
@@ -3680,9 +3746,9 @@ export default function App() {
 
             <ActivitiesPage />
 
-            <InteractiveDarshan />
-
-            <InteractiveDarshan2 />
+            {/* Darshan sections hidden from users (Inner Sanctum / Sacred Presence) */}
+            {false && <InteractiveDarshan />}
+            {false && <InteractiveDarshan2 />}
 
             {/* Donation Banner */}
             <section id="donate" className="relative py-16 md:py-24 bg-sacred-red">
@@ -3738,7 +3804,7 @@ export default function App() {
                 <Youtube size={16} />
               </a>
               <a href="https://chat.whatsapp.com/CjrsFyJSZMHGIUG2ICwfLt?mode=ac_t" target="_blank" rel="noopener noreferrer" className="w-9 h-9 border border-warm-cream/10 rounded-full flex items-center justify-center text-warm-cream/40 hover:text-sacred-red hover:border-sacred-red transition-all">
-                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" /></svg>
               </a>
             </div>
           </div>
@@ -3749,6 +3815,7 @@ export default function App() {
             <ul className="space-y-3">
               <li><a href="/" onClick={(e) => { e.preventDefault(); goToHomePage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Home</a></li>
               <li><a href="/about" onClick={(e) => { e.preventDefault(); goToAboutPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">About</a></li>
+              <li><a href="/peetha-paalithas" onClick={(e) => { e.preventDefault(); goToPeethaPaalithasPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Peetha Paalithas</a></li>
               <li><a href="/visit" onClick={(e) => { e.preventDefault(); goToVisitPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Visit</a></li>
               <li><a href="/contact" onClick={(e) => { e.preventDefault(); goToContactPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Contact</a></li>
             </ul>
@@ -3762,6 +3829,7 @@ export default function App() {
               <li><a href="/teachings" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#teachings'; navigate('/'); } else document.querySelector('#teachings')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Teachings</a></li>
               <li><a href="/discourses" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#discourses'; navigate('/'); } else document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Discourses</a></li>
               <li><a href="/deities" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#deities'; navigate('/'); } else document.querySelector('#deities')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Deities</a></li>
+              <li><a href="/trideva" onClick={(e) => { e.preventDefault(); goToTridevaPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Trideva</a></li>
             </ul>
           </div>
 

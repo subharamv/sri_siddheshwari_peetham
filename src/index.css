@@ -190,6 +190,25 @@
     scrollbar-color: #A02D23 rgba(160, 45, 35, 0.06);
   }
 
+  /* Route panel scrollbar (VirtualTourMap "How to Reach" popup) — 1.5px, spiritual gold */
+  .route-panel-scrollbar::-webkit-scrollbar {
+    width: 1.5px;
+  }
+
+  .route-panel-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .route-panel-scrollbar::-webkit-scrollbar-thumb {
+    background: #A02D23;
+    border-radius: 1px;
+  }
+
+  .route-panel-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: #A02D23 transparent;
+  }
+
   .cinematic-grade {
     @apply relative overflow-hidden;
   }

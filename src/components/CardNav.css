@@ -326,6 +326,20 @@
   z-index: 0;
 }
 
+.nav-card-icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 91px;
+  height: 91px;
+  object-fit: contain;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35));
+}
+
 .nav-card-label {
   font-family: 'Cormorant Garamond', Georgia, serif;
   font-weight: 600;
@@ -404,7 +418,8 @@
 }
 
 /* ─────────────────────────────────────
-   Desktop (≥ 768px)
+   Desktop chrome (≥ 768px) — shared between
+   tablet (2-row wrap) and desktop (single row)
 ───────────────────────────────────── */
 @media (min-width: 768px) {
 
@@ -412,9 +427,7 @@
     display: none;
   }
 
-  /* Wider pill — 4 cards */
   .card-nav-container {
-    max-width: 920px;
     top: 1.5em;
   }
 
@@ -455,11 +468,64 @@
     display: inline;
   }
 
-  /* Horizontal card layout */
   .card-nav-content {
     flex-direction: row;
     align-items: stretch;
     gap: 10px;
+  }
+
+  /* Links stack vertically once cards go horizontal */
+  .nav-card-links {
+    flex-direction: column;
+    gap: 5px;
+    margin-top: auto;
+  }
+}
+
+/* ─────────────────────────────────────
+   Tablet / small laptop (768px – 1199px)
+   5 cards wrap into two rows (3 + 2)
+───────────────────────────────────── */
+@media (min-width: 768px) and (max-width: 1199.98px) {
+  .card-nav-container {
+    max-width: 760px;
+  }
+
+  .card-nav-content {
+    flex-wrap: wrap;
+  }
+
+  .nav-card {
+    flex: 1 1 calc(33.333% - 7px);
+    min-width: 200px;
+    height: auto;
+    min-height: 130px;
+  }
+
+  .nav-card-label {
+    font-size: 20px;
+  }
+
+  .nav-card-icon {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: 99px;
+    height: 99px;
+  }
+
+  .nav-card-link {
+    font-size: 10.5px;
+  }
+}
+
+/* ─────────────────────────────────────
+   Desktop (≥ 1200px) — single row, 5 cards
+───────────────────────────────────── */
+@media (min-width: 1200px) {
+  .card-nav-container {
+    max-width: 1120px;
   }
 
   .nav-card {
@@ -470,14 +536,16 @@
   }
 
   .nav-card-label {
-    font-size: 26px;
+    font-size: 23px;
   }
 
-  /* Links stack vertically on desktop cards */
-  .nav-card-links {
-    flex-direction: column;
-    gap: 5px;
-    margin-top: auto;
+  .nav-card-icon {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    transform: translate(-50%, -50%);
+    width: 117px;
+    height: 117px;
   }
 
   .nav-card-link {

@@ -557,27 +557,33 @@ export default function PaginatedBookings() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from('seva_bookings')
-      .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
-      .order('created_at', { ascending: false });
-    setBookings((data as Booking[]) ?? []);
-    setLoading(false);
+    try {
+      const { data } = await supabase
+        .from('seva_bookings')
+        .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
+        .order('created_at', { ascending: false });
+      setBookings((data as Booking[]) ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
 
   const updateAttendance = async (id: string, status: string) => {
     setUpdatingId(id);
-    await supabase.from('seva_bookings').update({
-      attendance_status: status,
-      checked_in_at: status === 'attended' ? new Date().toISOString() : null,
-    }).eq('id', id);
-    setBookings(prev => prev.map(b => b.id === id
-      ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null }
-      : b
-    ));
-    setUpdatingId(null);
+    try {
+      await supabase.from('seva_bookings').update({
+        attendance_status: status,
+        checked_in_at: status === 'attended' ? new Date().toISOString() : null,
+      }).eq('id', id);
+      setBookings(prev => prev.map(b => b.id === id
+        ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null }
+        : b
+      ));
+    } finally {
+      setUpdatingId(null);
+    }
   };
 
   // ── Date filtering ────────────────────────────────────────

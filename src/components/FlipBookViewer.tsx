@@ -39,7 +39,9 @@ export default function FlipBookViewer({ pdfUrl, cover, title, issue, onClose }:
   const hasRealPdf = pdfUrl && pdfUrl !== '#';
   const flippingRef = useRef(false);
   const pageRef = useRef(currentPage);
-  pageRef.current = currentPage;
+  useEffect(() => {
+    pageRef.current = currentPage;
+  });
 
   const flipAngle = useMotionValue(0);
   const autoFlipIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -94,16 +96,14 @@ export default function FlipBookViewer({ pdfUrl, cover, title, issue, onClose }:
   }, [totalPages, flipPage, stopAutoFlip]);
 
   const toggleAutoFlip = useCallback(() => {
-    setAutoFlipping(prev => {
-      if (prev) {
-        stopAutoFlip();
-        return false;
-      } else {
-        startAutoFlip();
-        return true;
-      }
-    });
-  }, [stopAutoFlip, startAutoFlip]);
+    if (autoFlipping) {
+      stopAutoFlip();
+      setAutoFlipping(false);
+    } else {
+      startAutoFlip();
+      setAutoFlipping(true);
+    }
+  }, [autoFlipping, stopAutoFlip, startAutoFlip]);
 
   // Pause auto-flip on user interaction
   const pauseAutoFlip = useCallback(() => {

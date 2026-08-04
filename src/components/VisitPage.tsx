@@ -2,10 +2,10 @@ import { motion } from 'motion/react';
 import { ArrowRight, ChevronLeft, Leaf, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
-import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import nearbyWaterfallsImg from '../assets/nearby-courtallam-waterfalls-and-sites.png';
-import howToReachImg from '../assets/how-to-reach.jpg';
-import templeEtiquetteImg from '../assets/temple-etiquette-and-dress-code.png';
+import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import nearbyWaterfallsImg from '../assets/shared/nearby-courtallam-waterfalls-and-sites.png?format=webp&quality=80';
+import howToReachImg from '../assets/shared/how-to-reach.jpg';
+import templeEtiquetteImg from '../assets/visit/temple-etiquette-and-dress-code.png?format=webp&quality=80';
 
 interface VisitPageProps {
     onBack?: () => void;
@@ -147,6 +147,7 @@ const VisitPage = ({ onBack }: VisitPageProps) => {
                                         width="100%"
                                         height="100%"
                                         style={{ border: 0 }}
+                                        title="Sri Siddheswari Peetham location map"
                                         allowFullScreen
                                         loading="lazy"
                                         referrerPolicy="no-referrer-when-downgrade"

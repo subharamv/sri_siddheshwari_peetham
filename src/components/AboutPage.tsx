@@ -2,11 +2,11 @@ import { motion } from 'motion/react';
 import { ArrowRight, BookOpen, ChevronLeft, Heart, Leaf, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
-import mounaSwamiTapasImg from '../assets/mouna-swami-tapas.jpg';
-import siddheswaranandaBharatiImg from '../assets/siddheswarananda-bharati-current.jpg';
-import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
-import sriRajaRajeswariImg from '../assets/sri-raja-rajeswari-exact.png';
+import mounaSwamiTapasImg from '../assets/guru-lineage/mouna-swami-tapas.jpg';
+import siddheswaranandaBharatiImg from '../assets/guru-lineage/siddheswarananda-bharati-current.jpg';
+import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
+import sriRajaRajeswariImg from '../assets/deities/sri-raja-rajeswari-exact.png?format=webp&quality=80';
 
 interface AboutPageProps {
     onBack?: () => void;
@@ -26,7 +26,7 @@ const FEATURES = [
     {
         title: 'Natural Healing',
         description: "Courtallam's majestic waterfalls and medicinal springs complement the spiritual practices, offering both physical and divine healing.",
-        icon: < Leaf size = { 20} className = "text-sacred-red" />,
+        icon: < Leaf size={20} className="text-sacred-red" />,
     },
 ];
 
@@ -34,7 +34,7 @@ const GURU_PARAMAPARA = [
     {
         name: 'H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy)',
         role: 'Founder',
-        years: '1910 - 1943',
+        years: '1916 - 1943',
     },
     {
         name: 'H.H. Sri Vimalananda Bharathi Swamy',
@@ -113,7 +113,7 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                             transition={{ duration: 0.8, delay: 0.1 }}
                             className="font-serif text-5xl md:text-6xl font-bold tracking-tight leading-tight"
                         >
-                            A sacred lineage since 1910, preserving Sri Vidya and Agasthya's grace.
+                            A sacred lineage since 1916, preserving Sri Vidya and Agasthya's grace.
                         </motion.h1>
                         <motion.p
                             initial={{ opacity: 0, y: 16 }}
@@ -121,7 +121,9 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                             transition={{ duration: 0.8, delay: 0.2 }}
                             className="mt-6 text-base md:text-lg text-warm-cream/70 max-w-2xl leading-relaxed"
                         >
-                            Founded by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy), Sri Siddheswari Peetham honors Sri Raja Rajeswari Ambal in Courtallam's Agasthya Kshethram, blending ancient Sri Vidya tradition with compassionate service. Sri Siddheswari Peetham continues to be a sacred center for seekers of wisdom and spiritual upliftment. The Peetham not only preserves the rich traditions of Sanatana Dharma but also radiates the blessings of Sri Raja Rajeswari Ambal and Sri Sivachidananda Saraswathi Swamy (Mounaswamy), guiding the devotees towards the inner peace and spiritual enlightenment.
+                            Established in 1916, Sri Siddheswari Peetham is a revered spiritual institution dedicated to preserving the timeless wisdom of the Sankara tradition and the eternal principles of Sanatana Dharma. Founded by His Holiness Sri Sivachidananda Saraswati Swamy, affectionately known as Mouna Swamy, the Peetham is devoted to the worship of Sri Raja Rajeswari Devi, the Divine Mother.
+                            Situated in the sacred land of Agasthya Kshethram, Sri Siddheswari Peetham has, for more than a century, nurtured the spiritual aspirations of countless devotees through worship, meditation, scriptural learning, and selfless service.
+                            Guided by the blessings of Sri Raja Rajeswari Devi and inspired by the spiritual legacy of its founder, the Peetham continues to serve as a sanctuary where seekers cultivate devotion, inner peace, self-knowledge, and a life rooted in Dharma.
                         </motion.p>
                     </div>
                     <motion.div
@@ -173,50 +175,70 @@ const AboutPage = ({ onBack }: AboutPageProps) => {
                             <Sparkles size={20} />
                             <p className="text-xs tracking-[0.35em] uppercase">Sacred Foundation</p>
                         </div>
-                        <h2 className="text-4xl font-serif font-bold mb-6">Sacred Location & Establishment History</h2>
+                        <h2 className="text-4xl font-serif font-bold mb-6">Sacred Location & Sanatana Dharma</h2>
                         <div className="space-y-6 text-warm-cream/70 leading-relaxed text-base">
                             <div>
                                 <h3 className="text-lg font-semibold text-warm-cream mb-2">Sacred Location</h3>
                                 <p>
-                                    Nestled in the serene town of Courtallam, Tirunelveli district, Tamil Nadu, Sri Siddheswari Peetham stands as a beacon of spirituality and devotion. Courtallam, celebrated for its majestic waterfalls and natural beauty, is revered as "Agasthya Kshethram"—the sacred abode of the great sage Agasthya. According to Puranas and mythological scriptures, Sage Agasthya made Courtallam his permanent dwelling along with his consort Lopamudra, a distinguished Sri Vidyopasaka.
+                                    Sri Siddheswari Peetham is located in the serene town of Courtallam, in the historic Tirunelveli region of Tamil Nadu, a land sanctified by the presence of the great sage Agasthya and his divine consort Lopamudra. Revered as Agasthya Kshethram, this sacred region has long been associated with meditation, tapas, and spiritual realization. Surrounded by the verdant Western Ghats and the renowned Courtallam waterfalls, the Peetham offers a tranquil setting where nature and spirituality come together, providing an ideal environment for worship, contemplation, and inner transformation.
                                 </p>
                             </div>
                             <div>
-                                <h3 className="text-lg font-semibold text-warm-cream mb-2">Establishment History</h3>
+                                <h3 className="text-lg font-semibold text-warm-cream mb-2">Sanatana Dharma</h3>
                                 <p>
-                                    Sri Siddheswari Peetham was established in the year 1910 by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy). Initially founded as Sri Dattatreya Matam, the first deity consecrated was Sri Dandayudhapani Swamy. In 1916, the divine presence of Sri Rajarajeswari Devi and Sri Kameswara Swami was enshrined, marking them as the principal deities of the Peetham. In 1936, following the Shankara Sampradaya, the institution was reorganized as Sri Siddheswari Peetham.
+                                    Sanatana Dharma, often translated as the "Eternal Dharma," indeed represents a timeless spiritual and moral framework that guides individuals toward living harmoniously with the universe. It emphasizes principles such as:
                                 </p>
-                            </div>
-                            <div>
-                                <h3 className="text-lg font-semibold text-warm-cream mb-2">Main Deity</h3>
-                                <p>
-                                    At the heart of the Peetham lies the Sri Raja Rajeswari Ambal (Sri Siddeshwari Devi), who is venerated as the principal deity. The Peetham follows the ancient Sri Vidya tradition and includes sacred Sri Chakra Maha Meru worship.
+                                <ul className="mt-4 space-y-2 list-disc list-inside">
+                                    <li>Righteous living (Dharma)</li>
+                                    <li>Self-discipline and control over desires</li>
+                                    <li>Compassion and kindness toward all beings</li>
+                                    <li>Devotion and surrender to the Divine</li>
+                                    <li>Pursuit of truth and ethical values</li>
+                                    <li>Striving for self-realization and ultimate liberation (Moksha)</li>
+                                </ul>
+                                <p className="mt-4">
+                                    Sanatana Dharma is not just a religion but a comprehensive way of life that has evolved over millennia, rooted in ancient scriptures like the Vedas and enriched by the teachings of countless sages and saints.
                                 </p>
                             </div>
                         </div>
                         <div className="mt-10 space-y-6">
                             <div className="rounded-3xl border border-warm-cream/10 bg-neutral-950 p-6">
+                                <p className="text-sm leading-relaxed text-warm-cream/70 mb-4">
+                                    Institutions like Sri Siddheswari Peetham dedicate themselves to preserving these profound teachings, ensuring that they remain accessible and relevant to people on their spiritual journeys. They focus on practical application of these eternal principles to bring about spiritual upliftment and overall well-being in society.
+                                </p>
                                 <p className="text-xs uppercase tracking-[0.35em] text-sacred-red/70 mb-3">Parivara Deities</p>
                                 <div className="space-y-3 text-sm">
                                     <div>
-                                        <span className="font-medium text-warm-cream">Shaiva / Shakti:</span>
-                                        <span className="text-warm-cream/70 ml-2">Sri Dandayudhapani, Sri Swetha Kali Devi, Sri Kalabhairava Swamy, Sri Pathala Pratyangira Devi, Sri Varahi Devi</span>
+                                        <span className="font-medium text-warm-cream">Shakteya:</span>
+                                        <span className="text-warm-cream/70 ml-2">Meru Sri Chakram, Sri Kali, Sri Varahi, Sri Patala Pratyangira Devi</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-medium text-warm-cream">Shaiva:</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Kameswara Swamy, Sri Kala Bhairava Swamy</span>
                                     </div>
                                     <div>
                                         <span className="font-medium text-warm-cream">Vaishnava:</span>
-                                        <span className="text-warm-cream/70 ml-2">Sri Seetarama, Sri Yoga Narasimha, Sri Santana Venu Gopala Swamy, Sri Radha Krishna</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Sita-Rama, Sri Yoga Narasimha, Sri Santana Venu Gopala Swamy, Sri Radha-Krishna, Sri Sanjeevaraya Hanuman</span>
                                     </div>
                                     <div>
-                                        <span className="font-medium text-warm-cream">Ganapathi & Others:</span>
-                                        <span className="text-warm-cream/70 ml-2">Sri Nadi Ganapathi, Sri Sanjeevaraya Hanuman, Sri Nagadevatha, Sri Navagaraha</span>
+                                        <span className="font-medium text-warm-cream">Ganapatya:</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Nadi Ganapathi</span>
                                     </div>
                                     <div>
-                                        <span className="font-medium text-warm-cream">Regional & Saints:</span>
-                                        <span className="text-warm-cream/70 ml-2">Sri Ayyappa Swami, Sri Shiridi Sai Baba, Sri Valli devasena sametha subramanya swami</span>
+                                        <span className="font-medium text-warm-cream">Soura:</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Navagraha</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-medium text-warm-cream">Kaumara:</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Valli Devasena Sametha Subramanya Swamy, Sri Dandayudhapani, Sri Nagadevatha</span>
                                     </div>
                                     <div>
                                         <span className="font-medium text-warm-cream">Guru Parampara:</span>
-                                        <span className="text-warm-cream/70 ml-2">Sri Shankaracharya, Sri Dakshinamoorthy, Sri Dattatreya, Guru Brindavanam</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Dattatreya, Sri Dakshinamurthy, Sri Adi Shankaracharya, Sri Guru Brindavanam</span>
+                                    </div>
+                                    <div>
+                                        <span className="font-medium text-warm-cream">Other Deities:</span>
+                                        <span className="text-warm-cream/70 ml-2">Sri Shirdi Sai Baba, Dharma Shastha, Sri Ayyappa Swamy</span>
                                     </div>
                                 </div>
                             </div>

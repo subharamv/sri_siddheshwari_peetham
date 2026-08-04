@@ -7,12 +7,12 @@ import {
 import SpotlightCard from './SpotlightCard';
 import ScrollVelocity from './ScrollVelocity';
 
-import mounaSwamiPortrait from '../assets/mouna-swami-portrait-1.jpg';
-import vimalanandaPortrait from '../assets/vimalananda-bharati-portrait.jpg';
-import trivikramaPortrait from '../assets/trivikrama-ramananda-standing.jpg';
-import sivaChidanandaPortrait from '../assets/siva-chidananda-standing.jpg';
-import peethadhipathiImage from '../assets/peethadhipathi-updated.webp';
-import datteshwaranandaImage from '../assets/datteshwarananda-final.jpg';
+import mounaSwamiPortrait from '../assets/guru-lineage/mouna-swami-portrait-1.jpg';
+import vimalanandaPortrait from '../assets/guru-lineage/vimalananda-bharati-portrait.jpg';
+import trivikramaPortrait from '../assets/guru-lineage/trivikrama-ramananda-standing.jpg';
+import sivaChidanandaPortrait from '../assets/guru-lineage/siva-chidananda-standing.jpg';
+import peethadhipathiImage from '../assets/guru-lineage/peethadhipathi-updated.webp';
+import datteshwaranandaImage from '../assets/guru-lineage/datteshwarananda-final.jpg';
 
 /* ─── Data ──────────────────────────────────────────────── */
 
@@ -76,19 +76,19 @@ const SWAMI_FULL_DATA: SwamiData[] = [
       'Sri Mounaswamy reached his destination Courtallam. Mounaswamy continued his penance at Dharani Peetam, established by Sage Agastya. The principal deities here are Venu Vagvadini Devi and Courtala Natheswarudu, along with the sacred Sri Chakra Meruprastaram worshipped by Lopamudra. Devotees revered Mounaswamy as Siddha and Yogi, and received his divine blessings.',
       'Mounaswamy sustained his physical body with the temple prasadam, the money which is required for purchasing the prasadam was manifested by simply shaking his hands. Mounaswamy frequently immersed in Samadhi Sthithi. Unwilling to disturb, temple authorities used to lock the doors from outside. Even if the doors were locked, Mounaswamy would still enter and exit. People frequently discover Mounaswamy in Samadhi Sthithi after entering. People were stunned by this, and word of Mounaswamy began to spread.',
       'In 1909, Sri Sacchidananda Shivabhinava Nrisimha Bharati Mahaswamiji, the 33rd Pontiff of Sringeri Sharada Peetam, was observing Chaturmasya Deeksha at Papanasam near Ambasamuthram. Mounaswamy had darshan of the Sringeri Acharya, who instructed him to establish an ashram in Courtallam, recognizing it as an ideal place for penance. This divine instruction led to the establishment of Sri Siddeshwari Peetam, which continues to inspire seekers and devotees to this day.',
-      'The Zamindar of Sethur, Sri Chevuka Pandya Tevur, together with devotee Sri Sundaram Iyer, generously donated lands for the construction of the temple. On 7 October 1910, Sri Mounaswamy ceremoniously installed the idol of Sri Dandayudha Pani, performing all rituals according to Vedic traditions. During the installation, Mounaswamy miraculously created nine gems with his bare hands, which were placed beneath the idol. A divine ray of light emanated from Sri Dandayudha Pani and remained for a long time, blessing devotees with its radiance.',
+      'The Zamindar of Sethur, Sri Chevuka Pandya Tevur, together with devotee Sri Sundaram Iyer, generously donated lands for the construction of the temple. On 7 October 1916, Sri Mounaswamy ceremoniously installed the idol of Sri Dandayudha Pani, performing all rituals according to Vedic traditions. During the installation, Mounaswamy miraculously created nine gems with his bare hands, which were placed beneath the idol. A divine ray of light emanated from Sri Dandayudha Pani and remained for a long time, blessing devotees with its radiance.',
       'In 1916 on 3rd October, at the newly constructed Dattatreya Mattam, Sri Mounaswamy installed the idols of Sri Siddeshwari Devi (Sri Raja Rajeswari Ambal) and Sri Kameswara Swamy. And also consecrated the Sanjeevara Hanuman on the north side of peetam and also consecrated Sri Valli Devasena Sametha Kumaraswamy and Sri Ayyappa.',
       'In 1919, Mounaswamy wished to install the idols of Sri Seeta Rama, Sanatana Venu Gopala Swamy, and Yoga Narasimha. These installations were performed in full accordance with Vedic traditions, with the participation of the 25th Pontiff of Nanganuri Vanamamalai Mattam, Sri Kalyana Vanamamalai Ramanujajeeyar Swami.',
       'In 1938, Sri Mounaswamy installed the idol of Sri Ganapathi. After the rituals concluded, devotees observed a pulse-like sound emanating from the idol. Scientists and local authorities inspected and confirmed the phenomenon, declaring that the sound was naturally occurring. From then on, the idol became revered as "Naadi Ganapathi." The significance of Naadi Ganapathi drew attention from far and wide. The Governor of Madras, Sir Archibald Nye, visited the Peetam with his wife, offered prayers, and expressed deep devotion.',
-      'Originally established as Dattatreya Mattam in 1910, the institution was reorganized as Sri Siddheswari Peetam in 1936 by Sri Mounaswamy, following the Shankara Sampradaya.',
+      'Originally established as Dattatreya Mattam in 1916, the institution was reorganized as Sri Siddheswari Peetam in 1936 by Sri Mounaswamy, following the Shankara Sampradaya.',
       'In the later years, Sri Mounaswamy\'s health began to decline. On 28th December 1943 at 2:15 AM, Mounaswamy attained Mahasamadhi, leaving his physical body. All uttarakriyas were performed in accordance with Vedic traditions. In 1951, a Neelakanteswara Lingam was established on his Samadhi by the then pontiff, H.H. Sri Trivikramaramananda Bharathi Swamy.',
     ],
     contributions: [
       { Icon: MapPin, title: 'Himalayan Penance & Guru Darshan', description: 'Performed intense penance in the Himalayas, served Venkatachala Yogi, and received Sanyasa Deeksha from Achyutananda Saraswati Swami of the Dattatreya Sampradaya.' },
-      { Icon: Leaf, title: 'Mouna Vratam Initiation', description: 'Received the divine instruction to observe Mouna (silence) as the path to enlightenment, earning the appellation Sri Mounaswamy.' },
+      { Icon: Leaf, title: 'Meditation Initiation', description: 'Received the divine instruction to observe Mouna (silence) as the path to enlightenment, earning the appellation Sri Mounaswamy.' },
       { Icon: BookOpen, title: 'Spiritual Encounters', description: 'Had darshan of Tembe Swamy, Shirdi Sai Baba, Narasimha Sakshatkara, Mookambika Devi guidance, and association with Ramana Maharshi.' },
       { Icon: Heart, title: 'Miraculous Manifestations', description: 'Demonstrated divine powers including manifestation of money for prasadam and entering locked temples while in Samadhi.' },
-      { Icon: Star, title: 'Peetham Establishment', description: 'Founded Sri Siddheswari Peetham in 1910, installed divine idols with miraculous events, and reorganized it following Shankara Sampradaya in 1936.' },
+      { Icon: Star, title: 'Peetham Establishment', description: 'Founded Sri Siddheswari Peetham in 1916, installed divine idols with miraculous events, and reorganized it following Shankara Sampradaya in 1936.' },
       { Icon: Globe, title: 'Naadi Ganapathi Miracle', description: 'Installed the Naadi Ganapathi idol in 1938, which emanates a natural pulse-like sound, drawing devotees and officials including the Governor of Madras.' },
     ],
     gallery: [

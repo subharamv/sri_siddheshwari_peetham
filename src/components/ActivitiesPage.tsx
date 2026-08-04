@@ -3,14 +3,14 @@ import { ArrowRight, ChevronLeft, X, ChevronLeft as ChevronLeftIcon, ChevronRigh
 import { useState, useEffect } from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import InfiniteMenu, { MenuItem } from './InfiniteMenu';
-import annadanamImg from '../assets/annadanam.jpg';
-import goSevaImg from '../assets/go-seva.webp';
-import oldAgeHomeImg from '../assets/old-age-home.png';
-import srisailamImg from '../assets/srisailam.jpg';
-import dharmaRakshanaImg from '../assets/dharma-rakshana.jpg';
-import homaImg from '../assets/homa.jpg';
-import trivikramaTrustImg from '../assets/trivikrama-trust.jpg';
-import vedicLibraryImg from '../assets/vedic-library.jpg';
+import annadanamImg from '../assets/activities/annadanam.jpg';
+import goSevaService2Img from '../assets/shared/go-seva-service-2.png';
+import oldAgeHomeImg from '../assets/activities/old-age-home.png?format=webp&quality=80';
+import srisailamImg from '../assets/activities/srisailam.jpg';
+import dharmaRakshanaImg from '../assets/activities/dharma-rakshana.jpg';
+import homaImg from '../assets/activities/homa.jpg';
+import trivikramaTrustImg from '../assets/activities/trivikrama-trust.jpg';
+import vedicLibraryImg from '../assets/activities/vedic-library.jpg';
 
 interface ActivitiesPageProps {
   onBack?: () => void;
@@ -49,7 +49,7 @@ const ACTIVITY_DETAILS: ActivityDetail[] = [
     longDescription:
       'The Peetham maintains a Go Shala (cow sanctuary) where cattle are treated with reverence as sacred beings. Daily worship (Gomata Puja), feeding, and medical care are provided. The Go Shala embodies the ancient Hindu belief that the cow is a sacred mother who sustains life. The Trivikrama Trust actively supports this cow protection initiative and sponsors its upkeep.',
     images: [
-      goSevaImg,
+      goSevaService2Img,
     ],
     highlights: [
       'Daily Gomata Puja performed',

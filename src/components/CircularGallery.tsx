@@ -1,7 +1,7 @@
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform, OGLRenderingContext } from 'ogl';
 import React, { useEffect, useRef } from 'react';
-import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
+import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
 
 function debounce(func: Function, wait: number) {
   let timeout: ReturnType<typeof setTimeout>;
@@ -240,6 +240,24 @@ class Media {
       texture.image = img;
       if (this.program.uniforms.uImageSizes) {
         this.program.uniforms.uImageSizes.value = [img.naturalWidth, img.naturalHeight];
+      }
+    };
+    img.onerror = () => {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#A02d23';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.fillStyle = '#fff';
+        ctx.font = '24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(this.text || '?', 256, 256);
+      }
+      texture.image = c;
+      if (this.program.uniforms.uImageSizes) {
+        this.program.uniforms.uImageSizes.value = [512, 512];
       }
     };
   }

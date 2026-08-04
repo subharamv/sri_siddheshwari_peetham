@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/logo1.png';
+import logoImage from '../assets/shared/logo1.png?format=webp&quality=80';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 import PaginatedBookings from './PaginatedBookings';
 import PaginatedSlots from './PaginatedSlots';
@@ -310,6 +310,8 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
   const [saving, setSaving] = useState(false);
   const [showUnmapped, setShowUnmapped] = useState(true);
 
+  const editSevasSet = useMemo(() => new Set(editSevas), [editSevas]);
+
   // Sevas not assigned to any deity
   const unmappedSevas = useMemo(() => {
     const assigned = new Set(deities.flatMap(d => d.sevas ?? []));
@@ -336,12 +338,15 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
   const saveEdit = async () => {
     if (!editingId) return;
     setSaving(true);
-    const { error } = await supabase.from('ref_deities').update({ sevas: editSevas }).eq('id', editingId);
-    if (!error) {
-      setDeities(prev => prev.map(d => d.id === editingId ? { ...d, sevas: editSevas } : d));
-      cancelEdit();
+    try {
+      const { error } = await supabase.from('ref_deities').update({ sevas: editSevas }).eq('id', editingId);
+      if (!error) {
+        setDeities(prev => prev.map(d => d.id === editingId ? { ...d, sevas: editSevas } : d));
+        cancelEdit();
+      }
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   return (
@@ -503,7 +508,7 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
                     </p>
                     <div className="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto">
                       {sevas.map(sv => {
-                        const active = editSevas.includes(sv.name);
+                        const active = editSevasSet.has(sv.name);
                         return (
                           <button
                             key={sv.name}
@@ -590,25 +595,31 @@ function AttendanceSection() {
     setLoadingBooking(true);
     setNotFound(false);
     setBooking(null);
-    const { data } = await supabase
-      .from('seva_bookings')
-      .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
-      .eq('id', id)
-      .single();
-    if (data) setBooking(data as Booking);
-    else setNotFound(true);
-    setLoadingBooking(false);
+    try {
+      const { data } = await supabase
+        .from('seva_bookings')
+        .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
+        .eq('id', id)
+        .single();
+      if (data) setBooking(data as Booking);
+      else setNotFound(true);
+    } finally {
+      setLoadingBooking(false);
+    }
   };
 
   const updateAttendance = async (status: string) => {
     if (!booking) return;
     setUpdating(true);
-    const { error } = await supabase.from('seva_bookings').update({
-      attendance_status: status,
-      checked_in_at: status === 'attended' ? new Date().toISOString() : null,
-    }).eq('id', booking.id);
-    if (!error) setBooking(b => b ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null } : b);
-    setUpdating(false);
+    try {
+      const { error } = await supabase.from('seva_bookings').update({
+        attendance_status: status,
+        checked_in_at: status === 'attended' ? new Date().toISOString() : null,
+      }).eq('id', booking.id);
+      if (!error) setBooking(b => b ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null } : b);
+    } finally {
+      setUpdating(false);
+    }
   };
 
   const reset = () => {
@@ -898,17 +909,20 @@ function DevoteesSection() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: devData }, { data: bkData }] = await Promise.all([
-      supabase.from('devotees').select('*').order('created_at', { ascending: false }),
-      supabase.from('seva_bookings').select('*, booking_deity_sevas(*)').order('created_at', { ascending: false }),
-    ]);
-    const bookings = (bkData as Booking[]) ?? [];
-    const devs: DevoteeRow[] = ((devData as any[]) ?? []).map(d => ({
-      ...d,
-      bookings: bookings.filter(b => b.devotee_phone === d.phone),
-    }));
-    setDevotees(devs);
-    setLoading(false);
+    try {
+      const [{ data: devData }, { data: bkData }] = await Promise.all([
+        supabase.from('devotees').select('*').order('created_at', { ascending: false }),
+        supabase.from('seva_bookings').select('*, booking_deity_sevas(*)').order('created_at', { ascending: false }),
+      ]);
+      const bookings = (bkData as Booking[]) ?? [];
+      const devs: DevoteeRow[] = ((devData as any[]) ?? []).map(d => ({
+        ...d,
+        bookings: bookings.filter(b => b.devotee_phone === d.phone),
+      }));
+      setDevotees(devs);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -1087,9 +1101,12 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase.from('admin_profiles').select('*').order('created_at', { ascending: false });
-    setUsers((data as AdminUser[]) ?? []);
-    setLoading(false);
+    try {
+      const { data } = await supabase.from('admin_profiles').select('*').order('created_at', { ascending: false });
+      setUsers((data as AdminUser[]) ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -1306,11 +1323,11 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
   const [isDark, setIsDark] = useState<boolean>(() => {
     try { return localStorage.getItem('admin-theme') !== 'light'; } catch { return true; }
   });
-  const toggleTheme = () => setIsDark(prev => {
-    const next = !prev;
+  const toggleTheme = () => {
+    const next = !isDark;
     try { localStorage.setItem('admin-theme', next ? 'dark' : 'light'); } catch { /**/ }
-    return next;
-  });
+    setIsDark(next);
+  };
 
   useEffect(() => {
     (async () => {

@@ -5,30 +5,30 @@ import ScrollVelocity from './ScrollVelocity';
 import FlipBookViewer from './FlipBookViewer';
 import MagazineOpenAnimation from './MagazineOpenAnimation';
 import PanchangViewer from './PanchangViewer';
-import sriRajaRajeswariImg from '../assets/sri-raja-rajeswari-exact.png';
-import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
-import annadanamSevaImg from '../assets/annadanam-seva-peetham.jpg';
-import mounaSwamiTapasImg from '../assets/mouna-swami-tapas.jpg';
-import nearbyWaterfallsImg from '../assets/nearby-courtallam-waterfalls-and-sites.png';
-import pathalingaCavesImg from '../assets/pathalinga_caves.jpg';
-import howToReachImg from '../assets/how-to-reach.jpg';
-import deitiesShrinesCardImg from '../assets/deities-shrines-card.webp';
-import peethadhipathiImg from '../assets/peethadhipathi-updated.webp';
-import waterfallImg from '../assets/waterfall-medicinal.jpg';
-import meditationNatureImg from '../assets/meditation-nature.jpg';
-import tamilTempleImg from '../assets/tamil-temple.jpg';
-import sunsetMountainsImg from '../assets/sunset-mountains.jpg';
-import lotusMeditationImg from '../assets/lotus-meditation.jpg';
-import courtallamBestPlacesImg from '../assets/courtallam-best-places.jpg';
-import courtallamMainFallsSpaImg from '../assets/courtallam-main-falls-spa.jpg';
-import courtallamItineraryImg from '../assets/courtallam-itinerary.jpg';
-import courtallamMonsoonDestinationsImg from '../assets/courtallam-monsoon-destinations.jpg';
-import swamiCurrentImg from '../assets/siddheswarananda-bharati-current.jpg';
-import peethamHomamImg from '../assets/peetham-homam.jpg';
-import sriSiddheswariDeviImg from '../assets/sri-siddheswari-devi-wiki.jpg';
-import mounaSwamiThiruparankundramImg from '../assets/mouna-swami-thiruparankundram.jpg';
-import hanumanJayantiFlyer from '../assets/hanuman-jayanti-flyer.jpg';
-import narasimhaJayantiFlyer from '../assets/narasimha-jayanti-flyer.jpg';
+import sriRajaRajeswariImg from '../assets/deities/sri-raja-rajeswari-exact.png?format=webp&quality=80';
+import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
+import mounaSwamiTapasImg from '../assets/guru-lineage/mouna-swami-tapas.jpg';
+import nearbyWaterfallsImg from '../assets/shared/nearby-courtallam-waterfalls-and-sites.png?format=webp&quality=80';
+import pathalingaCavesImg from '../assets/shared/pathalinga_caves.jpg';
+import howToReachImg from '../assets/shared/how-to-reach.jpg';
+import deitiesShrinesCardImg from '../assets/shared/deities-shrines-card.webp';
+import peethadhipathiImg from '../assets/guru-lineage/peethadhipathi-updated.webp';
+import waterfallImg from '../assets/spiritual-updates/waterfall-medicinal.jpg';
+import meditationNatureImg from '../assets/spiritual-updates/meditation-nature.jpg';
+import tamilTempleImg from '../assets/spiritual-updates/tamil-temple.jpg';
+import sunsetMountainsImg from '../assets/spiritual-updates/sunset-mountains.jpg';
+import lotusMeditationImg from '../assets/spiritual-updates/lotus-meditation.jpg';
+import courtallamBestPlacesImg from '../assets/spiritual-updates/courtallam-best-places.jpg?format=webp&quality=80';
+import courtallamMainFallsSpaImg from '../assets/spiritual-updates/courtallam-main-falls-spa.jpg';
+import courtallamItineraryImg from '../assets/spiritual-updates/courtallam-itinerary.jpg';
+import courtallamMonsoonDestinationsImg from '../assets/spiritual-updates/courtallam-monsoon-destinations.jpg';
+import swamiCurrentImg from '../assets/guru-lineage/siddheswarananda-bharati-current.jpg';
+import peethamHomamImg from '../assets/spiritual-updates/peetham-homam.jpg';
+import sriSiddheswariDeviImg from '../assets/spiritual-updates/sri-siddheswari-devi-wiki.jpg';
+import mounaSwamiThiruparankundramImg from '../assets/spiritual-updates/mouna-swami-thiruparankundram.jpg';
+import hanumanJayantiFlyer from '../assets/spiritual-updates/hanuman-jayanti-flyer.jpg';
+import narasimhaJayantiFlyer from '../assets/spiritual-updates/narasimha-jayanti-flyer.jpg';
 
 interface SpiritualUpdatesPageProps {
   onBack?: () => void;
@@ -1271,7 +1271,7 @@ const SpiritualUpdatesPage = ({ onBack }: SpiritualUpdatesPageProps) => {
                 <span className="text-[10px] font-ui tracking-wider text-warm-cream/30">{mag.date}</span>
                 <button
                   type="button"
-                  onClick={e => { e.stopPropagation(); window.open(mag.pdfUrl, '_blank'); }}
+                  onClick={e => { e.stopPropagation(); window.open(mag.pdfUrl, '_blank', 'noopener,noreferrer'); }}
                   className="flex items-center gap-1.5 text-[10px] font-ui tracking-widest uppercase text-spiritual-gold/70 hover:text-spiritual-gold transition-colors"
                 >
                   <Download size={12} /> PDF
@@ -1348,7 +1348,7 @@ const SpiritualUpdatesPage = ({ onBack }: SpiritualUpdatesPageProps) => {
                 ) : (
                   <button
                     type="button"
-                    onClick={() => window.open(cal.downloadUrl, '_blank')}
+                    onClick={() => window.open(cal.downloadUrl, '_blank', 'noopener,noreferrer')}
                     className="flex items-center gap-1.5 text-[10px] font-ui tracking-widest uppercase text-blue-400/70 hover:text-blue-400 transition-colors"
                   >
                     <Download size={12} /> Download

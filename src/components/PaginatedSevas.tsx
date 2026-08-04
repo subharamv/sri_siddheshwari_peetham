@@ -24,9 +24,12 @@ export default function PaginatedSevas() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase.from('ref_sevas').select('*').order('name');
-    setSevas((data as Seva[]) ?? []);
-    setLoading(false);
+    try {
+      const { data } = await supabase.from('ref_sevas').select('*').order('name');
+      setSevas((data as Seva[]) ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -37,20 +40,26 @@ export default function PaginatedSevas() {
   const saveEdit = async () => {
     if (!editingName) return;
     setSaving(true);
-    const { error } = await supabase.from('ref_sevas').update({ price: editBuf.price }).eq('name', editingName);
-    if (!error) {
-      setSevas(prev => prev.map(s => s.name === editingName ? { ...s, price: editBuf.price ?? s.price } : s));
-      setEditingName(null);
+    try {
+      const { error } = await supabase.from('ref_sevas').update({ price: editBuf.price }).eq('name', editingName);
+      if (!error) {
+        setSevas(prev => prev.map(s => s.name === editingName ? { ...s, price: editBuf.price ?? s.price } : s));
+        setEditingName(null);
+      }
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const addSeva = async () => {
     if (!newSeva.name || !newSeva.price) return;
     setAdding(true);
-    const { error } = await supabase.from('ref_sevas').insert({ name: newSeva.name, price: +newSeva.price });
-    if (!error) { setNewSeva({ name: '', price: '' }); load(); }
-    setAdding(false);
+    try {
+      const { error } = await supabase.from('ref_sevas').insert({ name: newSeva.name, price: +newSeva.price });
+      if (!error) { setNewSeva({ name: '', price: '' }); load(); }
+    } finally {
+      setAdding(false);
+    }
   };
 
   const deleteSeva = async (name: string) => {

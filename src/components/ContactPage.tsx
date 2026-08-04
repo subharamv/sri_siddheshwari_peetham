@@ -2,7 +2,7 @@ import { motion } from 'motion/react';
 import { ChevronLeft, Mail, MapPin, MessageCircle, Phone, Send, Share2, Facebook, Instagram, Youtube } from 'lucide-react';
 import React, { useState } from 'react';
 import ScrollVelocity from './ScrollVelocity';
-import courtallomTempleImg from '../assets/courtallam-temple-gopuram-and-peetham-campus.webp';
+import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
 
 interface ContactPageProps {
     onBack?: () => void;

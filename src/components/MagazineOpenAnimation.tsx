@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'motion/react';
 import { useEffect, useState, useRef } from 'react';
-import handsImage from '../assets/unnamed__3_-removebg-preview.png';
+import handsImage from '../assets/gita-magazine/unnamed__3_-removebg-preview.png?format=webp&quality=80';
 
 interface MagazineOpenAnimationProps {
   title: string;
@@ -79,7 +79,9 @@ export default function MagazineOpenAnimation({
   const [showRing, setShowRing] = useState(false);
   const completed = useRef(false);
   const onCompleteRef = useRef(onComplete);
-  onCompleteRef.current = onComplete;
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+  });
 
   useEffect(() => {
     const t1 = setTimeout(() => setPhase('reveal'), 200);

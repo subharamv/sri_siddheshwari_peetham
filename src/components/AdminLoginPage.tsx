@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Loader2, Shield, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/logo1.png';
+import logoImage from '../assets/shared/logo1.png?format=webp&quality=80';
 
 type Screen = 'login' | 'forgot' | 'reset';
 
@@ -89,15 +89,18 @@ export default function AdminLoginPage({ onLoginSuccess }: AdminLoginPageProps) 
 
     const redirectTo = `${window.location.origin}${window.location.pathname}#admin`;
 
-    const { error: resetErr } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
-      redirectTo,
-    });
+    try {
+      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+        redirectTo,
+      });
 
-    setLoading(false);
-    if (resetErr) {
-      setError(resetErr.message);
-    } else {
-      setForgotSent(true);
+      if (resetErr) {
+        setError(resetErr.message);
+      } else {
+        setForgotSent(true);
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -116,17 +119,20 @@ export default function AdminLoginPage({ onLoginSuccess }: AdminLoginPageProps) 
     }
 
     setLoading(true);
-    const { error: updateErr } = await supabase.auth.updateUser({ password: newPwd });
-    setLoading(false);
+    try {
+      const { error: updateErr } = await supabase.auth.updateUser({ password: newPwd });
 
-    if (updateErr) {
-      setError(updateErr.message);
-    } else {
-      setSuccess('Password updated successfully. You can now sign in.');
-      setScreen('login');
-      setNewPwd('');
-      setConfirmPwd('');
-      await supabase.auth.signOut();
+      if (updateErr) {
+        setError(updateErr.message);
+      } else {
+        setSuccess('Password updated successfully. You can now sign in.');
+        setScreen('login');
+        setNewPwd('');
+        setConfirmPwd('');
+        await supabase.auth.signOut();
+      }
+    } finally {
+      setLoading(false);
     }
   };
 

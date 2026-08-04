@@ -755,7 +755,7 @@ const InfiniteMenu: FC<InfiniteMenuProps> = ({ items = [], scale = 1.0, onItemCl
     if (onItemClick) {
       onItemClick(activeItem);
     } else if (activeItem.link?.startsWith('http')) {
-      window.open(activeItem.link, '_blank');
+      window.open(activeItem.link, '_blank', 'noopener,noreferrer');
     }
   };
 

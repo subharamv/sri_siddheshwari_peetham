@@ -126,6 +126,7 @@ export default function PaginatedSlots() {
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBuf, setEditBuf] = useState<Partial<Slot>>({});
+  const editDaysSet = useMemo(() => new Set(editBuf.available_days ?? []), [editBuf.available_days]);
   const [saving, setSaving] = useState(false);
   const [newSlot, setNewSlot] = useState({
     time: '', name: '', price: '', max_bookings: '50', is_active: true, available_days: [0,1,2,3,4,5,6],
@@ -144,13 +145,16 @@ export default function PaginatedSlots() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [{ data: slotsData }, { data: sevasData }] = await Promise.all([
-      supabase.from('ref_slots').select('*').order('sort_order'),
-      supabase.from('ref_sevas').select('*').order('name'),
-    ]);
-    setSlots((slotsData as Slot[]) ?? []);
-    setSevas((sevasData as Seva[]) ?? []);
-    setLoading(false);
+    try {
+      const [{ data: slotsData }, { data: sevasData }] = await Promise.all([
+        supabase.from('ref_slots').select('*').order('sort_order'),
+        supabase.from('ref_sevas').select('*').order('name'),
+      ]);
+      setSlots((slotsData as Slot[]) ?? []);
+      setSevas((sevasData as Seva[]) ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -161,20 +165,23 @@ export default function PaginatedSlots() {
   const saveEdit = async () => {
     if (!editingId) return;
     setSaving(true);
-    const { error } = await supabase.from('ref_slots').update({
-      time: editBuf.time,
-      name: editBuf.name,
-      price: editBuf.price,
-      max_bookings: editBuf.max_bookings,
-      is_active: editBuf.is_active,
-      available_days: editBuf.available_days,
-    }).eq('id', editingId);
-    if (!error) {
-      setSlots(prev => prev.map(s => s.id === editingId ? { ...s, ...editBuf } as Slot : s));
-      setEditingId(null);
-      setEditBuf({});
+    try {
+      const { error } = await supabase.from('ref_slots').update({
+        time: editBuf.time,
+        name: editBuf.name,
+        price: editBuf.price,
+        max_bookings: editBuf.max_bookings,
+        is_active: editBuf.is_active,
+        available_days: editBuf.available_days,
+      }).eq('id', editingId);
+      if (!error) {
+        setSlots(prev => prev.map(s => s.id === editingId ? { ...s, ...editBuf } as Slot : s));
+        setEditingId(null);
+        setEditBuf({});
+      }
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
   const toggleActive = async (id: string, current: boolean) => {
@@ -439,8 +446,8 @@ export default function PaginatedSlots() {
                                 onClick={() => toggleDayInEdit(di)}
                                 className="w-6 h-6 sm:w-7 sm:h-7 rounded text-[9px] font-ui transition-all"
                                 style={{
-                                  background: (editBuf.available_days || []).includes(di) ? DAY_COLORS[di] + '44' : 'rgba(255,255,255,0.03)',
-                                  color: (editBuf.available_days || []).includes(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
+                                  background: editDaysSet.has(di) ? DAY_COLORS[di] + '44' : 'rgba(255,255,255,0.03)',
+                                  color: editDaysSet.has(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
                                 }}
                               >
                                 {d[0]}

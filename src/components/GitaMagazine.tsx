@@ -2,7 +2,7 @@ import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useMotionValue, animate as fmAnimate } from 'motion/react';
 import { gsap } from 'gsap';
 import { X, ChevronLeft, ChevronRight, BookOpen, Loader2, Search, Play, Pause, ArrowLeft } from 'lucide-react';
-import gitaBg from '../assets/bhagavad-gita-21x9-2304x990.webp';
+import gitaBg from '../assets/gita-magazine/bhagavad-gita-21x9-2304x990.webp';
 
 /* ── Types ─────────────────────────────────────────────────── */
 
@@ -336,9 +336,13 @@ export default function GitaMagazine({ onClose }: GitaMagazineProps) {
   const autoFlipRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const flippingRef = useRef(false);
   const spreadRef = useRef(currentSpread);
-  spreadRef.current = currentSpread;
+  useEffect(() => {
+    spreadRef.current = currentSpread;
+  });
   const versesRef = useRef(verses);
-  versesRef.current = verses;
+  useEffect(() => {
+    versesRef.current = verses;
+  });
   const flipAngle = useMotionValue(0);
   const dragStartX = useRef(0);
   const isDraggingRef = useRef(false);
@@ -625,19 +629,22 @@ export default function GitaMagazine({ onClose }: GitaMagazineProps) {
   useEffect(() => () => stopAutoFlip(), [stopAutoFlip]);
 
   // Keyboard
+  const keyboardHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyboardHandlerRef.current = (e: KeyboardEvent) => {
+    if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
+    else if (e.key === ' ') { e.preventDefault(); toggleAutoFlip(); }
+    else if (e.key === 'Escape') {
+      if (view === 'reading') goBackToChapters();
+      else onClose();
+    }
+  };
+
   useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'ArrowRight') { e.preventDefault(); goNext(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); goPrev(); }
-      else if (e.key === ' ') { e.preventDefault(); toggleAutoFlip(); }
-      else if (e.key === 'Escape') {
-        if (view === 'reading') goBackToChapters();
-        else onClose();
-      }
-    };
+    const handler = (e: KeyboardEvent) => keyboardHandlerRef.current(e);
     window.addEventListener('keydown', handler);
     return () => window.removeEventListener('keydown', handler);
-  }, [view, goNext, goPrev, toggleAutoFlip, onClose]);
+  }, []);
 
 
 

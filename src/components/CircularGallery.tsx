@@ -1,7 +1,7 @@
 import { Camera, Mesh, Plane, Program, Renderer, Texture, Transform, OGLRenderingContext } from 'ogl';
 import React, { useEffect, useRef } from 'react';
 import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
-import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.webp';
 
 function debounce(func: Function, wait: number) {
   let timeout: ReturnType<typeof setTimeout>;

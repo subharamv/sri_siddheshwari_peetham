@@ -1,14 +1,14 @@
 import { motion } from 'motion/react';
 import { ChevronLeft, Flame, Waves, Wind, Sparkles, Circle, Infinity as InfinityIcon, ArrowDown, Mountain, Droplets, Orbit, Landmark } from 'lucide-react';
 import ScrollVelocity from './ScrollVelocity';
-import tridevaLogo from '../assets/shared/trideva-logo.png?format=webp&quality=80';
+import tridevaLogo from '../assets/shared/trideva-logo.webp';
 import omSymbol from '../assets/trideva/om-symbol.png';
-import trimurtiElephanta from '../assets/trideva/trimurti-elephanta-caves.jpg?format=webp&quality=80';
-import trimurtiHoysaleswara from '../assets/trideva/trimurti-hoysaleswara-temple.jpg?format=webp&quality=80';
-import brahmaImg from '../assets/trideva/brahma-aihole-temple.jpg?format=webp&quality=80';
-import vishnuImg from '../assets/trideva/vishnu.jpg?format=webp&quality=80';
-import shivaImg from '../assets/trideva/shiva-bangalore.jpg?format=webp&quality=80';
-import dashavataraImg from '../assets/trideva/dashavatara-19th-century.jpg?format=webp&quality=80';
+import trimurtiElephanta from '../assets/trideva/trimurti-elephanta-caves.webp';
+import trimurtiHoysaleswara from '../assets/trideva/trimurti-hoysaleswara-temple.webp';
+import brahmaImg from '../assets/trideva/brahma-aihole-temple.webp';
+import vishnuImg from '../assets/trideva/vishnu.webp';
+import shivaImg from '../assets/trideva/shiva-bangalore.webp';
+import dashavataraImg from '../assets/trideva/dashavatara-19th-century.webp';
 
 interface TridevaPageProps {
     onBack?: () => void;

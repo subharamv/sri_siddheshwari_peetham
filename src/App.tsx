@@ -68,8 +68,9 @@ import PublicationsPage from './components/PublicationsPage';
 import SpiritualUpdatesPage from './components/SpiritualUpdatesPage';
 import TridevaPage from './components/TridevaPage';
 import PeethaPaalithasPage from './components/PeethaPaalithasPage';
+import GalleryPage from './components/GalleryPage';
 import GitaMagazine from './components/GitaMagazine';
-import logoImage from './assets/shared/logo1.png?format=webp&quality=80';
+import logoImage from './assets/shared/logo1.webp';
 import mounaSwamiPortrait from './assets/guru-lineage/mouna-swami-portrait-1.jpg';
 import vimalanandaPortrait from './assets/guru-lineage/vimalananda-bharati-portrait.jpg';
 import trivikramaPortrait from './assets/guru-lineage/trivikrama-ramananda-standing.jpg';
@@ -77,9 +78,9 @@ import sivaChidanandaPortrait from './assets/guru-lineage/siva-chidananda-standi
 import peethadhipathiImage from './assets/guru-lineage/peethadhipathi-updated.webp';
 import datteshwaranandaImage from './assets/guru-lineage/datteshwarananda-final.jpg';
 import mounaSwamiImage from './assets/guru-lineage/mouna-swamy.jpg';
-import dandayudhapaniImage from './assets/guru-lineage/dandayudhapani.jpg';
+import dandayudhapaniImage from './assets/guru-lineage/dandayudhapani.webp';
 import courtallomTempleImage from './assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
-import tridevaLogoImage from './assets/shared/trideva-logo.png?format=webp&quality=80';
+import tridevaLogoImage from './assets/shared/trideva-logo.webp';
 import mounasamadhiImage from './assets/guru-lineage/mounaswamy-samadhi-mandir.jpg';
 import himalaya from './assets/home/himalaya.jpg';
 import swamiMeditation from './assets/home/swami_meditation.webp';
@@ -89,21 +90,21 @@ import deitiesShrines from './assets/shared/deities-shrines-card.webp';
 import naadiGanapathi from './assets/deities/naadi-ganapathi-exact.jpg';
 import darshanBg2 from './assets/home/Untitled (12).webp';
 import darshanBg2Mobile from './assets/home/Untitled (13).webp';
-import annadanamSevaImg from './assets/shared/annadanam-seva-peetham.jpg';
-import goSevaService2Img from './assets/shared/go-seva-service-2.png';
-import sriRajaRajeswariImg from './assets/deities/sri-raja-rajeswari-exact.png?format=webp&quality=80';
-import mahaMeruImg from './assets/deities/maha-meru-worship-with-lamps.png?format=webp&quality=80';
-import pratyangiraDeviImg from './assets/deities/pratyangira-devi-elaborate.png?format=webp&quality=80';
-import kalaBhairavaImg from './assets/deities/kala-bhairava-exact.png?format=webp&quality=80';
-import kameswaraSwamiImg from './assets/deities/kameswara-swami.png?format=webp&quality=80';
-import narasimhaSwamiImg from './assets/deities/narasimha-swami-exact.png?format=webp&quality=80';
-import radhaKrishnaImg from './assets/deities/radha-krishna-new.png?format=webp&quality=80';
-import sanjeevarayaHanumanImg from './assets/deities/sanjeevaraya-hanuman-final.png?format=webp&quality=80';
-import swethaKaliImg from './assets/deities/swetha-kali-exact.png?format=webp&quality=80';
-import nagaDevathaImg from './assets/deities/naga-devatha.png?format=webp&quality=80';
-import dandaayudhaPaniImg from './assets/deities/dandaayudha-pani.png?format=webp&quality=80';
-import seethaRamaImg from './assets/deities/seetha-rama.png?format=webp&quality=80';
-import mounaSwamiTapasImg from './assets/guru-lineage/mouna-swami-tapas.jpg';
+import annadanamSevaImg from './assets/shared/annadanam-seva-peetham.webp';
+import goSevaService2Img from './assets/shared/go-seva-service-2.webp';
+import sriRajaRajeswariImg from './assets/deities/sri-raja-rajeswari-exact.webp';
+import mahaMeruImg from './assets/deities/maha-meru-worship-with-lamps.webp';
+import pratyangiraDeviImg from './assets/deities/pratyangira-devi-elaborate.webp';
+import kalaBhairavaImg from './assets/deities/kala-bhairava-exact.webp';
+import kameswaraSwamiImg from './assets/deities/kameswara-swami.webp';
+import narasimhaSwamiImg from './assets/deities/narasimha-swami-exact.webp';
+import radhaKrishnaImg from './assets/deities/radha-krishna-new.webp';
+import sanjeevarayaHanumanImg from './assets/deities/sanjeevaraya-hanuman-final.webp';
+import swethaKaliImg from './assets/deities/swetha-kali-exact.webp';
+import nagaDevathaImg from './assets/deities/naga-devatha.webp';
+import dandaayudhaPaniImg from './assets/deities/dandaayudha-pani.webp';
+import seethaRamaImg from './assets/deities/seetha-rama.webp';
+import mounaSwamiTapasImg from './assets/guru-lineage/mouna-swami-tapas.webp';
 import siddheswaranandaBharatiImg from './assets/guru-lineage/siddheswarananda-bharati-current.jpg';
 
 // --- Constants ---
@@ -121,6 +122,7 @@ const NAVIGATION = [
   { name: 'Discourses', href: '/discourses' },
   { name: 'Calendar', href: '/calendar' },
   { name: 'Activities', href: '/activities' },
+  { name: 'Gallery', href: '/gallery' },
   { name: 'Updates', href: '/spiritual-updates' },
 ];
 
@@ -157,6 +159,7 @@ const CARD_NAV_ITEMS = [
     links: [
       { label: 'Calendar', href: '/calendar', ariaLabel: 'Event Calendar' },
       { label: 'Activities', href: '/activities', ariaLabel: 'Activities' },
+      { label: 'Gallery', href: '/gallery', ariaLabel: 'Photo gallery — albums and event photographs' },
       { label: 'Publications', href: '/publications', ariaLabel: 'Books & Publications' },
     ],
   },
@@ -2695,7 +2698,7 @@ const GuruHorizontalTimeline = ({
   );
 };
 
-const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas'> = {
+const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas' | 'gallery'> = {
   '/': 'home',
   '/about': 'about',
   '/donate': 'donate',
@@ -2709,6 +2712,7 @@ const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'vis
   '/admin': 'admin',
   '/trideva': 'trideva',
   '/peetha-paalithas': 'peetha-paalithas',
+  '/gallery': 'gallery',
 };
 
 export default function App() {
@@ -2719,6 +2723,7 @@ export default function App() {
   const getPageFromPath = () => {
     const p = window.location.pathname;
     if (p.startsWith('/swami/')) return 'swami' as const;
+    if (p.startsWith('/gallery/')) return 'gallery' as const;
     return PATH_PAGE_MAP[p] || 'home';
   };
 
@@ -2728,7 +2733,12 @@ export default function App() {
     return 0;
   };
 
-  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas'>(() => {
+  const getGallerySlugFromPath = () => {
+    const match = window.location.pathname.match(/^\/gallery\/([\w-]+)\/?$/);
+    return match ? match[1] : null;
+  };
+
+  const [page, setPage] = useState<'home' | 'donate' | 'swami' | 'about' | 'visit' | 'contact' | 'activities' | 'publications' | 'spiritual-updates' | 'booking-status' | 'admin' | 'trideva' | 'peetha-paalithas' | 'gallery'>(() => {
     if (typeof window === 'undefined') return 'home';
     return getPageFromPath();
   });
@@ -2763,13 +2773,22 @@ export default function App() {
     return getSwamiIndexFromPath();
   });
 
+  const [galleryAlbumSlug, setGalleryAlbumSlug] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return getGallerySlugFromPath();
+  });
+
   const syncPageFromURL = React.useCallback(() => {
     const path = window.location.pathname;
     if (path.startsWith('/swami/')) {
       const idx = getSwamiIndexFromPath();
       setSelectedSwamiIndex(idx);
       setPage('swami');
+    } else if (path.startsWith('/gallery')) {
+      setGalleryAlbumSlug(getGallerySlugFromPath());
+      setPage('gallery');
     } else {
+      setGalleryAlbumSlug(null);
       setPage(PATH_PAGE_MAP[path] || 'home');
     }
   }, []);
@@ -2854,6 +2873,8 @@ export default function App() {
   const goToPublicationsPage = () => navigate('/publications');
   const goToSpiritualUpdatesPage = () => navigate('/spiritual-updates');
   const goToTridevaPage = () => navigate('/trideva');
+  const goToGalleryPage = () => navigate('/gallery');
+  const goToGalleryAlbum = (slug: string) => navigate(`/gallery/${slug}`);
 
   useEffect(() => {
     if (page === 'home' && pendingScrollTarget.current) {
@@ -3295,6 +3316,7 @@ export default function App() {
             '/bookings': () => navigate('/bookings'),
             '/trideva': goToTridevaPage,
             '/peetha-paalithas': goToPeethaPaalithasPage,
+            '/gallery': goToGalleryPage,
           };
           const sectionHandlers: Record<string, string> = {
             '/teachings': '#teachings',
@@ -3341,6 +3363,13 @@ export default function App() {
           <TridevaPage onBack={goToHomePage} />
         ) : page === 'peetha-paalithas' ? (
           <PeethaPaalithasPage onBack={goToHomePage} onOpenVirtualTour={() => setIsVirtualTourOpen(true)} />
+        ) : page === 'gallery' ? (
+          <GalleryPage
+            albumSlug={galleryAlbumSlug}
+            onBack={goToHomePage}
+            onSelectAlbum={goToGalleryAlbum}
+            onCloseAlbum={goToGalleryPage}
+          />
         ) : page === 'admin' ? (
           adminAuthState === 'dashboard' && adminProfile ? (
             <AdminDashboardPage
@@ -3782,7 +3811,7 @@ export default function App() {
         )}
 
       </div>
-      {page !== 'admin' && <footer className="block w-full bg-neutral-900 pt-16 pb-16 px-4 border-t border-warm-cream/5 flex flex-col justify-between">
+      {page !== 'admin' && <footer className="block w-full bg-neutral-900 pt-16 pb-16 px-4 border-t border-warm-cream/5">
         <div className="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-6">
           {/* Brand */}
           <div className="col-span-2 md:col-span-3 lg:col-span-2">
@@ -3839,6 +3868,7 @@ export default function App() {
             <ul className="space-y-3">
               <li><a href="/calendar" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#calendar'; navigate('/'); } else document.querySelector('#calendar')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Calendar</a></li>
               <li><a href="/activities" onClick={(e) => { e.preventDefault(); goToActivitiesPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Activities</a></li>
+              <li><a href="/gallery" onClick={(e) => { e.preventDefault(); goToGalleryPage(); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Photo Gallery</a></li>
               <li><a href="/homam" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#homam'; navigate('/'); } else document.querySelector('#homam')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Homam</a></li>
               <li>
                 <a href="/bookings"
@@ -3849,7 +3879,7 @@ export default function App() {
           </div>
 
           {/* Contact Info */}
-          <div>
+          <div className="min-w-0">
             <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Contact</h4>
             <div className="space-y-4 text-warm-cream/40 text-sm">
               <div className="flex gap-2 items-start">
@@ -3860,16 +3890,16 @@ export default function App() {
                 <Phone size={16} className="text-sacred-red flex-shrink-0" />
                 <a href="tel:+919443184738" className="hover:text-warm-cream/80 transition-colors">+91 9443184738</a>
               </div>
-              <div className="flex gap-2 items-center">
+              <div className="flex gap-2 items-center min-w-0">
                 <Mail size={16} className="text-sacred-red flex-shrink-0" />
-                <a href="mailto:feedback@srisiddheshwaripeetham.com" className="hover:text-warm-cream/80 transition-colors">feedback@srisiddheshwaripeetham.com</a>
+                <a href="mailto:feedback@srisiddheshwaripeetham.com" className="hover:text-warm-cream/80 transition-colors break-words min-w-0">feedback@srisiddheshwaripeetham.com</a>
               </div>
             </div>
           </div>
         </div>
 
         {/* Bottom bar */}
-        <div className="max-w-7xl mx-auto pt-12 border-t border-warm-cream/5 text-center mb-2">
+        <div className="max-w-7xl mx-auto mt-12 pt-12 border-t border-warm-cream/5 text-center mb-2">
           <p className="text-warm-cream/20 font-ui text-[10px] tracking-widest uppercase">
             © {new Date().getFullYear()} Sri Siddheswari Peetham. 'All rights reserved.'
           </p>

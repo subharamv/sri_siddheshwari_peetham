@@ -103,19 +103,29 @@ const CardNav = ({
     return 300;
   };
 
-  const toggleMenu = () => {
+  // Source of truth for the *intended* state. `isExpanded` stays true until the
+  // close animation finishes, so toggling off it made clicks during the reverse
+  // animation do nothing (menu "stuck" closing / not reopening).
+  const openRef = useRef(false);
+
+  const openMenu = () => {
     const tl = tlRef.current;
     if (!tl) return;
-    
-    if (!isExpanded) {
-      setIsHamburgerOpen(true);
-      setIsExpanded(true);
-      tl.play();
-    } else {
-      setIsHamburgerOpen(false);
-      tl.reverse();
-    }
+    openRef.current = true;
+    setIsHamburgerOpen(true);
+    setIsExpanded(true);
+    tl.play();
   };
+
+  const closeMenu = () => {
+    const tl = tlRef.current;
+    if (!tl || !openRef.current) return;
+    openRef.current = false;
+    setIsHamburgerOpen(false);
+    tl.reverse();
+  };
+
+  const toggleMenu = () => (openRef.current ? closeMenu() : openMenu());
 
   useLayoutEffect(() => {
     const ctx = gsap.context(() => {
@@ -130,6 +140,7 @@ const CardNav = ({
       const tl = gsap.timeline({ 
         paused: true,
         onReverseComplete: () => {
+          if (openRef.current) return;
           setIsExpanded(false);
           setIsHamburgerOpen(false);
         }
@@ -150,67 +161,54 @@ const CardNav = ({
 
       tlRef.current = tl;
 
-      if (isExpanded) {
+      if (openRef.current) {
         tl.progress(1);
-        setIsHamburgerOpen(true);
       }
     }, navRef);
 
     return () => ctx.revert();
-  }, [items, ease]);
+    // Parent passes a fresh `items` array every render; rebuilding the timeline
+    // on identity changes killed in-flight close animations, so key on count.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [items.length, ease]);
 
   useLayoutEffect(() => {
     const handleResize = () => {
-      if (!tlRef.current) return;
-      if (isExpanded) {
-        const newHeight = calculateHeight();
-        gsap.set(navRef.current, { height: newHeight });
-        tlRef.current.invalidate().progress(1);
+      const tl = tlRef.current;
+      if (!tl || tl.isActive()) return;
+      if (openRef.current) {
+        gsap.set(navRef.current, { height: calculateHeight() });
+        tl.invalidate().progress(1);
       } else {
-        tlRef.current.invalidate().progress(0);
+        tl.invalidate().progress(0);
       }
     };
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
-  }, [isExpanded]);
+  }, []);
 
   useEffect(() => {
-    const handleHashChange = () => {
-      if (isExpanded) {
-        setIsHamburgerOpen(false);
-        tlRef.current?.reverse();
-      }
+    const handlePointerDownOutside = (e: PointerEvent) => {
+      if (navRef.current && !navRef.current.contains(e.target as Node)) closeMenu();
     };
 
-    const handleClickOutside = (e: MouseEvent) => {
-      if (navRef.current && !navRef.current.contains(e.target as Node) && isExpanded) {
-        setIsHamburgerOpen(false);
-        tlRef.current?.reverse();
-      }
-    };
-
-    window.addEventListener('hashchange', handleHashChange);
-    document.addEventListener('mousedown', handleClickOutside);
+    window.addEventListener('hashchange', closeMenu);
+    window.addEventListener('popstate', closeMenu);
+    document.addEventListener('pointerdown', handlePointerDownOutside);
 
     return () => {
-      window.removeEventListener('hashchange', handleHashChange);
-      document.removeEventListener('mousedown', handleClickOutside);
+      window.removeEventListener('hashchange', closeMenu);
+      window.removeEventListener('popstate', closeMenu);
+      document.removeEventListener('pointerdown', handlePointerDownOutside);
     };
-  }, [isExpanded]);
-
-  const [prevCloseSignal, setPrevCloseSignal] = useState(closeSignal);
-  if (closeSignal !== prevCloseSignal) {
-    setPrevCloseSignal(closeSignal);
-    if (closeSignal && isExpanded) {
-      setIsHamburgerOpen(false);
-    }
-  }
+    // closeMenu only touches refs and state setters, so it is safe to bind once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
-    if (closeSignal && isExpanded) {
-      tlRef.current?.reverse();
-    }
-  }, [closeSignal, isExpanded]);
+    if (closeSignal) closeMenu();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [closeSignal]);
 
   return (
     <div className={`card-nav-container ${className}`}>
@@ -321,11 +319,10 @@ const CardNav = ({
                     aria-label={lnk.ariaLabel}
                     style={{ color: item.textColor }}
                     onClick={(e) => {
+                      closeMenu();
                       if (lnk.onClick) {
                         e.preventDefault();
                         lnk.onClick();
-                      } else if (isExpanded) {
-                        toggleMenu();
                       }
                     }}
                   >
@@ -344,7 +341,7 @@ const CardNav = ({
                 href={ctaHref}
                 className="nav-mobile-btn nav-mobile-btn--filled"
                 style={{ backgroundColor: buttonBgColor, color: buttonTextColor }}
-                onClick={(e) => { if (isExpanded) toggleMenu(); if (onCtaClick) { e.preventDefault(); onCtaClick(); } }}
+                onClick={(e) => { closeMenu(); if (onCtaClick) { e.preventDefault(); onCtaClick(); } }}
               >
                 {ctaLabel}
               </a>
@@ -354,7 +351,7 @@ const CardNav = ({
                   type="button"
                   className="nav-mobile-btn nav-mobile-btn--outline"
                   style={{ borderColor: buttonBgColor, color: buttonBgColor }}
-                  onClick={() => { toggleMenu(); onDonate(); }}
+                  onClick={() => { closeMenu(); onDonate(); }}
                 >
                   {donateLabel}
                 </button>
@@ -363,7 +360,7 @@ const CardNav = ({
                   href={donateHref}
                   className="nav-mobile-btn nav-mobile-btn--outline"
                   style={{ borderColor: buttonBgColor, color: buttonBgColor }}
-                  onClick={isExpanded ? toggleMenu : undefined}
+                  onClick={closeMenu}
                 >
                   {donateLabel}
                 </a>

@@ -3,14 +3,14 @@ import { ArrowRight, ChevronLeft, X, ChevronLeft as ChevronLeftIcon, ChevronRigh
 import { useState, useEffect } from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import InfiniteMenu, { MenuItem } from './InfiniteMenu';
-import annadanamImg from '../assets/activities/annadanam.jpg';
-import goSevaService2Img from '../assets/shared/go-seva-service-2.png';
-import oldAgeHomeImg from '../assets/activities/old-age-home.png?format=webp&quality=80';
-import srisailamImg from '../assets/activities/srisailam.jpg';
+import annadanamImg from '../assets/activities/annadanam.webp';
+import goSevaService2Img from '../assets/shared/go-seva-service-2.webp';
+import oldAgeHomeImg from '../assets/activities/old-age-home.webp';
+import srisailamImg from '../assets/activities/srisailam.webp';
 import dharmaRakshanaImg from '../assets/activities/dharma-rakshana.jpg';
 import homaImg from '../assets/activities/homa.jpg';
 import trivikramaTrustImg from '../assets/activities/trivikrama-trust.jpg';
-import vedicLibraryImg from '../assets/activities/vedic-library.jpg';
+import vedicLibraryImg from '../assets/activities/vedic-library.webp';
 
 interface ActivitiesPageProps {
   onBack?: () => void;

@@ -1,4 +1,1 @@
-# Proxy HuggingFace requests to bypass CORS (WebLLM model config + weights)
-/hf/:splat https://huggingface.co/:splat 200
-
 /* /index.html 200

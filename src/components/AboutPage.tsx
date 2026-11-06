@@ -2,11 +2,11 @@ import { motion } from 'motion/react';
 import { ArrowRight, BookOpen, ChevronLeft, Heart, Leaf, MapPin, ShieldCheck, Sparkles } from 'lucide-react';
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
-import mounaSwamiTapasImg from '../assets/guru-lineage/mouna-swami-tapas.jpg';
+import mounaSwamiTapasImg from '../assets/guru-lineage/mouna-swami-tapas.webp';
 import siddheswaranandaBharatiImg from '../assets/guru-lineage/siddheswarananda-bharati-current.jpg';
 import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
-import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.jpg';
-import sriRajaRajeswariImg from '../assets/deities/sri-raja-rajeswari-exact.png?format=webp&quality=80';
+import annadanamSevaImg from '../assets/shared/annadanam-seva-peetham.webp';
+import sriRajaRajeswariImg from '../assets/deities/sri-raja-rajeswari-exact.webp';
 
 interface AboutPageProps {
     onBack?: () => void;

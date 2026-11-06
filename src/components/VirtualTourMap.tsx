@@ -5,12 +5,12 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './VirtualTourMap.css';
 
-import logoImage from '../assets/shared/logo1.png?format=webp&quality=80';
+import logoImage from '../assets/shared/logo1.webp';
 import courtallamTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
 import omkaraKshethramImg from '../assets/peetha-paalithas/omkara-kshethram.jpg';
 import sriPratyangiraMandiramImg from '../assets/peetha-paalithas/sri-pratyangira-mandiram.jpg';
 import santhoshimathaTempleImg from '../assets/peetha-paalithas/santhoshimatha-temple.jpg';
-import sriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-venkateswara-swamy-temple.jpg';
+import sriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-venkateswara-swamy-temple.webp';
 import sriLalithaKameswariTempleImg from '../assets/peetha-paalithas/sri-lalitha-kameswari-temple.jpg';
 import shankaracharyaDevalayamuImg from '../assets/peetha-paalithas/shankaracharya-devalayamu.jpg';
 import sriSiddivinayakaSwamyTempleImg from '../assets/peetha-paalithas/sri-siddivinayaka-swamy-temple.jpg';
@@ -20,12 +20,12 @@ import sriVighneswaraTempleImg from '../assets/peetha-paalithas/sri-vighneswara-
 import abhayaVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/abhaya-venkateswara-swamy-temple.jpg';
 import sriGuruDattatreyaMatamImg from '../assets/peetha-paalithas/sri-guru-dattatreya-matam.jpg';
 import sriLalithaPeethamImg from '../assets/peetha-paalithas/sri-lalitha-peetham.jpg';
-import sriSiddheswariPeethamVijayawadaImg from '../assets/peetha-paalithas/sri-siddheswari-peetham-vijayawada.png';
-import lalithaPeethamSriDattatreyaAshramImg from '../assets/peetha-paalithas/lalitha-peetham-sri-dattatreya-ashram.png';
+import sriSiddheswariPeethamVijayawadaImg from '../assets/peetha-paalithas/sri-siddheswari-peetham-vijayawada.webp';
+import lalithaPeethamSriDattatreyaAshramImg from '../assets/peetha-paalithas/lalitha-peetham-sri-dattatreya-ashram.webp';
 import shriShiridiSaiBabaMandirLawerpetImg from '../assets/peetha-paalithas/shri-shiridi-sai-baba-mandir-lawerpet.jpg';
 import sriGiriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-giri-venkateswara-swamy-temple.jpg';
-import brundavanaKshetramImg from '../assets/peetha-paalithas/brundavana-kshetram.png';
-import swayamSiddhaKaaliPeethamImg from '../assets/peetha-paalithas/swayam-siddha-kaali-peetham.png';
+import brundavanaKshetramImg from '../assets/peetha-paalithas/brundavana-kshetram.webp';
+import swayamSiddhaKaaliPeethamImg from '../assets/peetha-paalithas/swayam-siddha-kaali-peetham.webp';
 
 export interface PeethamLocation {
   id: string;
@@ -37,6 +37,8 @@ export interface PeethamLocation {
   type: 'peetham' | 'temple';
   /** Reuses the photos curated on the Peetha Paalithas page — shown above the name in the pin's popup. */
   image?: string;
+  /** Optional walkthrough of the site — adds a "View Live 3D" action next to Get Directions. */
+  tourUrl?: string;
 }
 
 const PEETHAM_LOCATIONS: PeethamLocation[] = [
@@ -59,6 +61,7 @@ const PEETHAM_LOCATIONS: PeethamLocation[] = [
     mapsUrl: 'https://maps.app.goo.gl/RLZ2GUezPLx1ccXb7',
     type: 'peetham',
     image: sriLalithaPeethamImg,
+    tourUrl: 'https://azbsasreelalithapeetham.z7.web.core.windows.net/lalitha_peetham/offline.html?m=2083787190427193344#/',
   },
   {
     id: 'omkara-kshetram',
@@ -578,7 +581,10 @@ const VirtualTourMap = ({ isOpen, onClose }: VirtualTourMapProps) => {
             ${loc.image ? `<img src="${loc.image}" alt="${loc.name}" style="display:block; width:100%; aspect-ratio:1/1; object-fit:cover; border-radius:10px; margin-bottom:8px;" />` : ''}
             <p style="font-family:'Cormorant Garamond', serif; font-weight:700; font-size:15px; margin:0; color:#1c0b05">${loc.name}</p>
             <p style="font-size:11px; opacity:0.65; margin:2px 0 8px">${loc.role}</p>
-            <a href="${loc.mapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:#A02D23; text-decoration:none">Get Directions →</a>
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap">
+              <a href="${loc.mapsUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:#A02D23; text-decoration:none">Get Directions →</a>
+              ${loc.tourUrl ? `<a href="${loc.tourUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; color:#8A6A1F; text-decoration:none">View Live 3D →</a>` : ''}
+            </div>
           </div>`
         );
 

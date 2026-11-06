@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/shared/logo1.png?format=webp&quality=80';
+import logoImage from '../assets/shared/logo1.webp';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 import PaginatedBookings from './PaginatedBookings';
 import PaginatedSlots from './PaginatedSlots';

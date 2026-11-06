@@ -15,7 +15,7 @@ import trivikramaImg from '../assets/guru-lineage/trivikrama-ramananda-standing.
 import sivachidanandaImg from '../assets/guru-lineage/siva-chidananda-standing.jpg';
 import peethadhipathiImg from '../assets/guru-lineage/peethadhipathi-updated.webp';
 import datteshwaranandaImg from '../assets/guru-lineage/datteshwarananda-final.jpg';
-import dandayudhapaniImg from '../assets/guru-lineage/dandayudhapani.jpg';
+import dandayudhapaniImg from '../assets/guru-lineage/dandayudhapani.webp';
 import naadiGanapathiImg from '../assets/deities/naadi-ganapathi-exact.jpg';
 
 const STORAGE_KEY = 'ssp_chat_history';
@@ -193,19 +193,25 @@ function saveHistory(msgs: Message[]) {
   } catch { }
 }
 
-// Proxy HuggingFace through Netlify rewrites to bypass CORS.
-// Must be an absolute URL: web-llm calls `new URL(modelUrl)` with no base,
-// which throws "Invalid URL" on a bare relative path like "/hf".
-const HF_PROXY_BASE = `${window.location.origin}/hf`;
-const PROXIED_APP_CONFIG: AppConfig = {
-  ...prebuiltAppConfig,
-  model_list: prebuiltAppConfig.model_list.map(model => ({
-    ...model,
-    model: model.model.replace('https://huggingface.co', HF_PROXY_BASE),
-  })),
-};
+// Load models straight from HuggingFace (it sends CORS headers). A same-origin
+// /hf proxy breaks: HF answers with relative redirects (/api/resolve-cache/...)
+// that resolve against our own site, and cPanel has no proxy at all, so the
+// SPA fallback returns index.html instead of the model config.
+const APP_CONFIG: AppConfig = prebuiltAppConfig;
 
 const ALL_MODELS = prebuiltAppConfig.model_list.map(m => m.model_id);
+
+async function checkWebGPU(): Promise<string | null> {
+  const gpu = (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu;
+  if (!gpu) return 'This browser does not support WebGPU. Please use a recent Chrome or Edge (desktop or Android) to use the AI Guide.';
+  try {
+    const adapter = await gpu.requestAdapter();
+    if (!adapter) return 'No compatible GPU found for WebGPU on this device. The AI Guide cannot run here.';
+  } catch {
+    return 'WebGPU could not be initialised on this device.';
+  }
+  return null;
+}
 
 const LotusIcon = ({ size = 20, className = '' }: { size?: number; className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" fill="none" className={className} xmlns="http://www.w3.org/2000/svg">
@@ -401,9 +407,18 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     setProgress('Initializing model...');
     setProgressPct(0);
     abortRef.current = false;
+    const prev = engineRef.current;
+    engineRef.current = null;
+    if (prev) await prev.unload().catch(() => { });
+    const gpuError = await checkWebGPU();
+    if (gpuError) {
+      setLoadState('error');
+      setProgress(gpuError);
+      return;
+    }
     try {
       const engine = await CreateMLCEngine(modelId, {
-        appConfig: PROXIED_APP_CONFIG,
+        appConfig: APP_CONFIG,
         initProgressCallback: (info) => {
           setProgress(info.text);
           setProgressPct(Math.round((info.progress ?? 0) * 100));
@@ -427,7 +442,6 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
     setSelectedModel(modelId);
     setModelMenuOpen(false);
     setModelSearch('');
-    engineRef.current = null;
     await loadEngine(modelId);
   };
 
@@ -686,8 +700,8 @@ export default function SpiritualChatbot({ onNavigate }: { onNavigate?: (href: s
             </div>
           )}
           {loadState === 'error' && (
-            <div className="mt-3 flex items-center justify-between">
-              <p className="text-red-400 font-ui text-[10px] truncate pr-2">{progress}</p>
+            <div className="mt-3 flex items-start justify-between gap-2">
+              <p className="text-red-400 font-ui text-[10px] leading-snug line-clamp-3 break-words" title={progress}>{progress}</p>
               <button onClick={() => loadEngine(selectedModel)}
                 className="flex items-center gap-1 text-spiritual-gold font-ui text-[10px] tracking-widest uppercase flex-shrink-0 hover:text-warm-cream transition-colors">
                 <RotateCcw size={11} /> Retry

@@ -3,9 +3,9 @@ import { ArrowRight, ChevronLeft, Leaf, MapPin, ShieldCheck, Sparkles } from 'lu
 import React from 'react';
 import ScrollVelocity from './ScrollVelocity';
 import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
-import nearbyWaterfallsImg from '../assets/shared/nearby-courtallam-waterfalls-and-sites.png?format=webp&quality=80';
-import howToReachImg from '../assets/shared/how-to-reach.jpg';
-import templeEtiquetteImg from '../assets/visit/temple-etiquette-and-dress-code.png?format=webp&quality=80';
+import nearbyWaterfallsImg from '../assets/shared/nearby-courtallam-waterfalls-and-sites.webp';
+import howToReachImg from '../assets/shared/how-to-reach.webp';
+import templeEtiquetteImg from '../assets/visit/temple-etiquette-and-dress-code.webp';
 
 interface VisitPageProps {
     onBack?: () => void;

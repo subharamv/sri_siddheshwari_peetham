@@ -3,7 +3,7 @@ import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence } from 'motion/react';
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Loader2, Shield, ArrowLeft, CheckCircle2 } from 'lucide-react';
 import { supabase } from '../lib/supabase';
-import logoImage from '../assets/shared/logo1.png?format=webp&quality=80';
+import logoImage from '../assets/shared/logo1.webp';
 
 type Screen = 'login' | 'forgot' | 'reset';
 

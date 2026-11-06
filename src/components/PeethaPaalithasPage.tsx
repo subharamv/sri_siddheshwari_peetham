@@ -5,7 +5,7 @@ import ScrollVelocity from './ScrollVelocity';
 import omkaraKshethramImg from '../assets/peetha-paalithas/omkara-kshethram.jpg';
 import sriPratyangiraMandiramImg from '../assets/peetha-paalithas/sri-pratyangira-mandiram.jpg';
 import santhoshimathaTempleImg from '../assets/peetha-paalithas/santhoshimatha-temple.jpg';
-import sriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-venkateswara-swamy-temple.jpg';
+import sriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-venkateswara-swamy-temple.webp';
 import sriLalithaKameswariTempleImg from '../assets/peetha-paalithas/sri-lalitha-kameswari-temple.jpg';
 import shankaracharyaDevalayamuImg from '../assets/peetha-paalithas/shankaracharya-devalayamu.jpg';
 import sriSiddivinayakaSwamyTempleImg from '../assets/peetha-paalithas/sri-siddivinayaka-swamy-temple.jpg';
@@ -15,12 +15,12 @@ import sriVighneswaraTempleImg from '../assets/peetha-paalithas/sri-vighneswara-
 import abhayaVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/abhaya-venkateswara-swamy-temple.jpg';
 import sriGuruDattatreyaMatamImg from '../assets/peetha-paalithas/sri-guru-dattatreya-matam.jpg';
 import sriLalithaPeethamImg from '../assets/peetha-paalithas/sri-lalitha-peetham.jpg';
-import sriSiddheswariPeethamVijayawadaImg from '../assets/peetha-paalithas/sri-siddheswari-peetham-vijayawada.png';
-import lalithaPeethamSriDattatreyaAshramImg from '../assets/peetha-paalithas/lalitha-peetham-sri-dattatreya-ashram.png';
+import sriSiddheswariPeethamVijayawadaImg from '../assets/peetha-paalithas/sri-siddheswari-peetham-vijayawada.webp';
+import lalithaPeethamSriDattatreyaAshramImg from '../assets/peetha-paalithas/lalitha-peetham-sri-dattatreya-ashram.webp';
 import shriShiridiSaiBabaMandirLawerpetImg from '../assets/peetha-paalithas/shri-shiridi-sai-baba-mandir-lawerpet.jpg';
 import sriGiriVenkateswaraSwamyTempleImg from '../assets/peetha-paalithas/sri-giri-venkateswara-swamy-temple.jpg';
-import brundavanaKshetramImg from '../assets/peetha-paalithas/brundavana-kshetram.png';
-import swayamSiddhaKaaliPeethamImg from '../assets/peetha-paalithas/swayam-siddha-kaali-peetham.png';
+import brundavanaKshetramImg from '../assets/peetha-paalithas/brundavana-kshetram.webp';
+import swayamSiddhaKaaliPeethamImg from '../assets/peetha-paalithas/swayam-siddha-kaali-peetham.webp';
 
 interface PeethaPaalithasPageProps {
   onBack?: () => void;

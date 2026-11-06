@@ -4,9 +4,3 @@
 
 [build.environment]
   NODE_VERSION = "22"
-
-# Proxy HuggingFace requests to bypass CORS (WebLLM model config + weights)
-[[redirects]]
-  from = "/hf/:splat"
-  to = "https://huggingface.co/:splat"
-  status = 200

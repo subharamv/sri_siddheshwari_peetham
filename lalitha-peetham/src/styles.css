@@ -1,0 +1,181 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Inter:wght@300;400;500;600;700&family=Montserrat:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500&display=swap');
+@import "tailwindcss" source("..");
+
+@theme {
+  --font-serif: "Cormorant Garamond", "Noto Sans Telugu", serif;
+  --font-sans: "Inter", "Noto Sans Telugu", sans-serif;
+  --font-ui: "Montserrat", sans-serif;
+
+  --color-sacred-red: #A02D23;
+  --color-warm-cream: #FDFBF7;
+  --color-spiritual-gold: #D4AF37;
+  --color-ink: #2a1a14;
+  --color-cream: #FBF6EE;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  /* Lenis animates scrolling itself; native smooth scrolling would fight it. */
+  html.lenis, html.lenis body { scroll-behavior: auto; }
+  /* Google Translate (language switcher) sets an inline `height: 100%` on <html>. Lenis measures
+     the page through <html>'s size, so with it pinned to the window height the page stops
+     scrolling once content grows (e.g. after picking seva dates). Keep <html> as tall as the page. */
+  html.lenis { height: auto !important; }
+  body {
+    @apply bg-cream text-ink font-sans antialiased;
+  }
+
+  /* Sharper image rendering for hero and gallery images */
+  img {
+    image-rendering: -webkit-optimize-contrast;
+    image-rendering: crisp-edges;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* High-quality rendering for animated images */
+  [data-hero-image] img,
+  .hero-carousel img {
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
+    will-change: transform, opacity;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Admin light theme. Admin markup uses `text-warm-cream` for body text, so the token is
+   re-pointed to dark ink inside the admin scope. */
+[data-admin-theme="light"] {
+  --color-warm-cream: #2a1a14;
+  --at-bg: #FBF6EE;
+  --at-header-bg: rgba(255, 255, 255, 0.92);
+  --at-surface-2: #FBF6EE;
+  --at-card-bg: #ffffff;
+  --at-border: rgba(42, 26, 20, 0.08);
+  --at-border-dim: rgba(42, 26, 20, 0.1);
+  --at-border-scan: rgba(42, 26, 20, 0.18);
+  --at-border-input: rgba(42, 26, 20, 0.2);
+  --at-table-head: rgba(160, 45, 35, 0.06);
+  --at-nav-active: rgba(160, 45, 35, 0.08);
+  --at-gold-hint: rgba(212, 175, 55, 0.08);
+  --at-gold-border: rgba(212, 175, 55, 0.35);
+
+  /* Admin typography: Inter everywhere (the thin Cormorant display serif and the tiny
+     Montserrat labels were hard to read on a counter screen), near-black text. */
+  --color-warm-cream: #111111;
+  --font-serif: "Inter", "Noto Sans Telugu", sans-serif;
+  --font-ui: "Inter", "Noto Sans Telugu", sans-serif;
+  color: #111111;
+}
+
+/* The admin markup fades text with opacity classes (text-warm-cream/40 …). Map them to solid
+   greys with a readable floor, by tier: secondary, muted, hint. Unlayered, so it beats utilities. */
+[data-admin-theme="light"] :is(.text-warm-cream\/90, .text-warm-cream\/85, .text-warm-cream\/80) { color: #111111; }
+[data-admin-theme="light"] :is(.text-warm-cream\/70, .text-warm-cream\/60) { color: #2b2b2b; }
+[data-admin-theme="light"] :is(.text-warm-cream\/55, .text-warm-cream\/50, .text-warm-cream\/45) { color: #444444; }
+[data-admin-theme="light"] :is(.text-warm-cream\/40, .text-warm-cream\/35, .text-warm-cream\/30, .text-warm-cream\/25) { color: #5c5c5c; }
+[data-admin-theme="light"] :is(.text-stone-400, .text-stone-500) { color: #4a4a4a; }
+[data-admin-theme="light"] .hover\:text-warm-cream:hover { color: #000; }
+
+/* Weights: headings semibold, big numbers bold, small caps labels semibold. */
+[data-admin-theme="light"] .font-serif { font-weight: 600; letter-spacing: -0.01em; }
+[data-admin-theme="light"] :is(h1, h2, h3, h4).font-serif,
+[data-admin-theme="light"] :is(.text-2xl, .text-3xl, .text-4xl, .text-5xl).font-serif { font-weight: 700; }
+[data-admin-theme="light"] .font-ui { font-weight: 600; }
+[data-admin-theme="light"] .uppercase.font-ui,
+[data-admin-theme="light"] .uppercase.tracking-widest { letter-spacing: 0.08em; }
+[data-admin-theme="light"] th { font-weight: 600; color: #333333; }
+
+/* Tiny label sizes are bumped so they stay legible. */
+[data-admin-theme="light"] .text-\[9px\] { font-size: 11px; }
+[data-admin-theme="light"] .text-\[10px\] { font-size: 11.5px; }
+[data-admin-theme="light"] .text-\[10\.5px\] { font-size: 12px; }
+[data-admin-theme="light"] .text-\[11px\] { font-size: 12px; }
+/* Fields sit inside uppercase label elements: keep their text regular and unspaced. */
+[data-admin-theme="light"] :is(input, select, textarea) { font-weight: 400; letter-spacing: normal; text-transform: none; color: #111111; }
+[data-admin-theme="light"] input::placeholder,
+[data-admin-theme="light"] textarea::placeholder { color: #8a8a8a; }
+
+.lp-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2378716c' stroke-width='2' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+}
+
+/* Scrollbars: 4px, primary (sacred red) thumb. */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-sacred-red); border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #8a261e; }
+/* Firefox has no pixel width; `thin` is the closest. Scoped so Chrome keeps the 4px rules above
+   (Chrome ignores ::-webkit-scrollbar when scrollbar-color is set). */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-width: thin; scrollbar-color: var(--color-sacred-red) transparent; }
+}
+
+/* Photo marquee: items are tripled, so -33.333% is exactly one copy.
+   Using translate3d for GPU acceleration and smoother animation. */
+@keyframes marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-33.333%, 0, 0); }
+}
+@keyframes marquee-rev {
+  from { transform: translate3d(-33.333%, 0, 0); }
+  to { transform: translate3d(0, 0, 0); }
+}
+
+/* ── Google Translate overrides ─────────────────────────────────────────────── */
+/* Hide the Google Translate widget and banner — we use our own LanguageSwitcher UI */
+.google-translate-widget,
+#google_translate_element,
+.goog-te-banner-frame,
+.goog-te-balloon-frame,
+.skiptranslate {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+  width: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Prevent Google from pushing page content down */
+body { top: 0 !important; }
+
+/* Preserve original font styling when translated */
+.translated-ltr font,
+.translated-rtl font {
+  background: inherit !important;
+  box-shadow: none !important;
+}
+
+/* Devotee screen: info cards fade in as the slides change */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* FeatureCarousel: fade the photo's left edge into the card's gradient (desktop) */
+@media (min-width: 768px) {
+  .feature-img {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 18%, #000 55%);
+    mask-image: linear-gradient(to right, transparent 0%, rgba(0,0,0,0.35) 18%, #000 55%);
+  }
+}
+
+/* Counter ticket step flow: each step eases in. */
+@keyframes step-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.step-in { animation: step-in .28s ease-out both; }
+@media (prefers-reduced-motion: reduce) { .step-in { animation: none; } }
+
+/* Touch screens (tablets / phones at the counter): keep form text at 16px so iOS Safari does
+   not zoom into a field on focus, and drop hover-lift effects that stick after a tap. */
+@media (pointer: coarse) {
+  [data-admin-theme] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) { font-size: 16px; }
+  [data-admin-theme] button { touch-action: manipulation; }
+}
+/* Installed app (standalone): no pull-to-refresh bounce or text-selection on taps in the admin. */
+@media (display-mode: standalone) {
+  html:has([data-admin-theme]) { overscroll-behavior-y: none; }
+  [data-admin-theme] button { -webkit-user-select: none; user-select: none; }
+}

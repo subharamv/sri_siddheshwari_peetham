@@ -1,0 +1,18 @@
+{
+  "name": "sri-lalitha-peetham",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --config vite.config.ts",
+    "api": "wrangler dev --port 8787",
+    "build": "vite build --config vite.config.ts",
+    "deploy": "vite build --config vite.config.ts && node -e \"require('fs').rmSync('dist/_redirects',{force:true})\" && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  },
+  "allowScripts": {
+    "workerd@1.20261129.1": true,
+    "esbuild@0.28.2": true
+  }
+}

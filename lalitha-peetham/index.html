@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sri Lalitha Peetam — Kurthalam Sri Lalitha Peetam</title>
+  <meta name="description" content="Kurthalam Sri Lalitha Peetam — presiding deity Sri Lalitha Tripura Sundari. Deities, temple timings, seva list and online seva booking." />
+  <meta name="theme-color" content="#FBF6EE" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+  <!-- PWA: src/pwa.ts swaps these to the Admin app's manifest/icon on /admin. -->
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icons/icon-apple-180.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Lalitha Peetam" />
+  <script>
+    // Point at the Admin manifest before the browser reads it, so installing from /admin installs Admin.
+    if (/^\/(admin|devotee-screen)(\/|$)/.test(location.pathname)) {
+      document.querySelector('link[rel="manifest"]').setAttribute('href', '/admin.webmanifest');
+      document.querySelector('link[rel="apple-touch-icon"]').setAttribute('href', '/icons/admin-apple-180.png');
+      document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute('content', 'SLP Admin');
+      document.querySelectorAll('link[rel="icon"]').forEach(function (l) { l.remove(); });
+      var fav = document.createElement('link'); fav.rel = 'icon'; fav.type = 'image/png'; fav.href = '/favicon-admin-48.png';
+      document.head.appendChild(fav);
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <style>
+    /* Hide Google Translate widget immediately (before the JS bundle/CSS loads) */
+    #google_translate_element, .google-translate-widget, .goog-te-banner-frame, .goog-te-balloon-frame {
+      display: none !important; visibility: hidden !important; height: 0 !important; width: 0 !important; overflow: hidden !important;
+    }
+    body { top: 0 !important; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/src/main.tsx"></script>
+
+  <!-- Google Translate (hidden, controlled via custom LanguageSwitcher) -->
+  <div id="google_translate_element" class="google-translate-widget" translate="no"></div>
+  <script type="text/javascript">
+    function googleTranslateElementInit() {
+      new google.translate.TranslateElement(
+        {
+          pageLanguage: 'en',
+          includedLanguages: 'en,te,hi,ta,ml,or,kn,sa',
+          autoDisplay: false
+          // Default (dropdown) layout: it renders the hidden .goog-te-combo <select> that
+          // LanguageSwitcher drives. The SIMPLE layout has no <select>, so switching stalled.
+        },
+        'google_translate_element'
+      );
+    }
+  </script>
+  <script type="text/javascript" src="https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit" async></script>
+</body>
+</html>

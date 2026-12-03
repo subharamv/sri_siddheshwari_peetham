@@ -1,0 +1,18 @@
+# Cloudflare Workers static-asset headers.
+# HTML and version.json must always be revalidated so new deploys are picked up immediately.
+/
+  Cache-Control: no-cache, must-revalidate
+/index.html
+  Cache-Control: no-cache, must-revalidate
+/version.json
+  Cache-Control: no-store
+# Hashed build files never change, so cache them for a year.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+# Service worker and manifests must be revalidated so PWA updates are picked up.
+/sw.js
+  Cache-Control: no-cache, must-revalidate
+  Service-Worker-Allowed: /
+/*.webmanifest
+  Cache-Control: no-cache
+  Content-Type: application/manifest+json

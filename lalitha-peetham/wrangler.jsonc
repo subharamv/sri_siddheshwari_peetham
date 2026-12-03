@@ -1,0 +1,30 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "sri-lalitha-peetham",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-24",
+  "workers_dev": true,
+  // Public site. Cloudflare creates the DNS record + certificate for each custom domain.
+  // srilalithapeetam.com is the main domain; slp.sentratech.in is kept as the testing domain.
+  "routes": [
+    { "pattern": "srilalithapeetam.com", "custom_domain": true },
+    { "pattern": "www.srilalithapeetam.com", "custom_domain": true },
+    { "pattern": "slp.sentratech.in", "custom_domain": true }
+  ],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Every request goes through the Worker first so plain-HTTP requests can be redirected to HTTPS.
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lalitha-peetham",
+      "database_id": "c687d4e5-4b75-4e03-94f1-70fd227ea6a3",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "observability": { "enabled": true }
+}

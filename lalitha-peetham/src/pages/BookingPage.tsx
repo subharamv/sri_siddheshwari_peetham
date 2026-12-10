@@ -42,6 +42,8 @@ import {
   DEFAULT_SEVAS,
   FREQUENCIES,
   priceFor,
+  ratePerDate,
+  isPerDayPlan,
   formatINR,
   daysLabel,
   KYC_THRESHOLD,
@@ -78,6 +80,9 @@ import {
   isPeriodType,
   periodLabel,
   periodDates,
+  planDates,
+  planDayOptions,
+  type PeriodType,
 } from '../periods';
 
 
@@ -273,7 +278,9 @@ export default function BookingPage() {
     () => (selectedSeva ? FREQUENCIES.filter(f => priceFor(selectedSeva, f.key) != null) : []),
     [selectedSeva],
   );
-  const unitPrice = selectedSeva && form.seva_type ? priceFor(selectedSeva, form.seva_type) ?? 0 : 0;
+  // Per date: the daily price for monthly / yearly per-day plans, else the period price.
+  const unitPrice = selectedSeva && form.seva_type ? ratePerDate(selectedSeva, form.seva_type) ?? 0 : 0;
+  const perDay = !!selectedSeva && isPerDayPlan(selectedSeva, form.seva_type);
   const total = unitPrice * form.dates.length;
 
   // UPI deep link with the exact amount; encoded into the QR code below.
@@ -299,26 +306,37 @@ export default function BookingPage() {
 
   // Seva type drives the date picker: daily → calendar, weekly/monthly/yearly → count + start date.
   const [period, setPeriod] = useState({ start: '', count: 1 });
+  // Weekdays of a monthly / yearly per-day plan (0 = Sun); all the seva's days by default.
+  const [planDays, setPlanDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
+  /** Dates paid for: period starts, or every chosen weekday for a per-day plan. */
+  const datesFor = (s: LalithaSeva | null, t: PeriodType, p: { start: string; count: number }, days: number[]) =>
+    s && isPerDayPlan(s, t) ? planDates(p.start, p.count, t, days) : periodDates(p.start, p.count, t);
   const [slot, setSlot] = useState<{ id: number; label: string } | null>(null);
   // Main choice: visit the temple in person, or have the priests perform it online (no visit, no slot).
   const [mode, setMode] = useState<SevaMode>('offline');
   const sevaHasSlots = mode === 'offline' && !!selectedSeva?.slot_ids?.length;
-  const chooseType = (t: SevaFrequency) => {
+  const chooseType = (t: SevaFrequency, seva: LalithaSeva | null = selectedSeva) => {
     const p = { start: todayISO(), count: 1 };
+    const days = planDayOptions(seva?.available_days);
     setPeriod(p);
+    setPlanDays(days);
     setSlot(null);
-    setForm(f => ({ ...f, seva_type: t, dates: isPeriodType(t) ? periodDates(p.start, p.count, t) : [] }));
+    setForm(f => ({ ...f, seva_type: t, dates: isPeriodType(t) ? datesFor(seva ?? null, t, p, days) : [] }));
   };
   const changePeriod = (p: { start: string; count: number }) => {
     setPeriod(p);
-    setForm(f => ({ ...f, dates: isPeriodType(f.seva_type) ? periodDates(p.start, p.count, f.seva_type) : f.dates }));
+    setForm(f => ({ ...f, dates: isPeriodType(f.seva_type) ? datesFor(selectedSeva, f.seva_type, p, planDays) : f.dates }));
+  };
+  const changePlanDays = (days: number[]) => {
+    setPlanDays(days);
+    setForm(f => ({ ...f, dates: isPeriodType(f.seva_type) ? datesFor(selectedSeva, f.seva_type, period, days) : f.dates }));
   };
   /** Picks a seva; its type is chosen automatically only when the seva has a single type. */
   const pickSeva = (s: LalithaSeva | undefined, key: string, category?: string) => {
     setSlot(null);
     setForm(f => ({ ...f, ...(category ? { category } : {}), sevaKey: key, seva_type: '', dates: [] }));
     const types = s ? FREQUENCIES.filter(f => priceFor(s, f.key) != null) : [];
-    if (types.length === 1) chooseType(types[0].key);
+    if (types.length === 1) chooseType(types[0].key, s ?? null);
   };
 
   // A seva chosen on the Sevas page: fill it into the form, then bring the form into view.
@@ -332,7 +350,7 @@ export default function BookingPage() {
     pendingDone.current = true;
     clearPendingSeva();
     pickSeva(seva, pending.key, seva.category);
-    if (pending.type && priceFor(seva, pending.type) != null) chooseType(pending.type);
+    if (pending.type && priceFor(seva, pending.type) != null) chooseType(pending.type, seva);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sevas]);
 
@@ -860,7 +878,8 @@ export default function BookingPage() {
                               <span className="normal-case tracking-normal font-normal text-stone-400">(choose how long, and when it starts)</span>
                             </span>
                             <PeriodPicker type={form.seva_type} start={period.start || todayISO()} count={period.count}
-                              min={todayISO()} unitPrice={unitPrice} allowedDays={selectedSeva.available_days} onChange={changePeriod} />
+                              min={todayISO()} unitPrice={unitPrice} allowedDays={selectedSeva.available_days} onChange={changePeriod}
+                              {...(perDay ? { days: planDays, onDaysChange: changePlanDays } : {})} />
                             {(selectedSeva.available_days?.length ?? 7) < 7 && (
                               <p className="mt-2 text-xs text-sacred-red">This seva is performed on {daysLabel(selectedSeva.available_days)}.</p>
                             )}
@@ -971,7 +990,7 @@ export default function BookingPage() {
                   <div className="grid gap-5 md:grid-cols-2">
                     <div className="rounded-2xl bg-gradient-to-br from-sacred-red to-[#7a1f18] text-white p-6 flex flex-col">
                       <div className="flex items-baseline justify-between text-white/75">
-                        <span className="text-sm">Unit price</span>
+                        <span className="text-sm">{perDay ? 'Price per day' : 'Unit price'}</span>
                         <span className="tabular-nums text-white">{formatINR(unitPrice)}</span>
                       </div>
                       <div className="flex items-baseline justify-between mt-2 text-white/75">

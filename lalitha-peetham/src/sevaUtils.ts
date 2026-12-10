@@ -56,14 +56,14 @@ export const KIND_GROUPS = [
 
 // Rows whose name is a ritual rather than a deity (exact name → [God, seva]).
 const GOD_OVERRIDE: Record<string, [string, string]> = {
-  'Kumkuma Pooja': ['Sri Lalithambika', 'Pooja'],
-  'Vastra Alankarana': ['Sri Lalithambika', 'Vastra Alankarana'],
-  'వస్త్రాలంకరణ': ['Sri Lalithambika', 'Vastra Alankarana'],
-  'Abhishekam': ['Sri Lalithambika', 'Abhishekam'],
-  'Navavarana Archana': ['Sri Lalithambika', 'Archana'],
-  'Sreechakra Navavarana Archana': ['Sri Lalithambika', 'Archana'],
-  'Vastra Samarpana Seva': ['Sri Lalithambika', 'Vastra Samarpana'],
-  'Vastra Samarpana Seva (Mani Dweepam)': ['Sri Lalithambika', 'Vastra Samarpana'],
+  'Kumkuma Pooja': ['Sri Lalitha Kameswari', 'Pooja'],
+  'Vastra Alankarana': ['Sri Lalitha Kameswari', 'Vastra Alankarana'],
+  'వస్త్రాలంకరణ': ['Sri Lalitha Kameswari', 'Vastra Alankarana'],
+  'Abhishekam': ['Sri Lalitha Kameswari', 'Abhishekam'],
+  'Navavarana Archana': ['Sri Lalitha Kameswari', 'Archana'],
+  'Sreechakra Navavarana Archana': ['Sri Lalitha Kameswari', 'Archana'],
+  'Vastra Samarpana Seva': ['Sri Lalitha Kameswari', 'Vastra Samarpana'],
+  'Vastra Samarpana Seva (Mani Dweepam)': ['Sri Lalitha Kameswari', 'Vastra Samarpana'],
   'Lalitha Kameswara Kalyanam': ['Sri Lalitha Kameswari', 'Kalyanam'],
   'Dhanurmasa Pooja': ['Dhanurmasam', 'Dhanurmasa Pooja'],
   'Anna Prasada Vitarana Seva': ['Anna Prasadam', 'Anna Prasada Vitarana'],
@@ -85,7 +85,7 @@ const GOD_OVERRIDE: Record<string, [string, string]> = {
 
 // Spelling variants → one display name. Keys are lower-case with any leading "Sri / Sree" removed.
 const GOD_ALIAS: Record<string, string> = {
-  'lalithambika': 'Sri Lalithambika', 'lalithambica': 'Sri Lalithambika', 'lalitha devi': 'Sri Lalithambika', 'sreechakra navavarana': 'Sri Lalithambika', 'chakra': 'Sri Lalithambika',
+  'lalithambika': 'Sri Lalitha Kameswari', 'lalitha kameswari': 'Sri Lalitha Kameswari', 'lalitha kameswara': 'Sri Lalitha Kameswari', 'lalithambica': 'Sri Lalitha Kameswari', 'lalitha devi': 'Sri Lalitha Kameswari', 'sreechakra navavarana': 'Sri Lalitha Kameswari', 'chakra': 'Sri Lalitha Kameswari',
   'siva': 'Sri Shiva', 'shiva': 'Sri Shiva',
   'ganapathi': 'Sri Ganapathi',
   'anjaneya swamy': 'Sri Anjaneya Swamy',
@@ -110,7 +110,7 @@ const GOD_ALIAS: Record<string, string> = {
   'kali - kaala bhairava': 'Kali Kaala Bhairava', 'kali kaala bhairava': 'Kali Kaala Bhairava', 'kali kala bhairava': 'Kali Kaala Bhairava',
   'naga devathalu': 'Naga Devathalu', 'nagadevathalu': 'Naga Devathalu',
   'sri chakram': 'Sri Chakram', 'srichakram': 'Sri Chakram', 'chakram': 'Sri Chakram',
-  'goda ranganatha swamy': 'Sri Goda Ranganatha Swamy', 'lalitha kameswari': 'Sri Lalitha Kameswari',
+  'goda ranganatha swamy': 'Sri Goda Ranganatha Swamy',
   'venkateswara swamy - padmavathi devi': 'Sri Venkateswara & Padmavathi Devi',
 };
 

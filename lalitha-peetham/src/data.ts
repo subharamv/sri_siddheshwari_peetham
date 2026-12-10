@@ -117,10 +117,24 @@ export interface LalithaBooking {
   address?: string | null;
 }
 
+/** Monthly and yearly plans of a seva that has a daily price are charged per seva day:
+ *  the devotee picks weekdays (all 7, or e.g. only Fridays) and pays the daily price for each date. */
+export const isPerDayPlan = (seva: LalithaSeva, f: SevaFrequency | ''): boolean =>
+  (f === 'monthly' || f === 'yearly') && seva.daily_price != null && Number(seva.daily_price) > 0;
+
+/** Days in a full plan when the seva is done every day (used for the price shown on the plan card). */
+export const PLAN_FULL_DAYS: Record<'monthly' | 'yearly', number> = { monthly: 30, yearly: 365 };
+
+/** Price shown for a seva type: per-day plans show the every-day price (daily × 30 / × 365). */
 export const priceFor = (seva: LalithaSeva, f: SevaFrequency): number | null => {
+  if (isPerDayPlan(seva, f)) return Number(seva.daily_price) * PLAN_FULL_DAYS[f as 'monthly' | 'yearly'];
   const v = seva[`${f}_price` as const];
   return v == null ? null : Number(v);
 };
+
+/** Amount charged for each seva date: the daily price for per-day plans, else the period price. */
+export const ratePerDate = (seva: LalithaSeva, f: SevaFrequency): number | null =>
+  isPerDayPlan(seva, f) ? Number(seva.daily_price) : priceFor(seva, f);
 
 export const TEMPLE = {
   name: 'Sri Lalitha Peetam',
@@ -250,14 +264,14 @@ const ROWS: Row[] = [
   [MANI, 'Vastra Samarpana Seva (Mani Dweepam)', 20, null, null, null],
   [NAB, 'Sri Ganapathi Abhishekam', 50, null, null, null],
   [NAB, 'Sri Lakshmi Narasimha Swamy Abhishekam', 50, null, null, null],
-  [NAB, 'Sri Lalithambika Abhishekam', 50, null, null, null],
+  [NAB, 'Sri Lalitha Kameswari Abhishekam', 50, null, null, null],
   [NAB, 'Sri Navagraha Abhishekam', 50, null, null, null],
   [NAB, 'Sri Padmavathi Ammavari Abhishekam', 50, null, null, null],
   [NAB, 'Sri Shiva Abhishekam', 50, null, null, null],
   [NAB, 'Sri Venkateswara Swamy Abhishekam', 50, null, null, null],
   [NAB, 'Sri Sita Rama Swamy Abhishekam', 50, null, null, null],
   [NAB, 'Sai Baba Abhishekam', 50, null, null, null],
-  [NP, 'Sri Lalithambika Pooja', 30, 210, 900, 10950],
+  [NP, 'Sri Lalitha Kameswari Pooja', 30, 210, 900, 10950],
   [NP, 'Sri Ganapathi Pooja', 30, 210, 900, 10950],
   [NP, 'Sri Anjaneya Swamy Pooja', 30, null, null, null],
   [NP, 'Sri Lakshmi Narasimha Swamy Pooja', 30, null, null, null],
@@ -319,8 +333,9 @@ export const DEFAULT_SEVAS: LalithaSeva[] = ROWS.map(([category, name, d, w, m, 
   name,
   daily_price: d,
   weekly_price: w,
-  monthly_price: m,
-  yearly_price: y,
+  // Monthly / yearly plans of a daily seva are priced from the daily amount (see isPerDayPlan).
+  monthly_price: d != null ? d * 30 : m,
+  yearly_price: d != null ? d * 365 : y,
   is_active: true,
   sort_order: i + 1,
 }));

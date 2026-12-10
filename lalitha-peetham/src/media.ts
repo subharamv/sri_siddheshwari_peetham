@@ -27,7 +27,7 @@ export const HERO_SLIDES: Pic[] = [
   { img: peethamAlankaram, cap: 'Ammavari Alankaram' },
   { img: tripuraSundari, cap: 'Sri Lalitha Tripura Sundari' },
   { img: lalithaKameswari, cap: 'Sri Lalitha Kameswari' },
-  { img: lalithaDevi1, cap: 'Sri Lalithambika' },
+  { img: lalithaDevi1, cap: 'Sri Lalitha Kameswari' },
   { img: lalithaDevi2, cap: 'Sri Chakra Raja Nilaya' },
 ];
 

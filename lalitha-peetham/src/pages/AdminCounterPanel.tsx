@@ -10,13 +10,13 @@ import QRCode from 'qrcode';
 import { Banknote, CreditCard, Smartphone, HandCoins, Loader2, CheckCircle2, Download, Plus, X, Ticket, AlertCircle, Maximize2, Monitor, UserRound, UserPlus, Printer, Trash2, Pencil, CalendarDays } from 'lucide-react';
 import { api, ApiError } from '../api';
 import {
-  FREQUENCIES, NAKSHATRAS, formatINR, priceFor, daysLabel, KYC_THRESHOLD,
+  FREQUENCIES, NAKSHATRAS, formatINR, priceFor, ratePerDate, isPerDayPlan, daysLabel, KYC_THRESHOLD,
   type LalithaBooking, type LalithaSeva, type SevaFrequency, type SevaMode, type SevaSlot,
   splitTitle, withTitle, type NameTitle,
 } from '../data';
 import TitlePicker from '../components/TitlePicker';
 import SavedDevoteeEditor from '../components/SavedDevoteeEditor';
-import { isPeriodType, periodDates, periodLabel } from '../periods';
+import { isPeriodType, periodDates, periodLabel, planDates, planDayOptions } from '../periods';
 import { downloadBookingSlip } from '../slip';
 import { bookingToSlip, printSlip, slipHtml } from '../slipPrint';
 import ThermalPreview from '../components/ThermalPreview';
@@ -70,6 +70,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   const [mode, setMode] = useState<SevaMode>('offline');
   const [dates, setDates] = useState<string[]>([todayISO()]);
   const [period, setPeriod] = useState({ start: todayISO(), count: 1 });
+  // Weekdays of a monthly / yearly per-day plan (0 = Sun).
+  const [planDays, setPlanDays] = useState<number[]>([0, 1, 2, 3, 4, 5, 6]);
   const [slots, setSlots] = useState<AvailSlot[]>([]);
   const [slotId, setSlotId] = useState<number | null>(null);
   const [devotee, setDevotee] = useState(EMPTY_DEVOTEE);
@@ -179,12 +181,19 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   const sevasInCategory = useMemo(() => sevas.filter(s => s.category === category), [sevas, category]);
   const seva = sevas.find(s => s.id === sevaId);
   const types = seva ? FREQUENCIES.filter(f => priceFor(seva, f.key) != null) : [];
-  const unitPrice = seva && sevaType ? priceFor(seva, sevaType) ?? 0 : 0;
+  // Per date: the daily price for monthly / yearly per-day plans, else the period price.
+  const unitPrice = seva && sevaType ? ratePerDate(seva, sevaType) ?? 0 : 0;
+  const perDay = !!seva && isPerDayPlan(seva, sevaType);
+  // A new seva starts its per-day plan on all of its seva days.
+  const sevaDaysKey = seva ? `${seva.id}:${seva.available_days?.join(',') ?? ''}` : '';
+  useEffect(() => { setPlanDays(planDayOptions(seva?.available_days)); }, [sevaDaysKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Dates actually being paid for: picked days, or N weeks/months/years from a start date.
   const finalDates = useMemo(
-    () => (sevaType && isPeriodType(sevaType) ? periodDates(period.start, period.count, sevaType) : [...dates].sort()),
-    [sevaType, period, dates],
+    () => (sevaType && isPeriodType(sevaType)
+      ? (perDay ? planDates(period.start, period.count, sevaType, planDays) : periodDates(period.start, period.count, sevaType))
+      : [...dates].sort()),
+    [sevaType, period, dates, perDay, planDays],
   );
   const total = Math.round(unitPrice * finalDates.length * 100) / 100;
   const needsSlot = mode === 'offline' && !!seva?.slot_ids?.length;
@@ -457,16 +466,16 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
           const done = n < step;
           const on = n === step;
           return (
-            <div key={n} className="flex flex-1 items-center gap-2 min-w-0">
+            <div key={n} className={`flex items-center gap-2 ${on ? 'flex-[1_0_auto]' : 'flex-1 min-w-0'}`}>
               <button type="button" onClick={() => goTo(n)} aria-current={on ? 'step' : undefined}
                 className={`flex items-center gap-2 min-w-0 rounded-full pr-3 text-sm transition-colors ${on ? 'text-warm-cream font-semibold' : 'text-warm-cream/55 hover:text-warm-cream'}`}>
                 <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${on ? 'bg-sacred-red text-white' : done ? 'bg-emerald-600 text-white' : 'border text-warm-cream/60'}`}
                   style={on || done ? undefined : fieldStyle}>
                   {done ? <CheckCircle2 size={15} /> : n}
                 </span>
-                <span className={`truncate ${on ? '' : 'hidden sm:inline'}`}>{label}</span>
+                <span className={on ? 'whitespace-nowrap' : 'hidden sm:inline truncate'}>{label}</span>
               </button>
-              {i < 2 && <span className={`h-0.5 flex-1 rounded-full transition-colors ${n < step ? 'bg-emerald-600' : 'bg-black/10'}`} />}
+              {i < 2 && <span className={`h-0.5 flex-1 min-w-3 rounded-full transition-colors ${n < step ? 'bg-emerald-600' : 'bg-black/10'}`} />}
             </div>
           );
         })}
@@ -474,14 +483,14 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
         <div className="ml-auto flex shrink-0 items-center gap-2 pl-1">
           {step > 1 && (
             <button type="button" onClick={() => goTo((step - 1) as 1 | 2)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-sm font-semibold text-warm-cream hover:border-spiritual-gold/60" style={fieldStyle}>
-              ← Back
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl border text-sm font-semibold text-warm-cream hover:border-spiritual-gold/60" style={fieldStyle}>
+              ← <span className="hidden sm:inline">Back</span>
             </button>
           )}
           {step < 3 && (
             <button type="button" onClick={() => goTo((step + 1) as 2 | 3)} disabled={step === 1 ? !!step1Missing : !!step2Missing}
               title={(step === 1 ? step1Missing : step2Missing) || undefined}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sacred-red hover:bg-[#8a261e] text-white text-sm font-semibold disabled:opacity-40">
+              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-sacred-red hover:bg-[#8a261e] text-white text-sm font-semibold disabled:opacity-40">
               Next →
             </button>
           )}
@@ -536,7 +545,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             <div>
               <p className={labelCls}>{periodLabel(sevaType)} seva period</p>
               <PeriodPicker type={sevaType} start={period.start || todayISO()} count={period.count}
-                min={todayISO()} unitPrice={unitPrice} allowedDays={seva?.available_days} onChange={setPeriod} />
+                min={todayISO()} unitPrice={unitPrice} allowedDays={seva?.available_days} onChange={setPeriod}
+                {...(perDay ? { days: planDays, onDaysChange: setPlanDays } : {})} />
             </div>
           ) : (
             <div>

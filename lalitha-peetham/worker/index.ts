@@ -496,21 +496,27 @@ async function prepareBooking(b: Record<string, unknown>, env: Env, opts: { mobi
   const today = todayIST();
   const dates = [...new Set(rawDates.filter((d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
   if (dates.length === 0) bad('Please add at least one seva date.');
-  if (dates.length > 400) bad('Too many seva dates in one booking.');
+  if (dates.length > 1100) bad('Too many seva dates in one booking.');
   if (dates[0] < today) bad('Seva dates cannot be in the past.');
 
   const seva = await env.DB.prepare('SELECT * FROM sevas WHERE id = ? AND is_active = 1').bind(sevaId).first<SevaRow>();
   if (!seva) return bad('That seva is no longer available. Please refresh and choose again.');
-  const unit = seva[`${seva_type}_price`];
+  // Monthly / yearly plans of a seva with a daily price are charged per seva day: the devotee picks
+  // weekdays and every matching date in the period is sent, each at the daily price.
+  const perDay = (seva_type === 'monthly' || seva_type === 'yearly') && seva.daily_price != null && seva.daily_price > 0;
+  const unit = perDay ? seva.daily_price : seva[`${seva_type}_price`];
   if (unit == null || unit <= 0) return bad('This seva is not offered for the selected seva type.');
 
-  // Weekday rule applies to daily and weekly sevas (a weekly booking repeats its start weekday);
-  // monthly/yearly bookings are a start date + period.
-  const dayPicked = seva_type === 'daily' || seva_type === 'weekly';
+  // Weekday rule applies to daily, weekly and per-day plans (a weekly booking repeats its start weekday);
+  // other monthly/yearly bookings are a start date + period.
+  const dayPicked = seva_type === 'daily' || seva_type === 'weekly' || perDay;
   const sevaDays = parseDays(seva.available_days);
   if (dayPicked) {
     const wrong = dates.find(d => !sevaDays.includes(weekdayOf(d)));
     if (wrong) bad(`${seva.name} is only performed on ${sevaDays.map(d => DAY_NAMES[d]).join(', ')}.`);
+  } else if (!sevaDays.includes(weekdayOf(dates[0]))) {
+    // Fixed monthly / yearly plans must still start on a day the seva is performed.
+    bad(`${seva.name} is only performed on ${sevaDays.map(d => DAY_NAMES[d]).join(', ')}. Please choose another start date.`);
   }
 
   // Slot: required when the seva has active slots; checked for weekday and capacity on every date.

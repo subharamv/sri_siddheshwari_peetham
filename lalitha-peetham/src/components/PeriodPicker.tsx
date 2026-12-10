@@ -1,9 +1,12 @@
 // Weekly / monthly / yearly seva: "how many weeks (months, years)" + start date.
 import { useEffect } from 'react';
 import { Minus, Plus, CalendarRange } from 'lucide-react';
-import { firstAllowedDay, periodDates, periodEnd, type PeriodType } from '../periods';
+import { firstAllowedDay, periodDates, periodEnd, planDates, planDayOptions, type PeriodType } from '../periods';
 
 const DAY = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const DAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+// Mon-first order for the weekday buttons.
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const UNIT: Record<PeriodType, { unit: string; max: number; quick: number[] }> = {
   weekly: { unit: 'week', max: 52, quick: [1, 2, 4, 8] },
   monthly: { unit: 'month', max: 36, quick: [1, 3, 6, 12] },
@@ -14,7 +17,7 @@ const fmt = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export default function PeriodPicker({ type, start, count, min, unitPrice, allowedDays, onChange }: {
+export default function PeriodPicker({ type, start, count, min, unitPrice, allowedDays, onChange, days, onDaysChange }: {
   type: PeriodType;
   start: string;
   count: number;
@@ -24,9 +27,26 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
    *  start is moved to the next allowed day. */
   allowedDays?: number[];
   onChange: (next: { start: string; count: number }) => void;
+  /** Per-day plan (monthly / yearly of a daily seva): weekdays chosen, 0 = Sun. When given, the
+   *  seva is done on every chosen weekday in the period and unitPrice is the price per day. */
+  days?: number[];
+  onDaysChange?: (days: number[]) => void;
 }) {
-  const { unit, max, quick } = UNIT[type];
-  const snap = (d: string) => (type === 'weekly' ? firstAllowedDay(d, allowedDays) : d);
+  const perDay = !!days && !!onDaysChange && type !== 'weekly';
+  const { unit, quick } = UNIT[type];
+  // Per-day plans send one date per seva day, so keep them within the booking limit (about 3 years).
+  const max = perDay ? (type === 'yearly' ? 3 : 36) : UNIT[type].max;
+  const dayOptions = planDayOptions(allowedDays);
+  const allDays = perDay && dayOptions.every(d => days!.includes(d));
+  const toggleDay = (d: number) => {
+    if (!onDaysChange || !days) return;
+    const next = days.includes(d) ? days.filter(x => x !== d) : [...days, d].sort();
+    if (next.length) onDaysChange(next);
+  };
+  const planList = perDay ? planDates(start, count, type, days!) : [];
+  const perUnit = perDay && planList.length ? Math.round((planList.length / count) * 10) / 10 : 0;
+  // The start date always falls on a day the seva is performed (blocked weekdays cannot start a plan).
+  const snap = (d: string) => firstAllowedDay(d, allowedDays);
   // Keep the parent's start on an allowed day (e.g. today is Thu but the seva is Fridays only).
   useEffect(() => {
     const s = snap(start);
@@ -34,7 +54,7 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [type, start, allowedDays?.join(',')]);
   const setCount = (n: number) => onChange({ start, count: Math.max(1, Math.min(max, Math.round(n) || 1)) });
-  const dates = start ? periodDates(start, count, type) : [];
+  const dates = start && !perDay ? periodDates(start, count, type) : [];
 
   const stepBtn = 'w-11 h-11 grid place-items-center rounded-xl border border-stone-300 bg-white text-ink hover:border-sacred-red/40 hover:text-sacred-red disabled:opacity-30 disabled:pointer-events-none';
   return (
@@ -87,6 +107,35 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
         </div>
       </div>
 
+      {perDay && (
+        <div>
+          <span className="block font-ui text-[10px] tracking-[0.15em] uppercase text-stone-600 mb-1.5 font-semibold">
+            Seva days in each week *
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            <button type="button" onClick={() => onDaysChange!(dayOptions)} aria-pressed={allDays}
+              className={`px-3.5 py-2 rounded-xl border text-sm font-medium transition-colors ${allDays ? 'bg-sacred-red border-sacred-red text-white' : 'border-stone-300 bg-white text-ink hover:border-sacred-red/40 hover:text-sacred-red'}`}>
+              {dayOptions.length === 7 ? 'All 7 days' : 'All seva days'}
+            </button>
+            {WEEK_ORDER.filter(d => dayOptions.includes(d)).map(d => {
+              const on = !allDays && days!.includes(d);
+              return (
+                <button key={d} type="button" aria-pressed={on} aria-label={DAY[d]}
+                  onClick={() => (allDays ? onDaysChange!([d]) : toggleDay(d))}
+                  className={`w-14 py-2 rounded-xl border text-sm font-medium transition-colors ${on ? 'bg-sacred-red border-sacred-red text-white' : 'border-stone-300 bg-white text-ink hover:border-sacred-red/40 hover:text-sacred-red'}`}>
+                  {DAY_SHORT[d]}
+                </button>
+              );
+            })}
+          </div>
+          <p className="mt-2 text-xs text-stone-500">
+            {allDays
+              ? `Performed every ${dayOptions.length === 7 ? 'day' : 'seva day'}. Tap a weekday to choose only that day; tap more days to add them.`
+              : `Performed every ${days!.map(d => DAY[d]).join(', ')}${perUnit ? ` (about ${perUnit} days per ${unit})` : ''}.`}
+          </p>
+        </div>
+      )}
+
       {start && (
         <div className="rounded-xl bg-cream border border-spiritual-gold/40 px-4 py-3">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -96,7 +145,10 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
             </p>
             {unitPrice > 0 && (
               <p className="ml-auto text-sm tabular-nums text-stone-600">
-                {count} × {inr(unitPrice)} = <span className="font-semibold text-sacred-red">{inr(unitPrice * count)}</span>
+                {perDay
+                  ? <>{planList.length} day{planList.length === 1 ? '' : 's'} × {inr(unitPrice)}</>
+                  : <>{count} × {inr(unitPrice)}</>}
+                {' '}= <span className="font-semibold text-sacred-red">{inr(unitPrice * (perDay ? planList.length : count))}</span>
               </p>
             )}
           </div>

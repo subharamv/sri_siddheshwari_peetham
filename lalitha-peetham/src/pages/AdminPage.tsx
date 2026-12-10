@@ -12,6 +12,7 @@ import AdminShell from './AdminShell';
 import PaymentSettingsCard from './PaymentSettingsCard';
 import TicketSettingsCard from './TicketSettingsCard';
 import PriestListDialog from './PriestListDialog';
+import TodayPeopleList from './TodayPeopleList';
 import Pagination from '../components/Pagination';
 import PrintSettingsCard from './PrintSettingsCard';
 import { splitSeva, SEVA_GROUPS, GOD_SEVAS, groupsIn, kindsIn, godLabel, sevaGroup, tidyName, tidyCategory, titleCase, renameGodInName, renameKindInName } from '../sevaUtils';
@@ -401,15 +402,15 @@ function BookingsTable({
                 </div>
                 {/* Row 2: seva · plan · dates · UTR · actions */}
                 <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                  <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-warm-cream/55">
+                  <div className="min-w-0 w-full sm:w-auto sm:flex-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-warm-cream/55">
                     <span className="text-warm-cream/85 font-medium">{b.seva_name}</span>
                     <span className="capitalize">· {b.seva_type}</span>
                     {!compact && <span>· {dates}</span>}
                     {b.slot_label && <span className="text-[#8a6d12]">· {b.slot_label}</span>}
-                    {!compact && b.upi_reference && <span className="font-mono text-[11px]">· UTR {b.upi_reference}</span>}
+                    {!compact && b.upi_reference && <span className="font-mono text-[11px] break-all">· UTR {b.upi_reference}</span>}
                     <span className="[&>span]:mt-0"><ModeBadge mode={b.seva_mode} /></span>
                   </div>
-                  <div className="ml-auto flex items-center gap-2" onClick={e => e.stopPropagation()}>
+                  <div className="w-full sm:w-auto sm:ml-auto flex items-center justify-end gap-2 pt-1.5 sm:pt-0 border-t sm:border-0" style={{ borderColor: 'var(--at-border-dim)' }} onClick={e => e.stopPropagation()}>
                     <ActionButtons b={b} />
                     <button type="button" onClick={() => setOpenId(id => (id === b.id ? null : b.id))} aria-label={open ? 'Hide details' : 'Show details'}
                       className="p-1.5 rounded-lg text-warm-cream/50 hover:text-warm-cream">
@@ -946,32 +947,34 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
         </button>
       </div>
 
-      {/* Category dropdown filter */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-warm-cream/50">Category:</span>
+      {/* Filters: stacked on phones, two columns on tablets, one row on desktops */}
+      <div className="grid gap-2.5 sm:gap-3 grid-cols-2 lg:grid-cols-3">
+        <label className="block min-w-0">
+          <span className="block font-ui text-[10px] tracking-[0.15em] uppercase text-warm-cream/50 mb-1">Category</span>
           <select value={groupFilter} onChange={e => { setGroupFilter(e.target.value); setKindFilter('all'); setGodFilter('all'); setPage(1); }}
-            className={`${fieldCls} py-1.5 pr-8 min-w-[190px] [&>option]:bg-white`} style={fieldStyle}>
+            className={`${fieldCls} py-2 pr-8 w-full truncate text-[13px] sm:text-sm [&>option]:bg-white`} style={fieldStyle}>
             <option value="all">All Categories ({sevas.length})</option>
             {allCategories.map(g => <option key={g} value={g}>{g} ({sevas.filter(x => sevaGroup(x) === g).length})</option>)}
           </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-warm-cream/50">Seva:</span>
+        </label>
+        <label className="block min-w-0">
+          <span className="block font-ui text-[10px] tracking-[0.15em] uppercase text-warm-cream/50 mb-1">Seva</span>
           <select value={kindFilter} onChange={e => { setKindFilter(e.target.value); setGodFilter('all'); setPage(1); }}
-            className={`${fieldCls} py-1.5 pr-8 min-w-[170px] [&>option]:bg-white`} style={fieldStyle}>
+            className={`${fieldCls} py-2 pr-8 w-full truncate text-[13px] sm:text-sm [&>option]:bg-white`} style={fieldStyle}>
             <option value="all">All Sevas</option>
             {kindsInScope.map(k => <option key={k} value={k}>{k}</option>)}
           </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-warm-cream/50">{godLabel(groupFilter)}:</span>
+        </label>
+        <label className="block min-w-0 col-span-2 lg:col-span-1">
+          <span className="block font-ui text-[10px] tracking-[0.15em] uppercase text-warm-cream/50 mb-1">{godLabel(groupFilter)}</span>
           <select value={godFilter} onChange={e => { setGodFilter(e.target.value); setPage(1); }}
-            className={`${fieldCls} py-1.5 pr-8 min-w-[190px] [&>option]:bg-white`} style={fieldStyle}>
+            className={`${fieldCls} py-2 pr-8 w-full truncate text-[13px] sm:text-sm [&>option]:bg-white`} style={fieldStyle}>
             <option value="all">{kindFilter === 'all' ? (groupFilter === 'Gurus' ? 'All Gurus' : 'All Gods') : `All for ${kindFilter}`} ({godsInScope.length})</option>
             {godsInScope.map(g => <option key={g} value={g}>{g}</option>)}
           </select>
-        </div>
+        </label>
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-xs text-warm-cream/40">
           {visible.length} of {sevas.length} sevas match
         </span>
@@ -1302,10 +1305,10 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
                 ) : (
                   <>
                     <button type="button" title="Change the rates in this row" onClick={() => startQuick(s.id)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-spiritual-gold/50 text-[#8a6d12] text-xs whitespace-nowrap hover:bg-spiritual-gold/10">
-                      <IndianRupee size={13} /> Quick edit
+                      <IndianRupee size={13} /> <span className="hidden sm:inline">Quick edit</span><span className="sm:hidden">Rates</span>
                     </button>
                     <button type="button" title="Edit seva details" aria-label={`Edit ${s.name}`} onClick={() => openEdit(s)} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs text-warm-cream hover:border-spiritual-gold/60" style={fieldStyle}>
-                      <Pencil size={13} /> Edit
+                      <Pencil size={13} /> <span className="hidden sm:inline">Edit</span>
                     </button>
                     {canDelete && (
                       <button type="button" title="Delete seva" aria-label={`Delete ${s.name}`} disabled={savingId === s.id} onClick={() => removeSeva(s)} className="p-1.5 rounded-lg border border-red-500/30 text-red-700 hover:bg-red-500/10 disabled:opacity-30">
@@ -1325,7 +1328,7 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
               <div>
                 <p className="font-ui text-[9px] tracking-[0.2em] uppercase text-warm-cream/50 mb-1.5">Performed on</p>
                 <WeekdayPicker value={sched.days} onChange={days => setSched(x => ({ ...x, days }))} />
-                <p className="mt-1.5 text-[11px] text-warm-cream/45">Devotees can only pick these days for daily/weekly bookings.</p>
+                <p className="mt-1.5 text-[11px] text-warm-cream/45">Bookings are closed on the other days: devotees can only pick these days (daily, weekly, monthly and yearly).</p>
               </div>
               <div>
                 <p className="font-ui text-[9px] tracking-[0.2em] uppercase text-warm-cream/50 mb-1.5">Time slots devotees can choose</p>
@@ -1376,12 +1379,12 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
                         <div className="min-w-0 flex-1 space-y-2.5">
                           {/* Row 1: seva · active · actions */}
                           <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-                            <div className="min-w-0 flex-1 basis-48">{r.name}</div>
-                            <div className="flex items-center gap-2 ml-auto">{r.active}{r.actions}</div>
+                            <div className="min-w-0 flex-1 basis-56">{r.name}</div>
+                            <div className="flex flex-wrap items-center gap-2 sm:ml-auto">{r.active}{r.actions}</div>
                           </div>
                           {/* Row 2: rates · schedule */}
-                          <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
-                            <div className="grid grid-cols-4 gap-2 flex-1 min-w-[16rem] max-w-xl">
+                          <div className="flex flex-col sm:flex-row sm:items-end gap-x-3 gap-y-2">
+                            <div className="grid grid-cols-4 gap-2 w-full sm:flex-1 sm:max-w-xl rounded-lg px-2.5 py-2 sm:p-0 bg-[var(--at-surface-2)] sm:bg-transparent">
                               {FREQUENCIES.map(f => (
                                 <div key={f.key} className="min-w-0">
                                   <p className="font-ui text-[9px] tracking-[0.15em] uppercase text-warm-cream/45 mb-0.5">{f.label}</p>
@@ -1389,7 +1392,7 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
                                 </div>
                               ))}
                             </div>
-                            <div className="ml-auto">{r.schedule}</div>
+                            <div className="sm:ml-auto">{r.schedule}</div>
                           </div>
                         </div>
                       </div>
@@ -1875,6 +1878,7 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
       approved: counted.length,
       revenue: counted.reduce((s, b) => s + Number(b.total_amount), 0),
       todaySevas: bookings.filter(b => b.status !== 'rejected' && b.seva_dates.includes(today)),
+      today,
     };
   }, [bookings]);
 
@@ -1987,7 +1991,15 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
                   <Printer size={13} /> Priest list
                 </button>
               </div>
-              <BookingsTable bookings={stats.todaySevas} onStatus={changeStatus} onDelete={onDelete} busyId={busyId} compact />
+              <TodayPeopleList bookings={bookings} today={stats.today} languages={printSettings.priestLanguages} />
+              {stats.todaySevas.length > 0 && (
+                <details className="border-t group" style={{ borderColor: 'var(--at-border)' }}>
+                  <summary className="px-5 py-3 cursor-pointer text-xs text-warm-cream/60 hover:text-warm-cream select-none">
+                    Today's bookings ({stats.todaySevas.length}) · approve or manage
+                  </summary>
+                  <BookingsTable bookings={stats.todaySevas} onStatus={changeStatus} onDelete={onDelete} busyId={busyId} compact />
+                </details>
+              )}
             </div>
 
             <div className="rounded-2xl border overflow-hidden" style={{ borderColor: 'var(--at-border-dim)', background: 'var(--at-card-bg)' }}>
@@ -2036,25 +2048,25 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
 
             {/* Filters */}
             <div className="rounded-2xl border p-4 space-y-3" style={{ borderColor: 'var(--at-border-dim)', background: 'var(--at-card-bg)' }}>
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
-                <div className="relative sm:col-span-2 xl:col-span-1">
+              <div className="grid gap-2.5 sm:gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,1fr))]">
+                <div className="relative col-span-2 md:col-span-3 xl:col-span-1">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-warm-cream/40" />
                   <input aria-label="Search bookings" className={`${fieldCls} h-10 pl-9`} style={fieldStyle} placeholder="Search name, mobile, ref, seva or UTR" value={search} onChange={e => setSearch(e.target.value)} />
                 </div>
-                <select aria-label="Category" className={`${fieldCls} h-10 pr-8 truncate [&>option]:bg-white`} style={fieldStyle} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
+                <select aria-label="Category" className={`${fieldCls} h-10 pr-8 truncate text-[13px] sm:text-sm [&>option]:bg-white`} style={fieldStyle} value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}>
                   <option value="all">All categories</option>
                   {bookingCategories.map(c => (
                     <option key={c} value={c}>{CATEGORY_LABELS[c] || c.replace(/\s*\(.*\)\s*$/, '')}</option>
                   ))}
                 </select>
-                <select aria-label="Payment" className={`${fieldCls} h-10 pr-8 truncate [&>option]:bg-white`} style={fieldStyle} value={paymentFilter} onChange={e => setPaymentFilter(e.target.value as 'all' | 'upi' | 'cash' | 'card' | 'credit')}>
+                <select aria-label="Payment" className={`${fieldCls} h-10 pr-8 truncate text-[13px] sm:text-sm [&>option]:bg-white`} style={fieldStyle} value={paymentFilter} onChange={e => setPaymentFilter(e.target.value as 'all' | 'upi' | 'cash' | 'card' | 'credit')}>
                   <option value="all">All payments</option>
                   <option value="upi">UPI</option>
                   <option value="cash">Cash</option>
                   <option value="card">Card</option>
                   <option value="credit">Credit</option>
                 </select>
-                <select aria-label="Seva mode" className={`${fieldCls} h-10 pr-8 truncate [&>option]:bg-white`} style={fieldStyle} value={modeFilter} onChange={e => setModeFilter(e.target.value as 'all' | 'offline' | 'online')}>
+                <select aria-label="Seva mode" className={`${fieldCls} h-10 pr-8 truncate text-[13px] sm:text-sm col-span-2 md:col-span-1 [&>option]:bg-white`} style={fieldStyle} value={modeFilter} onChange={e => setModeFilter(e.target.value as 'all' | 'offline' | 'online')}>
                   <option value="all">Visit + online</option>
                   <option value="offline">Temple visits</option>
                   <option value="online">Online sevas</option>

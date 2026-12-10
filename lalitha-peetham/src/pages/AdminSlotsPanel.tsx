@@ -443,14 +443,14 @@ export function SlotWeekView() {
         {!data ? (
           <div className="py-12 flex justify-center"><Loader2 className="animate-spin text-warm-cream/40" /></div>
         ) : (
-          <table className="w-full text-sm min-w-[720px]">
+          <table className="w-full text-sm min-w-[640px]">
             <thead>
               <tr style={{ background: 'var(--at-table-head)' }}>
-                <th className="px-3 py-2.5 text-left font-ui text-[9px] tracking-[0.2em] uppercase text-warm-cream/50">Slot</th>
+                <th className="sticky left-0 z-10 px-3 py-2.5 text-left font-ui text-[9px] tracking-[0.2em] uppercase text-warm-cream/50 min-w-[8.5rem] sm:min-w-[11rem]" style={{ background: 'var(--at-table-head)' }}>Slot</th>
                 {data.days.map(d => {
                   const dt = new Date(`${d}T00:00:00`);
                   return (
-                    <th key={d} className={`px-2 py-2.5 text-center ${d === today ? 'text-sacred-red' : 'text-warm-cream/60'}`}>
+                    <th key={d} className={`px-2 py-2.5 text-center whitespace-nowrap min-w-[4.5rem] ${d === today ? 'text-sacred-red' : 'text-warm-cream/60'}`}>
                       <span className="block font-ui text-[9px] tracking-[0.2em] uppercase">{WEEKDAY_SHORT[dt.getDay()]}</span>
                       <span className="block text-sm font-semibold tabular-nums">{dt.getDate()} {dt.toLocaleDateString('en-IN', { month: 'short' })}</span>
                     </th>
@@ -461,7 +461,7 @@ export function SlotWeekView() {
             <tbody>
               {rows.map(({ key, slot }) => (
                 <tr key={key} className="border-t" style={{ borderColor: 'var(--at-border)' }}>
-                  <td className="px-3 py-2.5 align-top">
+                  <td className="sticky left-0 z-10 px-3 py-2.5 align-top shadow-[1px_0_0_var(--at-border)]" style={{ background: 'var(--at-card-bg)' }}>
                     {slot ? (
                       <>
                         <p className="text-warm-cream font-semibold tabular-nums">{fmtSlotTime(slot.time)}</p>
@@ -491,7 +491,7 @@ export function SlotWeekView() {
                         <div className={`rounded-lg px-2 py-2 text-center ${tone}`}>
                           {runs ? (
                             <>
-                              <p className="font-semibold tabular-nums">{c.total}{slot ? <span className="font-normal opacity-60"> / {slot.capacity}</span> : ''}</p>
+                              <p className="font-semibold tabular-nums whitespace-nowrap">{c.total}{slot ? <span className="font-normal opacity-60"> / {slot.capacity}</span> : ''}</p>
                               {c.pending > 0 && <p className="text-[10px] opacity-80">{c.pending} pending</p>}
                             </>
                           ) : <p className="text-[11px]">Closed</p>}

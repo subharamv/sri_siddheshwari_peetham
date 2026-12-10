@@ -78,6 +78,13 @@ export default function MultiDateCalendar({ value, onChange, min, allowedDays }:
     for (let i = 0; i < 4; i++) { out.push(d); d = addDays(d, 7); }
     return out;
   };
+  // "Next 4 Fridays" adds only those weekdays. Today on its own (the default pick on the counter) is
+  // dropped first when it is a different weekday, so the result is just the Fridays.
+  const addWeekdays = (day: number) => {
+    const cur = latest.current;
+    const onlyToday = cur.length === 1 && cur[0] === min && fromISO(min).getDay() !== day;
+    commit(new Set([...(onlyToday ? [] : cur), ...nextWeekdays(day)]));
+  };
   // Restricted sevas get "+ Next 4 Tuesdays" style buttons for their own days; others get Fridays.
   const weekdayChips = allowed.size < 7 ? [...allowed].slice(0, 3) : [5];
   const DAY_PLURAL = ['Sundays', 'Mondays', 'Tuesdays', 'Wednesdays', 'Thursdays', 'Fridays', 'Saturdays'];
@@ -136,7 +143,7 @@ export default function MultiDateCalendar({ value, onChange, min, allowedDays }:
         <button type="button" className={chip} onClick={() => addMany(range(start, addDays(start, 6)))}>+ Next 7 days</button>
         <button type="button" className={chip} onClick={() => addMany(range(start, addDays(start, 29)))}>+ Next 30 days</button>
         {weekdayChips.map(d => (
-          <button key={d} type="button" className={chip} onClick={() => addMany(nextWeekdays(d))}>+ Next 4 {DAY_PLURAL[d]}</button>
+          <button key={d} type="button" className={chip} onClick={() => addWeekdays(d)}>+ Next 4 {DAY_PLURAL[d]}</button>
         ))}
         <button type="button" className={chip} onClick={() => addMany(visibleMonth)}>+ Rest of {month.toLocaleDateString('en-IN', { month: 'short' })}</button>
         {value.length > 0 && (

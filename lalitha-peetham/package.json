@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --config vite.config.ts",
-    "api": "wrangler dev --port 8787",
+    "api": "wrangler dev --port 8787 --local-upstream localhost:8787",
     "build": "vite build --config vite.config.ts",
     "deploy": "vite build --config vite.config.ts && node -e \"require('fs').rmSync('dist/_redirects',{force:true})\" && wrangler deploy"
   },

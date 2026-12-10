@@ -51,3 +51,17 @@ export function firstAllowedDay(iso: string, allowedDays?: number[] | null) {
   for (let i = 0; i < 7; i++) { const d = addDays(iso, i); if (allowedDays.includes(weekdayOf(d))) return d; }
   return iso;
 }
+
+/** Weekdays a monthly / yearly per-day plan can use: the seva's own days (all 7 when unrestricted). */
+export const planDayOptions = (allowedDays?: number[] | null) => (allowedDays?.length ? [...allowedDays].sort() : [0, 1, 2, 3, 4, 5, 6]);
+
+/** Every date from `start` to the end of `count` periods that falls on one of `days` (0 = Sun).
+ *  Used for monthly / yearly per-day plans: one seva date per chosen weekday in the period. */
+export function planDates(start: string, count: number, t: PeriodType, days: number[]) {
+  if (!start || days.length === 0) return [];
+  const want = new Set(days);
+  const end = periodEnd(start, count, t);
+  const out: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) if (want.has(weekdayOf(d))) out.push(d);
+  return out;
+}

@@ -1,0 +1,10 @@
+// www.srisiddheshwaripeetham.com -> srisiddheshwaripeetham.com (see index.js).
+{
+  "name": "siddheswari-www-redirect",
+  "main": "index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "www.srisiddheshwaripeetham.com/*", "zone_name": "srisiddheshwaripeetham.com" }
+  ]
+}

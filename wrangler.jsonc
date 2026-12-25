@@ -1,12 +1,33 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sri-siddheswari-peetham",
+  "main": "worker/index.ts",
   "compatibility_date": "2026-10-24",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the API runs code; pages are served directly.
+    "run_worker_first": ["/api/*"],
     "not_found_handling": "single-page-application"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "siddheswari-peetham",
+      "database_id": "7a68ce55-c554-40ac-954b-a827964146b8",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // "on" lets visitors submit bookings and donations. Keep "off" until payment
+  // handling is decided and the prices and timings are confirmed.
+  // AMU_API_KEY is a secret: npx wrangler secret put AMU_API_KEY
+  "vars": {
+    "ONLINE_BOOKING": "off",
+    "AMU_URL": "https://amu.sentratech.in/v1/chat/completions",
+    "AMU_MODEL": "amu-4b:v3.7"
+  },
   "routes": [
-    { "pattern": "ssp.sentratech.in", "custom_domain": true }
+    { "pattern": "srisiddheshwaripeetham.com/*", "zone_name": "srisiddheshwaripeetham.com" }
+    // www is redirected by www-redirect/, a separate Worker.
   ]
 }

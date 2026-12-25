@@ -5,11 +5,9 @@
   "compatibility_date": "2026-10-24",
   "workers_dev": true,
   // Public site. Cloudflare creates the DNS record + certificate for each custom domain.
-  // srilalithapeetam.com is the main domain; slp.sentratech.in is kept as the testing domain.
   "routes": [
     { "pattern": "srilalithapeetam.com", "custom_domain": true },
-    { "pattern": "www.srilalithapeetam.com", "custom_domain": true },
-    { "pattern": "slp.sentratech.in", "custom_domain": true }
+    { "pattern": "www.srilalithapeetam.com", "custom_domain": true }
   ],
   "assets": {
     "directory": "./dist",

@@ -1,0 +1,301 @@
+/**
+ * API for srisiddheshwaripeetham.com. Everything outside /api/ is the static site.
+ *
+ * Public:  GET  /api/catalog                      deities, sevas, prices, timings
+ *          GET  /api/availability?from=&to=       booked counts per slot (numbers only)
+ *          POST /api/bookings                     booking request (always "unpaid")
+ *          POST /api/bookings/lookup              one booking; needs its number AND phone
+ *          POST /api/donations                    donation pledge (always "unpaid")
+ * Admin:   POST /api/admin/login | logout | password, GET /api/admin/me
+ *          GET  /api/admin/bookings | donations,  PATCH /api/admin/bookings/:id | donations/:id
+ *          PATCH /api/admin/sevas/:id | slots/:id
+ *          GET/POST /api/admin/users, DELETE /api/admin/users/:id   (super_admin only)
+ *
+ * No card, UPI or bank details are accepted anywhere: payment needs a real gateway.
+ */
+interface Env { DB: D1Database; ASSETS: Fetcher; ONLINE_BOOKING?: string }
+interface Admin { id: number; email: string; name: string; role: 'super_admin' | 'admin' }
+type Body = Record<string, unknown>;
+
+const COOKIE = 'ssp_session', SESSION_MS = 12 * 60 * 60 * 1000, ITERATIONS = 100_000;
+class HttpError extends Error { constructor(public status: number, message: string) { super(message); } }
+const bad = (m: string): never => { throw new HttpError(400, m); };
+const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
+
+// ── Input helpers ───────────────────────────────────────────────────────────
+const text = (v: unknown, max: number, label?: string): string => {
+  const s = typeof v === 'string' ? v.trim() : '';
+  if (label && !s) bad(`${label} is required.`);
+  if (s.length > max) bad(`${label ?? 'A field'} is too long.`);
+  return s;
+};
+const phone10 = (v: unknown): string => {
+  const d = (typeof v === 'string' ? v : '').replace(/\D/g, '');
+  const p = d.length === 12 && d.startsWith('91') ? d.slice(2) : d.length === 11 && d.startsWith('0') ? d.slice(1) : d;
+  return /^[6-9]\d{9}$/.test(p) ? p : bad('Enter a valid 10-digit Indian mobile number.');
+};
+const emailOf = (v: unknown, required = false): string => {
+  const s = text(v, 200, required ? 'Email' : undefined);
+  return !s || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : bad('Enter a valid email address.');
+};
+const isDate = (s: string) => /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().slice(0, 10) === s;
+const indiaNow = () => { const d = new Date(Date.now() + 330 * 60_000); return { date: d.toISOString().slice(0, 10), minutes: d.getUTCHours() * 60 + d.getUTCMinutes() }; };
+async function body(req: Request): Promise<Body> {
+  if (!(req.headers.get('content-type') ?? '').includes('application/json')) throw new HttpError(415, 'Send JSON.');
+  const raw = await req.text();
+  if (raw.length > 20_000) throw new HttpError(413, 'Request is too large.');
+  try { const v = JSON.parse(raw); if (v && typeof v === 'object' && !Array.isArray(v)) return v as Body; } catch { /* handled below */ }
+  return bad('Invalid request.');
+}
+const oneOf = <T extends string>(v: unknown, list: readonly T[], label: string): T => list.includes(v as T) ? v as T : bad(`Invalid ${label}.`);
+
+// ── Security helpers ────────────────────────────────────────────────────────
+const hex = (b: ArrayBuffer | Uint8Array) => [...new Uint8Array(b as ArrayBuffer)].map(x => x.toString(16).padStart(2, '0')).join('');
+const randomHex = (n: number) => hex(crypto.getRandomValues(new Uint8Array(n)));
+const sha256 = async (s: string) => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+async function hashPassword(password: string, salt: string, iterations: number) {
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+  const saltBytes = Uint8Array.from(salt.match(/../g)!, h => parseInt(h, 16));
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: saltBytes, iterations }, key, 256));
+}
+const safeEqual = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
+const newId = (prefix: string) => { const abc = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; return prefix + [...crypto.getRandomValues(new Uint8Array(10))].map(x => abc[x % abc.length]).join(''); };
+async function limit(req: Request, env: Env, action: string, max: number, minutes: number) {
+  const bucket = await sha256(`${action}:${req.headers.get('cf-connecting-ip') ?? 'local'}`), now = Date.now();
+  const [, , count] = await env.DB.batch<{ n: number }>([
+    env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 86_400_000),
+    env.DB.prepare('INSERT INTO attempts (bucket, at) VALUES (?, ?)').bind(bucket, now),
+    env.DB.prepare('SELECT COUNT(*) n FROM attempts WHERE bucket = ? AND at > ?').bind(bucket, now - minutes * 60_000),
+  ]);
+  if (count.results[0].n > max) throw new HttpError(429, 'Too many attempts. Please try again later or call the office.');
+}
+const tokenOf = (req: Request) => (req.headers.get('cookie') ?? '').match(new RegExp(`(?:^|; )${COOKIE}=([a-f0-9]{64})`))?.[1];
+const cookie = (token: string, seconds: number) => ({ 'set-cookie': `${COOKIE}=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}` });
+async function requireAdmin(req: Request, env: Env): Promise<Admin> {
+  const token = tokenOf(req);
+  const user = token && await env.DB.prepare(`SELECT u.id, u.email, u.name, u.role FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id
+    WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1`).bind(await sha256(token), Date.now()).first<Admin>();
+  if (!user) throw new HttpError(401, 'Please sign in.');
+  return user;
+}
+const strongPassword = (v: unknown) => typeof v === 'string' && v.length >= 12 && v.length <= 200 ? v : bad('Use a password of at least 12 characters.');
+
+// ── Public ──────────────────────────────────────────────────────────────────
+async function catalog(env: Env) {
+  const [d, s, ds, sl, ss] = await env.DB.batch<any>([
+    env.DB.prepare('SELECT id, name, grad FROM deities WHERE is_active = 1 ORDER BY sort_order'),
+    env.DB.prepare('SELECT id, name, price FROM sevas WHERE is_active = 1 ORDER BY name'),
+    env.DB.prepare('SELECT deity_id, seva_id FROM deity_sevas'),
+    env.DB.prepare('SELECT id, name, time, start_minutes, max_bookings, available_days FROM slots WHERE is_active = 1 ORDER BY start_minutes'),
+    env.DB.prepare('SELECT seva_id, slot_id FROM seva_slots'),
+  ]);
+  return json({
+    bookingOpen: env.ONLINE_BOOKING === 'on',
+    deities: d.results.map(x => ({ ...x, sevaIds: ds.results.filter(r => r.deity_id === x.id).map(r => r.seva_id) })),
+    sevas: s.results.map(x => ({ ...x, slotIds: ss.results.filter(r => r.seva_id === x.id).map(r => r.slot_id) })),
+    slots: sl.results,
+  });
+}
+async function availability(url: URL, env: Env) {
+  const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? '';
+  if (!isDate(from) || !isDate(to) || to < from || Date.parse(to) - Date.parse(from) > 45 * 86_400_000) bad('Choose a date range of up to 45 days.');
+  const { results } = await env.DB.prepare(`SELECT b.seva_date AS date, i.slot_id, COUNT(*) AS booked FROM booking_items i JOIN bookings b ON b.id = i.booking_id
+    WHERE b.seva_date BETWEEN ? AND ? AND b.status <> 'cancelled' AND i.slot_id IS NOT NULL GROUP BY 1, 2`).bind(from, to).all();
+  return json({ counts: results });
+}
+const requireOpen = (env: Env) => { if (env.ONLINE_BOOKING !== 'on') throw new HttpError(503, 'Online booking is not open. Please call the temple office.'); };
+
+async function createBooking(req: Request, env: Env) {
+  requireOpen(env);
+  await limit(req, env, 'booking', 10, 60);
+  const b = await body(req);
+  const name = text(b.name, 120, 'Name'), phone = phone10(b.phone), email = emailOf(b.email);
+  const type = oneOf(b.sevaType, ['online', 'offline'] as const, 'seva type');
+  const date = text(b.date, 10, 'Date'), now = indiaNow();
+  if (!isDate(date) || date < now.date) bad('Choose a valid date from today onwards.');
+  if (Date.parse(date) - Date.parse(now.date) > 366 * 86_400_000) bad('Bookings open up to one year ahead.');
+  const family = Array.isArray(b.familyMembers) ? b.familyMembers.slice(0, 21).map(f => text(f, 120)).filter(Boolean) : [];
+  if (family.length > 20) bad('Up to 20 family members can be added.');
+  const items = Array.isArray(b.items) ? b.items as Body[] : [];
+  if (items.length < 1 || items.length > 20) bad('Choose between 1 and 20 sevas.');
+
+  const weekday = String(new Date(date).getUTCDay());
+  const id = newId('SSP-'), rows: unknown[][] = [];
+  let total = 0;
+  for (const it of items) {
+    // Names and prices always come from the database, never from the browser
+    const seva = await env.DB.prepare(`SELECT s.id, s.name, s.price, d.id AS deity_id, d.name AS deity_name FROM deity_sevas ds
+      JOIN sevas s ON s.id = ds.seva_id AND s.is_active = 1 JOIN deities d ON d.id = ds.deity_id AND d.is_active = 1
+      WHERE ds.deity_id = ? AND ds.seva_id = ?`).bind(String(it?.deityId ?? ''), Number(it?.sevaId) || 0)
+      .first<{ id: number; name: string; price: number; deity_id: string; deity_name: string }>();
+    if (!seva) return bad('One of the chosen sevas is not available.');
+    let slot: { id: string; name: string; time: string; start_minutes: number } | null = null;
+    if (type === 'offline') {
+      slot = await env.DB.prepare(`SELECT id, name, time, start_minutes FROM slots WHERE id = ?1 AND is_active = 1 AND instr(available_days, ?2) > 0
+        AND (EXISTS (SELECT 1 FROM seva_slots WHERE seva_id = ?3 AND slot_id = ?1) OR NOT EXISTS (SELECT 1 FROM seva_slots WHERE seva_id = ?3))`)
+        .bind(String(it?.slotId ?? ''), weekday, seva.id).first();
+      if (!slot) return bad(`Choose an available timing for ${seva.name}.`);
+      if (date === now.date && slot.start_minutes <= now.minutes) bad(`The ${slot.time} timing has already passed today.`);
+    }
+    total += seva.price;
+    rows.push([id, seva.deity_id, seva.deity_name, seva.name, seva.price, slot?.id ?? null, slot?.name ?? null, slot?.time ?? null]);
+  }
+  try {
+    // One transaction: if any slot is full, nothing is saved
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO bookings (id, name, phone, email, city, state, gotra, nakshatra, family_members, seva_type, seva_date, total)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`).bind(id, name, phone, email, text(b.city, 100), text(b.state, 100), text(b.gotra, 100), text(b.nakshatra, 100), JSON.stringify(family), type, date, total),
+      ...rows.map(r => env.DB.prepare('INSERT INTO booking_items (booking_id, deity_id, deity_name, seva_name, price, slot_id, slot_name, slot_time) VALUES (?,?,?,?,?,?,?,?)').bind(...r)),
+    ]);
+  } catch (e) {
+    if (String(e).includes('SLOT_FULL')) throw new HttpError(409, 'That timing is now full. Please choose another.');
+    throw e;
+  }
+  return json({ id, total, status: 'requested', paymentStatus: 'unpaid' }, 201);
+}
+async function lookupBooking(req: Request, env: Env) {
+  await limit(req, env, 'lookup', 15, 15);
+  const b = await body(req);
+  const id = text(b.id, 20, 'Booking number').toUpperCase(), phone = phone10(b.phone);
+  const row = await env.DB.prepare('SELECT id, name, seva_type, seva_date, total, status, payment_status, created_at FROM bookings WHERE id = ? AND phone = ?').bind(id, phone).first();
+  if (!row) throw new HttpError(404, 'No booking matches that number and phone.');
+  const items = await env.DB.prepare('SELECT deity_name, seva_name, price, slot_name, slot_time FROM booking_items WHERE booking_id = ?').bind(id).all();
+  return json({ booking: { ...row, items: items.results } });
+}
+async function createDonation(req: Request, env: Env) {
+  requireOpen(env);
+  await limit(req, env, 'donation', 10, 60);
+  const b = await body(req), amount = Number(b.amount);
+  if (!Number.isInteger(amount) || amount < 1 || amount > 10_000_000) bad('Enter a valid amount in whole rupees.');
+  const id = newId('DON-');
+  await env.DB.prepare('INSERT INTO donations (id, name, phone, email, purpose, amount, message, want_receipt) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(id, text(b.name, 120, 'Name'), phone10(b.phone), emailOf(b.email), text(b.purpose, 100, 'Purpose'), amount, text(b.message, 1000), b.wantReceipt === true ? 1 : 0).run();
+  return json({ id, amount, paymentStatus: 'unpaid' }, 201);
+}
+
+// ── Admin ───────────────────────────────────────────────────────────────────
+async function login(req: Request, env: Env) {
+  await limit(req, env, 'login', 8, 15);
+  const b = await body(req), password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
+  const u = await env.DB.prepare('SELECT * FROM admin_users WHERE email = ? AND is_active = 1').bind(text(b.email, 200)).first<any>();
+  // Same work for unknown accounts, so timing does not reveal which emails exist
+  const hash = await hashPassword(password, u?.password_salt ?? '00'.repeat(16), u?.iterations ?? ITERATIONS);
+  if (!u || !safeEqual(hash, u.password_hash)) throw new HttpError(401, 'Incorrect email or password.');
+  const token = randomHex(32), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM admin_sessions WHERE expires_at < ?').bind(now),
+    env.DB.prepare('INSERT INTO admin_sessions (token_hash, user_id, expires_at) VALUES (?,?,?)').bind(await sha256(token), u.id, now + SESSION_MS),
+  ]);
+  return json({ user: { id: u.id, email: u.email, name: u.name, role: u.role } }, 200, cookie(token, SESSION_MS / 1000));
+}
+async function changePassword(req: Request, env: Env, me: Admin) {
+  await limit(req, env, 'password', 8, 15);
+  const b = await body(req);
+  const u = await env.DB.prepare('SELECT password_hash, password_salt, iterations FROM admin_users WHERE id = ?').bind(me.id).first<any>();
+  if (!safeEqual(await hashPassword(String(b.current ?? '').slice(0, 200), u.password_salt, u.iterations), u.password_hash)) throw new HttpError(401, 'Current password is incorrect.');
+  const next = strongPassword(b.next), salt = randomHex(16);
+  await env.DB.batch([
+    env.DB.prepare('UPDATE admin_users SET password_hash = ?, password_salt = ?, iterations = ? WHERE id = ?').bind(await hashPassword(next, salt, ITERATIONS), salt, ITERATIONS, me.id),
+    env.DB.prepare('DELETE FROM admin_sessions WHERE user_id = ? AND token_hash <> ?').bind(me.id, await sha256(tokenOf(req)!)),
+  ]);
+  return json({ ok: true });
+}
+async function listBookings(url: URL, env: Env) {
+  const page = Math.max(1, Math.min(10_000, Number(url.searchParams.get('page')) || 1)), size = 50;
+  const q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), date = url.searchParams.get('date') ?? '';
+  const where = `WHERE (?1 = '' OR id = upper(?1) OR phone = ?1 OR instr(lower(name), lower(?1)) > 0) AND (?2 = '' OR seva_date = ?2)`;
+  const [rows, count] = await env.DB.batch<any>([
+    env.DB.prepare(`SELECT * FROM bookings ${where} ORDER BY created_at DESC LIMIT ${size} OFFSET ?3`).bind(q, date, (page - 1) * size),
+    env.DB.prepare(`SELECT COUNT(*) n FROM bookings ${where}`).bind(q, date),
+  ]);
+  const ids = rows.results.map(r => r.id);
+  const items = ids.length ? (await env.DB.prepare(`SELECT * FROM booking_items WHERE booking_id IN (${ids.map(() => '?').join(',')})`).bind(...ids).all<any>()).results : [];
+  return json({ total: count.results[0].n, page, bookings: rows.results.map(r => ({ ...r, family_members: JSON.parse(r.family_members), items: items.filter(i => i.booking_id === r.id) })) });
+}
+/** Update only the listed columns; every value is checked by its own rule. */
+async function patch(req: Request, env: Env, table: string, id: string | number, rules: Record<string, (v: unknown) => string | number>, extra: Record<string, string> = {}) {
+  const b = await body(req), set: Record<string, string | number> = {};
+  for (const [k, rule] of Object.entries(rules)) if (k in b) set[k] = rule(b[k]);
+  if (!Object.keys(set).length) bad('Nothing to update.');
+  Object.assign(set, extra);
+  const r = await env.DB.prepare(`UPDATE ${table} SET ${Object.keys(set).map(k => `${k} = ?`).join(', ')} WHERE id = ?`).bind(...Object.values(set), id).run();
+  if (!r.meta.changes) throw new HttpError(404, 'Not found.');
+  return json({ ok: true });
+}
+const flag = (v: unknown) => typeof v === 'boolean' ? Number(v) : bad('Expected true or false.');
+const whole = (min: number, max: number) => (v: unknown) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? v as number : bad(`Enter a whole number from ${min} to ${max}.`);
+const PAYMENT = {
+  payment_status: (v: unknown) => oneOf(v, ['unpaid', 'paid', 'refunded'] as const, 'payment status'),
+  payment_method: (v: unknown) => text(v, 40), payment_reference: (v: unknown) => text(v, 100),
+};
+
+async function users(req: Request, env: Env, me: Admin, id?: number) {
+  if (me.role !== 'super_admin') throw new HttpError(403, 'Only a super admin can manage users.');
+  if (req.method === 'GET' && !id) return json({ users: (await env.DB.prepare('SELECT id, email, name, role, is_active, created_at FROM admin_users ORDER BY id').all()).results });
+  if (req.method === 'POST' && !id) {
+    const b = await body(req), salt = randomHex(16), email = emailOf(b.email, true), password = strongPassword(b.password);
+    try {
+      await env.DB.prepare('INSERT INTO admin_users (email, name, role, password_hash, password_salt, iterations) VALUES (?,?,?,?,?,?)')
+        .bind(email, text(b.name, 120, 'Name'), oneOf(b.role, ['super_admin', 'admin'] as const, 'role'), await hashPassword(password, salt, ITERATIONS), salt, ITERATIONS).run();
+    } catch (e) { if (String(e).includes('UNIQUE')) throw new HttpError(409, 'That email already has an account.'); throw e; }
+    return json({ ok: true }, 201);
+  }
+  if (req.method === 'DELETE' && id) {
+    if (id === me.id) bad('You cannot delete your own account.');
+    const r = await env.DB.prepare('DELETE FROM admin_users WHERE id = ?').bind(id).run();
+    if (!r.meta.changes) throw new HttpError(404, 'Not found.');
+    return json({ ok: true });
+  }
+  throw new HttpError(405, 'Method not allowed.');
+}
+
+async function api(req: Request, env: Env, url: URL): Promise<Response> {
+  const route = `${req.method} ${url.pathname.slice(4).replace(/\/$/, '')}`;
+  // Other websites may not send changes using a signed-in admin's browser
+  const origin = req.headers.get('origin');
+  if (req.method !== 'GET' && origin && origin !== url.origin) throw new HttpError(403, 'Request blocked.');
+  switch (route) {
+    case 'GET /catalog': return catalog(env);
+    case 'GET /availability': return availability(url, env);
+    case 'POST /bookings': return createBooking(req, env);
+    case 'POST /bookings/lookup': return lookupBooking(req, env);
+    case 'POST /donations': return createDonation(req, env);
+    case 'POST /admin/login': return login(req, env);
+    case 'POST /admin/logout': {
+      const t = tokenOf(req);
+      if (t) await env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash = ?').bind(await sha256(t)).run();
+      return json({ ok: true }, 200, cookie('', 0));
+    }
+  }
+  if (!url.pathname.startsWith('/api/admin/')) throw new HttpError(404, 'Not found.');
+  const me = await requireAdmin(req, env);
+  switch (route) {
+    case 'GET /admin/me': return json({ user: me });
+    case 'POST /admin/password': return changePassword(req, env, me);
+    case 'GET /admin/bookings': return listBookings(url, env);
+    case 'GET /admin/donations': return json({ donations: (await env.DB.prepare('SELECT * FROM donations ORDER BY created_at DESC LIMIT 500').all()).results });
+  }
+  const m = route.match(/^(\w+) \/admin\/(bookings|donations|sevas|slots|users)(?:\/([\w-]+))?$/);
+  if (!m) throw new HttpError(404, 'Not found.');
+  const [, method, what, id] = m;
+  if (what === 'users') return users(req, env, me, id ? Number(id) || -1 : undefined);
+  if (method !== 'PATCH' || !id) throw new HttpError(405, 'Method not allowed.');
+  if (what === 'bookings') return patch(req, env, 'bookings', id, { ...PAYMENT, status: v => oneOf(v, ['requested', 'confirmed', 'completed', 'cancelled'] as const, 'status'), admin_notes: v => text(v, 1000) }, { updated_by: me.email, updated_at: new Date().toISOString() });
+  if (what === 'donations') return patch(req, env, 'donations', id, PAYMENT, { updated_by: me.email });
+  if (what === 'sevas') return patch(req, env, 'sevas', Number(id), { price: whole(1, 1_000_000), is_active: flag });
+  return patch(req, env, 'slots', id, { max_bookings: whole(0, 10_000), is_active: flag, available_days: v => typeof v === 'string' && /^0?1?2?3?4?5?6?$/.test(v) ? v : bad('Invalid days.') });
+}
+
+export default {
+  async fetch(req, env): Promise<Response> {
+    const url = new URL(req.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
+    try { return await api(req, env, url); }
+    catch (e) {
+      if (e instanceof HttpError) return json({ error: e.message }, e.status);
+      console.error('API error', req.method, url.pathname, String(e));
+      return json({ error: 'Something went wrong. Please try again or call the office.' }, 500);
+    }
+  },
+} satisfies ExportedHandler<Env>;

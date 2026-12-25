@@ -63,7 +63,7 @@ VISITING: Courtallam, Tenkasi Dist, TN. Best season: June-Sep. Air: Madurai/Triv
 
 EVENTS 2026: Mouna Shivaratri Feb 15, Akshaya Tritiya Apr 19, Guru Purnima Jul 29, Varalakshmi Vratam Aug 21, Janmashtami Sep 4, Ganesh Chaturthi Sep 14, Navaratri Oct 12, Deepavali Nov 8. 2027: Maha Shivaratri Mar 6.
 
-DONATIONS (80G eligible): Annadanam, Go Seva, Temple Maintenance (one-time); Daily Deepam, Vedic Education, Bhajan Fund (monthly). Online donations and online seva booking are NOT available: tell people to call or email the office. Contact: feedback@srisiddheshwaripeetham.com
+DONATIONS (80G eligible): Annadanam, Go Seva, Temple Maintenance (one-time); Daily Deepam, Vedic Education, Bhajan Fund (monthly). Goshala (Go Seva) donations can be made by bank transfer: Sri Trivikrama Ramananda Trust, State Bank of India, Tenkasi branch, account 10955561614, IFSC SBIN0000928. For any other donation or a seva booking, tell people to call or email the office. Contact: feedback@srisiddheshwaripeetham.com
 
 TEACHINGS: "Silence is the presence of God." "Service to humanity is the highest worship." "Realize the Divinity within and express it in every action."
 `;
@@ -144,7 +144,7 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'How can I donate?',
-        a: '**Donation Programs:**\n\n🍽️ **Annadanam** — ₹501 to ₹5,001\n🐄 **Go Seva** — ₹1,001 to ₹10,001\n🛕 **Temple Maintenance** — ₹2,001 to ₹25,001\n\n**Monthly Sponsorships:**\n🪔 Daily Deepam — ₹365/month\n📚 Vedic Education — ₹1,001/month\n🎵 Bhajan & Satsang — ₹751/month\n\n📧 feedback@srisiddheshwaripeetham.com\n📞 +91 9443184738\n\n__LINK:How to Donate:/donate__',
+        a: '**Donation Programs:**\n\n🍽️ **Annadanam** — ₹501 to ₹5,001\n🐄 **Go Seva** — ₹1,001 to ₹10,001\n🛕 **Temple Maintenance** — ₹2,001 to ₹25,001\n\n**Monthly Sponsorships:**\n🪔 Daily Deepam — ₹365/month\n📚 Vedic Education — ₹1,001/month\n🎵 Bhajan & Satsang — ₹751/month\n\n📧 feedback@srisiddheshwaripeetham.com\n📞 +91 9443184738\n\n🐄 **Goshala bank transfer:** Sri Trivikrama Ramananda Trust, State Bank of India, Tenkasi\nA/C No: **10955561614**\nIFSC: **SBIN0000928**\n\n__LINK:How to Donate:/donate__',
         followups: ['Is my donation tax-exempt?', 'How do donations help?', 'What seva programs are offered?'],
       },
       {

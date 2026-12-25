@@ -1,5 +1,6 @@
-import { ChevronLeft, Mail, MapPin, Phone } from 'lucide-react';
-import { OFFICE_EMAIL, OFFICE_PHONE, OFFICE_PHONE_HREF, officeMailto } from '../lib/features';
+import { useState } from 'react';
+import { Check, ChevronLeft, Copy, Mail, MapPin, Phone } from 'lucide-react';
+import { GOSHALA_ACCOUNT, OFFICE_EMAIL, OFFICE_PHONE, OFFICE_PHONE_HREF, officeMailto } from '../lib/features';
 
 const COPY = {
   booking: {
@@ -13,7 +14,7 @@ const COPY = {
   donate: {
     eyebrow: 'Support the Peetham',
     title: 'Make a Donation',
-    text: 'Donations are arranged through the temple office. Please call or email us, and we will explain how to contribute.',
+    text: 'For the Goshala, you can transfer directly to the trust account below. For any other donation, please call or email the temple office.',
     tipTitle: 'You can support',
     tips: ['Annadanam', 'Go Seva', 'Temple maintenance', 'Vedic education'],
     subject: 'Donation enquiry',
@@ -36,6 +37,53 @@ export const OfficeContactLinks = ({ subject }: { subject: string }) => (
   </div>
 );
 
+const CopyButton = ({ label, value }: { label: string; value: string }) => {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch { /* clipboard blocked: the number stays selectable on the page */ }
+  };
+  return (
+    <button type="button" onClick={copy} aria-label={`Copy ${label}`}
+      className="inline-flex min-h-11 flex-shrink-0 items-center gap-2 rounded-full border border-warm-cream/25 px-4 text-sm hover:bg-white/10 transition-colors">
+      {copied ? <Check size={16} /> : <Copy size={16} />}
+      <span aria-live="polite">{copied ? 'Copied' : 'Copy'}</span>
+    </button>
+  );
+};
+
+/** Bank transfer details for Goshala donations. */
+const GoshalaAccount = () => {
+  const a = GOSHALA_ACCOUNT;
+  const rows = [
+    { label: 'Name of the trust', value: a.trust },
+    { label: 'Bank and branch', value: `${a.bank}, ${a.branch}` },
+    { label: 'Account number', value: a.accountNumber, copy: true },
+    { label: 'IFSC', value: a.ifsc, copy: true },
+  ];
+  return (
+    <section aria-labelledby="goshala-title" className="mb-14 rounded-3xl border border-spiritual-gold/30 bg-white/5 p-6 md:p-10">
+      <h2 id="goshala-title" className="font-serif text-3xl md:text-4xl mb-3">Goshala Donation</h2>
+      <p className="text-warm-cream/75 leading-relaxed mb-6 max-w-2xl">Support the care of the cows at the Peetham by bank transfer to this account.</p>
+      <dl className="divide-y divide-warm-cream/10">
+        {rows.map(row => (
+          <div key={row.label} className="flex items-center justify-between gap-4 py-4">
+            <div className="min-w-0">
+              <dt className="text-sm text-warm-cream/70">{row.label}</dt>
+              <dd className="mt-1 text-lg md:text-xl font-semibold select-text [overflow-wrap:anywhere]">{row.value}</dd>
+            </div>
+            {row.copy && <CopyButton label={row.label} value={row.value} />}
+          </div>
+        ))}
+      </dl>
+      <p className="mt-5 text-sm text-warm-cream/70 leading-relaxed">Check that your bank app shows the trust's name before you send. For a receipt, contact the temple office with your transfer reference.</p>
+    </section>
+  );
+};
+
 export default function OfficeContactPage({ kind, onBack }: { kind: keyof typeof COPY; onBack: () => void }) {
   const c = COPY[kind];
   return (
@@ -47,6 +95,7 @@ export default function OfficeContactPage({ kind, onBack }: { kind: keyof typeof
         <p className="font-ui text-xs tracking-[0.25em] uppercase text-spiritual-gold mb-4">{c.eyebrow}</p>
         <h1 className="font-serif text-4xl md:text-6xl font-bold leading-tight mb-6">{c.title}</h1>
         <p className="text-base md:text-lg text-warm-cream/75 max-w-2xl leading-relaxed mb-12">{c.text}</p>
+        {kind === 'donate' && <GoshalaAccount />}
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2">
           <OfficeContactLinks subject={c.subject} />
           <div>

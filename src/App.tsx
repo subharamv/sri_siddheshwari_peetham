@@ -5,7 +5,7 @@
 
 import { Helmet } from 'react-helmet-async';
 import { motion, AnimatePresence, useScroll, useTransform, useSpring, useMotionValue } from 'motion/react';
-import {
+import { ChevronDown,
   X,
   LayoutGrid,
   ChevronRight,
@@ -91,6 +91,7 @@ import tridevaLogoImage from './assets/shared/trideva-logo.webp';
 import mounasamadhiImage from './assets/guru-lineage/mounaswamy-samadhi-mandir.jpg';
 import himalaya from './assets/home/himalaya.jpg';
 import swamiMeditation from './assets/home/swami_meditation.webp';
+import heroSwami from './assets/home/hero-swami-logo.webp';
 import meditationNewImg from './assets/home/meditation-new.webp';
 import pathalingaCaves from './assets/shared/pathalinga_caves.jpg';
 import deitiesShrines from './assets/shared/deities-shrines-card.webp';
@@ -252,7 +253,8 @@ const DISCOURSES = [
     thumbnail: courtallomTempleImage,
     url: "https://www.youtube.com/embed/dQw4w9WgXcQ"
   }
-];
+  // Entries without a real recording stay hidden until a proper link is added
+].filter(d => d.url !== '#' && !d.url.includes('dQw4w9WgXcQ'));
 
 // ── Bhagavad Gita Slokas ────────────────────────────────────────────────────────
 const GITA_SHLOKAS = [
@@ -1259,6 +1261,28 @@ const Navbar = ({ onDonate, onNavigate, closeSignal }: { onDonate: () => void; o
 // IMPORTANT: Words are grouped into coherent PHRASES (not individual words) so
 // Google Translate sees meaningful chunks rather than 5 isolated tokens.
 // This dramatically improves sentence-level translation accuracy.
+// Homepage introduction: two lines plus "Read more" on phones, always complete on larger screens
+const HeroIntro = () => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="max-w-xl mx-auto mb-8 md:mb-12">
+      <p id="hero-intro" className={`text-warm-cream/75 font-sans text-lg md:text-xl leading-relaxed ${open ? '' : 'line-clamp-2 md:line-clamp-none'}`}>
+        'Sri Siddheswari Peetham was founded in 1916 by the revered Sri Mouna Swamy, under the guidance of His Holiness Jagadguru Sringeri Sri Sacchidananda Siva Abhinava Narasimha Bharati. It was established to provide a safe, serene space and spiritual guidance for sadhakas seeking the ultimate goal of Self-realisation.'
+      </p>
+      <button
+        type="button"
+        onClick={() => setOpen(o => !o)}
+        aria-expanded={open}
+        aria-controls="hero-intro"
+        className="md:hidden mx-auto mt-1 min-h-11 px-4 inline-flex items-center gap-1.5 text-sm font-semibold text-warm-cream"
+      >
+        {open ? 'Show less' : 'Read more'}
+        <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+    </div>
+  );
+};
+
 const HeroTitle = React.memo(({ dark }: { dark: boolean }) => (
   <motion.h1
     initial="hidden"
@@ -3698,20 +3722,26 @@ export default function App() {
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                   onMouseMove={handleHeroMouse}
-                  className="relative min-h-[100svh] pt-24 pb-32 flex items-center justify-center overflow-hidden bg-neutral-950"
+                  className="relative min-h-[100svh] pt-24 pb-32 flex items-center justify-center lg:justify-start overflow-hidden bg-neutral-950"
                 >
-                  {/* Background Image — revealed by cursor mask */}
+                  {/* Swami and gopuram from the Peetham logo: beside the text on computers, above it on phones */}
                   <div
-                    className="absolute inset-0 z-0 bg-cover bg-center"
-                    style={{
-                      backgroundImage: `url(${swamiMeditation})`,
-                      WebkitMaskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0) 100%)`,
-                      maskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, rgba(0,0,0,1) 0%, rgba(0,0,0,0.3) 50%, rgba(0,0,0,0) 100%)`
-                    }}
+                    role="img"
+                    aria-label="Swami seated in meditation before the temple gopuram, as in the Peetham logo"
+                    className="absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)] brightness-[0.8]"
+                    style={{ backgroundImage: `url(${heroSwami})` }}
                   />
-
-                  {/* Dark vignette overlay */}
-                  <div className="absolute inset-0 z-[1] bg-black/60 pointer-events-none" />
+                  {/* Same picture at full brightness, revealed around the cursor */}
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 hidden lg:block pointer-events-none"
+                    style={{
+                      WebkitMaskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, transparent 100%)`,
+                      maskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, transparent 100%)`
+                    }}
+                  >
+                    <div className="absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)]" style={{ backgroundImage: `url(${heroSwami})` }} />
+                  </div>
 
                   {/* Falling sacred particles */}
                   <div className="absolute inset-0 z-[2] pointer-events-none">
@@ -3719,21 +3749,19 @@ export default function App() {
                   </div>
 
                   {/* Main content */}
-                  <div className="relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl">
+                  <div className="relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl pt-[90vw] sm:pt-[64vw] lg:pt-0 lg:w-[46%] lg:pl-[4vw]">
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
                     >
-                      <span className="font-ui text-xs tracking-[0.4em] uppercase text-warm-cream/50 mb-6 block"> Established 1916 • Courtallam, Agasthya Kshethram</span>
+                      <span className="font-ui text-[11px] sm:text-xs tracking-[0.2em] sm:tracking-[0.4em] uppercase text-warm-cream/80 mb-4 sm:mb-6 px-6 sm:px-0 block"> Established 1916 • Courtallam, Agasthya Kshethram</span>
                       <HeroTitle dark={true} />
-                      <p className="text-warm-cream/50 font-sans text-lg md:text-xl max-w-xl mx-auto mb-12 leading-relaxed">
-                        'Sri Siddheswari Peetham was founded in 1916 by the revered Sri Mouna Swamy, under the guidance of His Holiness Jagadguru Sringeri Sri Sacchidananda Siva Abhinava Narasimha Bharati. It was established to provide a safe, serene space and spiritual guidance for sadhakas seeking the ultimate goal of Self-realisation.'
-                      </p>
-                      <div className="flex flex-col sm:flex-row items-center justify-center gap-6">
-                        <button onClick={goToAboutPage} className="sacred-button shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
+                      <HeroIntro />
+                      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 lg:gap-3 xl:gap-6">
+                        <button onClick={goToAboutPage} className="sacred-button whitespace-nowrap lg:px-5 xl:px-8 shadow-2xl shadow-sacred-red/20 active:scale-95 transition-transform">Explore Peetham</button>
                         <div className="hidden sm:block w-[1px] h-12 bg-gradient-to-b from-transparent via-sacred-red/50 to-transparent opacity-50"></div>
-                        <button onClick={() => setIsVirtualTourOpen(true)} className="px-8 py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
+                        <button onClick={() => setIsVirtualTourOpen(true)} className="px-8 lg:px-5 xl:px-8 whitespace-nowrap py-3 border border-warm-cream/10 text-warm-cream/70 font-ui text-sm tracking-widest uppercase hover:bg-warm-cream/5 transition-all backdrop-blur-[20px] bg-warm-cream/5 shadow-xl active:scale-95 rounded-sm"> Virtual Tour</button>
                       </div>
                     </motion.div>
                   </div>

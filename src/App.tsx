@@ -38,7 +38,12 @@ import {
   Sprout,
   UtensilsCrossed,
   Sun,
-  Moon
+  Moon,
+  Ticket,
+  Loader2,
+  CheckCircle2,
+  AlertCircle,
+  Download
 } from 'lucide-react';
 import React, { useState, useRef, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import SpotlightCard from './components/SpotlightCard';
@@ -58,6 +63,8 @@ import AdminDashboardPage from './components/AdminDashboardPage';
 import CardNav from './components/CardNav';
 import LanguageSwitcher, { reapplyGoogleTranslate } from './components/LanguageSwitcher';
 import { supabase } from './lib/supabase';
+import { ONLINE_SERVICES } from './lib/features';
+import OfficeContactPage, { OfficeContactLinks } from './components/OfficeContactPage';
 import DonationPage from './components/DonationPage';
 import AboutPage from './components/AboutPage';
 import VisitPage from './components/VisitPage';
@@ -171,7 +178,9 @@ const CARD_NAV_ITEMS = [
     links: [
       { label: 'Deities', href: '/deities', ariaLabel: 'Sacred Deities & Seva' },
       { label: 'Homam', href: '/homam', ariaLabel: 'Vedic Homam Rituals' },
-      { label: 'My Bookings', href: '/bookings', ariaLabel: 'View Seva Booking Status' },
+      ONLINE_SERVICES
+        ? { label: 'My Bookings', href: '/bookings', ariaLabel: 'View Seva Booking Status' }
+        : { label: 'Book a Seva', href: '/bookings', ariaLabel: 'Book a seva through the temple office' },
     ],
   },
   {
@@ -2179,14 +2188,14 @@ const DeityCard = ({
         <span className="absolute top-4 right-5 text-white/10 font-serif text-7xl select-none leading-none z-0">ॐ</span>
         {/* Action buttons */}
         <div className="absolute inset-x-0 bottom-0 z-20 translate-y-full group-hover:translate-y-0 transition-transform duration-300 bg-gradient-to-t from-black/60 to-transparent p-4 flex gap-3">
-          <button
+          {ONLINE_SERVICES && <button
             onClick={() => onSchedule(deity)}
             className="flex-1 text-center bg-spiritual-gold text-neutral-900 font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white transition-colors"
-          > View Schedule</button>
+          > View Schedule</button>}
           <button
             onClick={() => onBook(deity)}
             className="flex-1 text-center border border-white text-white font-ui text-[10px] tracking-widest uppercase font-bold py-2 rounded-lg hover:bg-white hover:text-neutral-900 transition-colors"
-          > Book Seva</button>
+          >{ONLINE_SERVICES ? 'Book Seva' : 'Book via Office'}</button>
         </div>
       </div>
 
@@ -2207,10 +2216,10 @@ const DeityCard = ({
           </div>
         )}
         <div className="mt-4 flex gap-2">
-          <button onClick={() => onSchedule(deity)}
-            className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">Schedule</button>
+          {ONLINE_SERVICES && <button onClick={() => onSchedule(deity)}
+            className="flex-1 py-2 rounded-xl bg-sacred-red/5 text-sacred-red font-ui text-[9px] tracking-widest uppercase font-bold border border-sacred-red/15 hover:bg-sacred-red hover:text-white transition-all">Schedule</button>}
           <button onClick={() => onBook(deity)}
-            className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all"> Book Seva</button>
+            className="flex-1 py-2 rounded-xl bg-neutral-900 text-white font-ui text-[9px] tracking-widest uppercase font-bold hover:bg-sacred-red transition-all">{ONLINE_SERVICES ? 'Book Seva' : 'Book via Office'}</button>
         </div>
       </div>
     </motion.div>
@@ -2225,6 +2234,7 @@ const DeitiesSection = ({ onBook, onSchedule }: {
   const [liveSchedule, setLiveSchedule] = useState<{ time: string; name: string; description: string }[]>([]);
 
   useEffect(() => {
+    if (!ONLINE_SERVICES) return; // timings come from the built-in schedule
     const today = new Date().getDay(); // 0=Sun, 1=Mon, ..., 6=Sat
     (async () => {
       const { data } = await supabase
@@ -2404,6 +2414,217 @@ const TimelineSection = () => {
   );
 };
 
+// ── Booking Status Widget (Homepage) ────────────────────────────────────────────
+interface BookingStatusWidgetProps {
+  onViewAll: () => void;
+}
+
+const BookingStatusWidget = ({ onViewAll }: BookingStatusWidgetProps) => {
+  const [phone, setPhone] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [result, setResult] = useState<'idle' | 'found' | 'notfound' | 'error'>('idle');
+  const [bookingCount, setBookingCount] = useState(0);
+  const [latestBooking, setLatestBooking] = useState<{
+    id: string;
+    date: string;
+    total: number;
+    sevas: string[];
+  } | null>(null);
+
+  const handleCheck = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = phone.replace(/\D/g, '');
+    if (digits.length < 10) return;
+    const normalized = digits.length > 10 ? digits.slice(-10) : digits;
+
+    setLoading(true);
+    setResult('idle');
+    try {
+      const { data, error } = await supabase
+        .from('seva_bookings')
+        .select('id, seva_date, total, booking_deity_sevas(deity_name, seva_name)')
+        .eq('devotee_phone', normalized)
+        .order('created_at', { ascending: false })
+        .limit(5);
+
+      if (error) throw error;
+
+      if (!data || data.length === 0) {
+        setResult('notfound');
+        setBookingCount(0);
+        setLatestBooking(null);
+      } else {
+        setResult('found');
+        setBookingCount(data.length);
+        const latest = data[0];
+        setLatestBooking({
+          id: latest.id,
+          date: latest.seva_date,
+          total: latest.total,
+          sevas: (latest.booking_deity_sevas || []).map((ds: any) => ds.seva_name),
+        });
+      }
+    } catch {
+      setResult('error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const reset = () => {
+    setPhone('');
+    setResult('idle');
+    setLatestBooking(null);
+    setBookingCount(0);
+  };
+
+  return (
+    <section className="bg-neutral-950 py-16 md:py-20 border-t border-white/5">
+      <div className="max-w-4xl mx-auto px-4">
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8 }}
+          className="text-center mb-10"
+        >
+          <p className="font-ui text-[9px] tracking-[0.3em] uppercase text-spiritual-gold/50 mb-2">Quick Access</p>
+          <h2 className="text-3xl md:text-4xl font-serif text-warm-cream mb-3">Check Your Booking</h2>
+          <p className="text-warm-cream/40 font-ui text-sm max-w-lg mx-auto">
+            Enter your phone number to quickly view your seva booking status
+          </p>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="max-w-md mx-auto"
+        >
+          {result === 'idle' && (
+            <form onSubmit={handleCheck} className="space-y-4">
+              <div className="relative">
+                <Phone size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-warm-cream/25" />
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  placeholder="+91 98765 43210"
+                  className="w-full pl-11 pr-4 py-4 rounded-2xl text-sm text-warm-cream/80 outline-none transition-all placeholder-warm-cream/20 font-ui"
+                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(212,175,55,0.15)', caretColor: '#D4AF37' }}
+                  maxLength={15}
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading || phone.replace(/\D/g, '').length < 10}
+                className="w-full py-4 rounded-2xl font-ui text-[11px] tracking-widest uppercase font-bold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                style={{ background: 'linear-gradient(135deg,#A02D23,#7a2018)', border: '1px solid rgba(212,175,55,0.2)', boxShadow: '0 4px 20px rgba(160,45,35,0.3)' }}
+              >
+                {loading ? <Loader2 size={16} className="animate-spin" /> : <Ticket size={16} />}
+                {loading ? 'Checking...' : 'Check Status'}
+              </button>
+            </form>
+          )}
+
+          {result === 'found' && latestBooking && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="rounded-2xl overflow-hidden"
+              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(16,185,129,0.2)' }}
+            >
+              <div className="px-5 py-4 flex items-center gap-3" style={{ background: 'rgba(16,185,129,0.08)', borderBottom: '1px solid rgba(16,185,129,0.1)' }}>
+                <CheckCircle2 size={20} className="text-emerald-400" />
+                <div>
+                  <p className="text-emerald-400 font-ui text-[11px] font-bold tracking-wider">
+                    {bookingCount} Booking{bookingCount > 1 ? 's' : ''} Found
+                  </p>
+                  <p className="text-warm-cream/40 font-ui text-[9px]">Showing latest booking</p>
+                </div>
+              </div>
+              <div className="px-5 py-4 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-spiritual-gold font-ui text-[11px] font-bold">{latestBooking.id}</span>
+                  <span className="text-spiritual-gold font-bold">₹{latestBooking.total.toLocaleString('en-IN')}</span>
+                </div>
+                <p className="text-warm-cream/50 text-xs flex items-center gap-1.5">
+                  <CalendarIcon size={12} className="text-spiritual-gold/40" />
+                  {latestBooking.date}
+                </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {latestBooking.sevas.map((seva, i) => (
+                    <span key={i} className="px-2 py-0.5 rounded-full font-ui text-[8px] uppercase tracking-wider"
+                      style={{ background: 'rgba(160,45,35,0.15)', color: 'rgba(253,251,247,0.55)', border: '1px solid rgba(160,45,35,0.2)' }}>
+                      {seva}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="px-5 py-3 flex gap-3" style={{ borderTop: '1px solid rgba(212,175,55,0.08)' }}>
+                <button
+                  onClick={onViewAll}
+                  className="flex-1 py-2.5 rounded-xl font-ui text-[9px] tracking-widest uppercase font-bold text-white transition-all"
+                  style={{ background: 'linear-gradient(135deg,#A02D23,#7a2018)' }}
+                >
+                  View All & Download
+                </button>
+                <button
+                  onClick={reset}
+                  className="px-4 py-2.5 rounded-xl font-ui text-[9px] tracking-widest uppercase text-warm-cream/40 hover:text-warm-cream/70 transition-colors"
+                  style={{ border: '1px solid rgba(212,175,55,0.1)' }}
+                >
+                  Reset
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {result === 'notfound' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="rounded-2xl p-6 text-center"
+              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(239,68,68,0.2)' }}
+            >
+              <AlertCircle size={32} className="text-red-400/60 mx-auto mb-3" />
+              <p className="text-red-400/70 font-ui text-[11px] tracking-wider mb-1">No bookings found</p>
+              <p className="text-warm-cream/25 font-ui text-[9px] mb-4">Make sure you used the same number during booking</p>
+              <button
+                onClick={reset}
+                className="px-6 py-2.5 rounded-xl font-ui text-[9px] tracking-widest uppercase text-warm-cream/50 hover:text-warm-cream/80 transition-colors"
+                style={{ border: '1px solid rgba(212,175,55,0.15)' }}
+              >
+                Try Again
+              </button>
+            </motion.div>
+          )}
+
+          {result === 'error' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="rounded-2xl p-6 text-center"
+              style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(239,68,68,0.2)' }}
+            >
+              <AlertCircle size={32} className="text-red-400/60 mx-auto mb-3" />
+              <p className="text-red-400/70 font-ui text-[11px] tracking-wider mb-4">Something went wrong. Please try again.</p>
+              <button
+                onClick={reset}
+                className="px-6 py-2.5 rounded-xl font-ui text-[9px] tracking-widest uppercase text-warm-cream/50 hover:text-warm-cream/80 transition-colors"
+                style={{ border: '1px solid rgba(212,175,55,0.15)' }}
+              >
+                Try Again
+              </button>
+            </motion.div>
+          )}
+        </motion.div>
+      </div>
+    </section>
+  );
+};
+
 // ── Miracles Section ───────────────────────────────────────────────────────────
 const MiraclesSection = () => {
   const omIcon = <span className="text-white text-2xl font-bold" style={{ fontFamily: 'serif', letterSpacing: '-1px' }}>ॐ</span>;
@@ -2543,10 +2764,10 @@ const HomamSection = () => {
                     <div className="flex-1">
                       <h4 className="font-serif text-2xl text-warm-cream mb-2 group-hover:text-spiritual-gold transition-colors">{h.name}</h4>
                       <p className="text-warm-cream/50 text-sm leading-relaxed mb-5">{h.description}</p>
-                      <button
+                      {ONLINE_SERVICES && <button
                         onClick={() => setForm(f => ({ ...f, type: h.id }))}
                         className="font-ui text-[10px] tracking-widest uppercase font-semibold text-sacred-red border border-sacred-red/40 px-4 py-2 rounded-lg hover:bg-sacred-red hover:text-white transition-all"
-                      > Book Seva</button>
+                      > Book Seva</button>}
                     </div>
                   </div>
                 </motion.div>
@@ -2557,7 +2778,12 @@ const HomamSection = () => {
           {/* Right: Booking form */}
           <div>
             <h3 className="font-serif text-3xl text-warm-cream mb-8">Offer a Homam</h3>
-            {submitted ? (
+            {!ONLINE_SERVICES ? (
+              <div className="bg-white/5 border border-white/10 rounded-2xl p-7">
+                <p className="text-warm-cream/75 leading-relaxed mb-6">Homams are arranged through the temple office. Please call or email us with the homam, your preferred date, and the devotee's name, gotra and nakshatra.</p>
+                <OfficeContactLinks subject="Homam enquiry" />
+              </div>
+            ) : submitted ? (
               <motion.div
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
@@ -2709,7 +2935,7 @@ const PATH_PAGE_MAP: Record<string, 'home' | 'donate' | 'swami' | 'about' | 'vis
   '/publications': 'publications',
   '/spiritual-updates': 'spiritual-updates',
   '/bookings': 'booking-status',
-  '/admin': 'admin',
+  '/admin': ONLINE_SERVICES ? 'admin' : 'home',
   '/trideva': 'trideva',
   '/peetha-paalithas': 'peetha-paalithas',
   '/gallery': 'gallery',
@@ -2802,8 +3028,10 @@ export default function App() {
     mode: 'schedule' | 'book';
   }>({ open: false, deity: null, mode: 'book' });
 
-  const openBookSeva = (deity: typeof DEITIES[0]) =>
-    setBookingModal({ open: true, deity, mode: 'book' });
+  const openBookSeva = (deity: typeof DEITIES[0]) => {
+    if (ONLINE_SERVICES) setBookingModal({ open: true, deity, mode: 'book' });
+    else navigate('/bookings');
+  };
   const openSchedule = (deity: typeof DEITIES[0]) =>
     setBookingModal({ open: true, deity, mode: 'schedule' });
   const closeBookingModal = () => setBookingModal(s => ({ ...s, open: false }));
@@ -2824,7 +3052,10 @@ export default function App() {
       });
     }
   }, []);
-  const pendingScrollTarget = useRef<string | null>(null);
+  // A section link such as /#deities scrolls to that section on first load
+  const pendingScrollTarget = useRef<string | null>(
+    typeof window !== 'undefined' && /^#[a-z][\w-]*$/i.test(window.location.hash) ? window.location.hash : null
+  );
   const aboutRef = useRef(null);
   const guruSectionRef = useRef<HTMLDivElement>(null);
   const guruHeaderRef = useRef<HTMLDivElement>(null);
@@ -3019,8 +3250,8 @@ export default function App() {
         description: 'Explore spiritual publications, books, and teachings from Sri Siddheswari Peetham and the Guru Parampara lineage.',
       },
       'booking-status': {
-        title: 'My Bookings | Sri Siddheswari Peetham - Seva Booking Status',
-        description: 'Check the status of your seva bookings at Sri Siddheswari Peetham. View and manage your upcoming puja and homam reservations.',
+        title: ONLINE_SERVICES ? 'My Bookings | Sri Siddheswari Peetham - Seva Booking Status' : 'Book a Seva | Sri Siddheswari Peetham',
+        description: !ONLINE_SERVICES ? 'Book sevas and homams at Sri Siddheswari Peetham, Courtallam, by phone or email through the temple office.' : 'Check the status of your seva bookings at Sri Siddheswari Peetham. View and manage your upcoming puja and homam reservations.',
       },
       admin: {
         title: 'Admin | Sri Siddheswari Peetham - Dashboard',
@@ -3274,7 +3505,7 @@ export default function App() {
         {page !== 'admin' && <SpiritualChatbot />}
 
         {/* ── Seva Booking Modal ── */}
-        {page !== 'admin' && <SevaBookingModal
+        {ONLINE_SERVICES && page !== 'admin' && <SevaBookingModal
           isOpen={bookingModal.open}
           onClose={closeBookingModal}
           initialDeity={bookingModal.deity ? {
@@ -3344,7 +3575,7 @@ export default function App() {
             onDonate={goToDonatePage}
           />
         ) : page === 'donate' ? (
-          <DonationPage onBack={goToHomePage} />
+          ONLINE_SERVICES ? <DonationPage onBack={goToHomePage} /> : <OfficeContactPage kind="donate" onBack={goToHomePage} />
         ) : page === 'about' ? (
           <AboutPage onBack={goToHomePage} />
         ) : page === 'visit' ? (
@@ -3358,7 +3589,7 @@ export default function App() {
         ) : page === 'spiritual-updates' ? (
           <SpiritualUpdatesPage onBack={goToHomePage} />
         ) : page === 'booking-status' ? (
-          <BookingStatusPage onBack={goToHomePage} />
+          ONLINE_SERVICES ? <BookingStatusPage onBack={goToHomePage} /> : <OfficeContactPage kind="booking" onBack={goToHomePage} />
         ) : page === 'trideva' ? (
           <TridevaPage onBack={goToHomePage} />
         ) : page === 'peetha-paalithas' ? (
@@ -3370,7 +3601,7 @@ export default function App() {
             onSelectAlbum={goToGalleryAlbum}
             onCloseAlbum={goToGalleryPage}
           />
-        ) : page === 'admin' ? (
+        ) : ONLINE_SERVICES && page === 'admin' ? (
           adminAuthState === 'dashboard' && adminProfile ? (
             <AdminDashboardPage
               profile={adminProfile}
@@ -3779,6 +4010,9 @@ export default function App() {
             {false && <InteractiveDarshan />}
             {false && <InteractiveDarshan2 />}
 
+            {/* Booking Status Check Widget */}
+            {ONLINE_SERVICES && <BookingStatusWidget onViewAll={() => navigate('/bookings')} />}
+
             {/* Donation Banner */}
             <section id="donate" className="relative py-16 md:py-24 bg-sacred-red">
               <div className="absolute inset-0 opacity-10">
@@ -3873,7 +4107,7 @@ export default function App() {
               <li>
                 <a href="/bookings"
                   onClick={(e) => { e.preventDefault(); navigate('/bookings'); }}
-                  className="text-spiritual-gold/60 hover:text-spiritual-gold transition-colors text-sm font-semibold"> My Bookings</a>
+                  className="text-spiritual-gold/60 hover:text-spiritual-gold transition-colors text-sm font-semibold">{ONLINE_SERVICES ? 'My Bookings' : 'Book a Seva'}</a>
               </li>
             </ul>
           </div>

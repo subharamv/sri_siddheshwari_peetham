@@ -63,7 +63,7 @@ VISITING: Courtallam, Tenkasi Dist, TN. Best season: June-Sep. Air: Madurai/Triv
 
 EVENTS 2026: Mouna Shivaratri Feb 15, Akshaya Tritiya Apr 19, Guru Purnima Jul 29, Varalakshmi Vratam Aug 21, Janmashtami Sep 4, Ganesh Chaturthi Sep 14, Navaratri Oct 12, Deepavali Nov 8. 2027: Maha Shivaratri Mar 6.
 
-DONATIONS (80G eligible): Annadanam, Go Seva, Temple Maintenance (one-time); Daily Deepam, Vedic Education, Bhajan Fund (monthly). Contact: feedback@srisiddheshwaripeetham.com
+DONATIONS (80G eligible): Annadanam, Go Seva, Temple Maintenance (one-time); Daily Deepam, Vedic Education, Bhajan Fund (monthly). Online donations and online seva booking are NOT available: tell people to call or email the office. Contact: feedback@srisiddheshwaripeetham.com
 
 TEACHINGS: "Silence is the presence of God." "Service to humanity is the highest worship." "Realize the Divinity within and express it in every action."
 `;
@@ -74,22 +74,22 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'What is Sri Siddheswari Peetham?',
-        a: 'Sri Siddheswari Peetham is a sacred institution founded in **1916** by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy) in Courtallam, Tamil Nadu.\n\nIt follows the ancient **Sri Vidya tradition**, venerating **Sri Raja Rajeswari Ambal** as the principal deity, and preserves Sanatana Dharma through rituals, Annadanam, and Vedic education.\n\n__LINK:About Peetham:#about__',
+        a: 'Sri Siddheswari Peetham is a sacred institution founded in **1916** by H.H. Sri Sivachidananda Saraswati Swamy (Mounaswamy) in Courtallam, Tamil Nadu.\n\nIt follows the ancient **Sri Vidya tradition**, venerating **Sri Raja Rajeswari Ambal** as the principal deity, and preserves Sanatana Dharma through rituals, Annadanam, and Vedic education.\n\n__LINK:About Peetham:/about__',
         followups: ['Who is Mounaswamy?', 'What is the Guru Parampara?', 'What seva programs are offered?'],
       },
       {
         q: 'Who is Mounaswamy?',
-        a: '**H.H. Sri Sivachidananda Saraswati Swamy** — Mounaswamy (the Silent Sage) — founded the Peetham. Born 1868, he renounced worldly life and practiced **Meditation** (absolute silence) as his path to liberation.\n\nHe met **Ramana Maharshi** and **Shirdi Sai Baba**, established the Peetham on October 7, 1916, and attained Mahasamadhi on December 28, 1943.\n\n__PORTRAIT:mouna__\n\n__LINK:Life of Mounaswamy:#swamiji__',
+        a: '**H.H. Sri Sivachidananda Saraswati Swamy** — Mounaswamy (the Silent Sage) — founded the Peetham. Born 1868, he renounced worldly life and practiced **Meditation** (absolute silence) as his path to liberation.\n\nHe met **Ramana Maharshi** and **Shirdi Sai Baba**, established the Peetham on October 7, 1916, and attained Mahasamadhi on December 28, 1943.\n\n__PORTRAIT:mouna__\n\n__LINK:Life of Mounaswamy:/#swamiji__',
         followups: ['What is the Guru Parampara?', 'Who is the current Peethadhipathi?', 'What is Sri Siddheswari Peetham?'],
       },
       {
         q: 'Who is the current Peethadhipathi?',
-        a: '**H.H. Sri Siddheswarananda Bharati Swamy** (born 1937) is the Fourth and current Peethadhipathi. A scholar-poet, former college principal, and great yogi, he ascended the throne on December 19, 2002.\n\n**Sri Datteshwarananda Bharati** (formerly Dr. Kadambari Aravind) is the designated successor.\n\n__PORTRAIT:current__\n\n__LINK:Current Peethadhipathi:#swamiji__',
+        a: '**H.H. Sri Siddheswarananda Bharati Swamy** (born 1937) is the Fourth and current Peethadhipathi. A scholar-poet, former college principal, and great yogi, he ascended the throne on December 19, 2002.\n\n**Sri Datteshwarananda Bharati** (formerly Dr. Kadambari Aravind) is the designated successor.\n\n__PORTRAIT:current__\n\n__LINK:Current Peethadhipathi:/#swamiji__',
         followups: ['What is the Guru Parampara?', 'Who is Mounaswamy?', 'Upcoming festivals & events'],
       },
       {
         q: 'What is the Guru Parampara?',
-        a: '**Sacred Lineage:**\n\n1. **Mounaswamy** — Founder (1916–1943)\n2. **Sri Vimalananda Bharathi** — First Pontiff (1944–1950)\n3. **Sri Trivikramaramananda Bharathi** — Second Pontiff (1950–1991)\n4. **Sri Sivachidananda Bharathi** — Third Pontiff (1991–2002)\n5. **Sri Siddheswarananda Bharati** — Fourth Pontiff (2002–present)\n6. **Sri Datteshwarananda Bharati** — Designated Successor\n\n__SWAMI_CARDS__\n\n__LINK:Guru Parampara Details:#swamiji__',
+        a: '**Sacred Lineage:**\n\n1. **Mounaswamy** — Founder (1916–1943)\n2. **Sri Vimalananda Bharathi** — First Pontiff (1944–1950)\n3. **Sri Trivikramaramananda Bharathi** — Second Pontiff (1950–1991)\n4. **Sri Sivachidananda Bharathi** — Third Pontiff (1991–2002)\n5. **Sri Siddheswarananda Bharati** — Fourth Pontiff (2002–present)\n6. **Sri Datteshwarananda Bharati** — Designated Successor\n\n__SWAMI_CARDS__\n\n__LINK:Guru Parampara Details:/#swamiji__',
         followups: ['Who is Mounaswamy?', 'Who is the current Peethadhipathi?', 'What is Sri Siddheswari Peetham?'],
       },
     ],
@@ -99,12 +99,12 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'Where is the Peetham located?',
-        a: '📍 **Sri Siddheswari Peetham**\nCourtallam – 627 802, Tenkasi District, Tamil Nadu\n\nCourtallam (*Agasthya Kshethram*) is the sacred abode of Sage Agasthya, renowned for its majestic waterfalls.\n\n**Phone:** +91 9443184738\n**Email:** feedback@srisiddheshwaripeetham.com\n\n__MAP_EMBED__\n\n__LINK:Plan Your Visit:#visit__',
+        a: '📍 **Sri Siddheswari Peetham**\nCourtallam – 627 802, Tenkasi District, Tamil Nadu\n\nCourtallam (*Agasthya Kshethram*) is the sacred abode of Sage Agasthya, renowned for its majestic waterfalls.\n\n**Phone:** +91 9443184738\n**Email:** feedback@srisiddheshwaripeetham.com\n\n__MAP_EMBED__\n\n__LINK:Plan Your Visit:/visit__',
         followups: ['How do I reach Courtallam?', 'What are the daily pooja timings?', 'Temple etiquette & tips'],
       },
       {
         q: 'What are the daily pooja timings?',
-        a: '**Daily Pooja Schedule:**\n\n🌅 **5:30 AM** — Suprabhatam\n🪔 **6:00 AM** — Abhishekam\n🌸 **7:30 AM** — Alankaram\n☀️ **12:00 PM** — Madhyahna Puja\n🌆 **6:00 PM** — Sandhya Arati\n🌙 **8:00 PM** — Sayana Arati\n\n*Special:* Pratyangira Homam on Amavasya · Rahu Kala Pooja on Tuesdays 2:30–4 PM\n\n__LINK:Temple Calendar:#calendar__',
+        a: '**Daily Pooja Schedule:**\n\n🌅 **5:30 AM** — Suprabhatam\n🪔 **6:00 AM** — Abhishekam\n🌸 **7:30 AM** — Alankaram\n☀️ **12:00 PM** — Madhyahna Puja\n🌆 **6:00 PM** — Sandhya Arati\n🌙 **8:00 PM** — Sayana Arati\n\n*Special:* Pratyangira Homam on Amavasya · Rahu Kala Pooja on Tuesdays 2:30–4 PM\n\n__LINK:Temple Calendar:/#calendar__',
         followups: ['Where is the Peetham located?', 'Temple etiquette & tips', 'How do I reach Courtallam?'],
       },
       {
@@ -124,17 +124,17 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'What seva programs are offered?',
-        a: '**Seva Programs:**\n\n🍽️ **Annadanam** — Free meals twice daily for all\n🐄 **Go Shala** — Sacred cow sanctuary\n🏠 **Old Age Home** — Spiritual accommodation\n🔥 **Prayojana Homas** — Homams for health, education & family\n📚 **Vedic Library** — Vedas, Upanishads, Puranas\n🎓 **Veda Patasala** — Vedic education\n🛕 **Sri Sailam Retreat** — Near Jyotirlinga\n\n__DEITY_CARDS__\n\n__LINK:Peetham Activities:#activities-page__',
+        a: '**Seva Programs:**\n\n🍽️ **Annadanam** — Free meals twice daily for all\n🐄 **Go Shala** — Sacred cow sanctuary\n🏠 **Old Age Home** — Spiritual accommodation\n🔥 **Prayojana Homas** — Homams for health, education & family\n📚 **Vedic Library** — Vedas, Upanishads, Puranas\n🎓 **Veda Patasala** — Vedic education\n🛕 **Sri Sailam Retreat** — Near Jyotirlinga\n\n__DEITY_CARDS__\n\n__LINK:Peetham Activities:/activities__',
         followups: ['What is Annadanam?', 'Upcoming festivals & events', 'How can I donate?'],
       },
       {
         q: 'What is Annadanam?',
-        a: '**Annadanam** — the sacred gift of food — is the Peetham\'s most cherished seva.\n\n**Free meals served twice daily** to all devotees, pilgrims, and the needy with no distinction of caste or creed.\n\nInitiated by Sri Mounaswamy himself and continued **unbroken since 1916**, run by the *Raja Rajeswari Annadaana Samaajam*.\n\n__LINK:Read About Annadanam:#activities-page__',
+        a: '**Annadanam** — the sacred gift of food — is the Peetham\'s most cherished seva.\n\n**Free meals served twice daily** to all devotees, pilgrims, and the needy with no distinction of caste or creed.\n\nInitiated by Sri Mounaswamy himself and continued **unbroken since 1916**, run by the *Raja Rajeswari Annadaana Samaajam*.\n\n__LINK:Read About Annadanam:/activities__',
         followups: ['What seva programs are offered?', 'How can I donate?', 'How do donations help?'],
       },
       {
         q: 'Upcoming festivals & events',
-        a: '**Upcoming Festivals 2026–2027:**\n\n📅 Feb 15, 2026 — Akhanda Mouna Shivaratri\n📅 Apr 19, 2026 — Akshaya Tritiya\n📅 Jul 29, 2026 — Guru Purnima\n📅 Aug 21, 2026 — Varalakshmi Vratam\n📅 Sep 4, 2026 — Sri Krishna Janmashtami\n📅 Sep 14, 2026 — Ganesh Chaturthi\n📅 Oct 12, 2026 — Navaratri Brahmotsavam\n📅 Nov 8, 2026 — Deepavali\n📅 Mar 6, 2027 — Maha Shivaratri\n\n__LINK:View Event Calendar:#calendar__',
+        a: '**Upcoming Festivals 2026–2027:**\n\n📅 Feb 15, 2026 — Akhanda Mouna Shivaratri\n📅 Apr 19, 2026 — Akshaya Tritiya\n📅 Jul 29, 2026 — Guru Purnima\n📅 Aug 21, 2026 — Varalakshmi Vratam\n📅 Sep 4, 2026 — Sri Krishna Janmashtami\n📅 Sep 14, 2026 — Ganesh Chaturthi\n📅 Oct 12, 2026 — Navaratri Brahmotsavam\n📅 Nov 8, 2026 — Deepavali\n📅 Mar 6, 2027 — Maha Shivaratri\n\n__LINK:View Event Calendar:/#calendar__',
         followups: ['What seva programs are offered?', 'What are the daily pooja timings?', 'How can I donate?'],
       },
     ],
@@ -144,17 +144,17 @@ const QUICK_CATEGORIES = [
     questions: [
       {
         q: 'How can I donate?',
-        a: '**Donation Programs:**\n\n🍽️ **Annadanam** — ₹501 to ₹5,001\n🐄 **Go Seva** — ₹1,001 to ₹10,001\n🛕 **Temple Maintenance** — ₹2,001 to ₹25,001\n\n**Monthly Sponsorships:**\n🪔 Daily Deepam — ₹365/month\n📚 Vedic Education — ₹1,001/month\n🎵 Bhajan & Satsang — ₹751/month\n\n📧 feedback@srisiddheshwaripeetham.com\n📞 +91 9443184738\n\n__LINK:Donate Now:#donate-page__',
+        a: '**Donation Programs:**\n\n🍽️ **Annadanam** — ₹501 to ₹5,001\n🐄 **Go Seva** — ₹1,001 to ₹10,001\n🛕 **Temple Maintenance** — ₹2,001 to ₹25,001\n\n**Monthly Sponsorships:**\n🪔 Daily Deepam — ₹365/month\n📚 Vedic Education — ₹1,001/month\n🎵 Bhajan & Satsang — ₹751/month\n\n📧 feedback@srisiddheshwaripeetham.com\n📞 +91 9443184738\n\n__LINK:How to Donate:/donate__',
         followups: ['Is my donation tax-exempt?', 'How do donations help?', 'What seva programs are offered?'],
       },
       {
         q: 'Is my donation tax-exempt?',
-        a: '**Yes!** All donations are eligible for **tax deduction under Section 80G** of the Indian Income Tax Act.\n\n✅ Secure encrypted payment processing\n✅ Regular updates on donation utilization\n✅ Tax receipts provided on request\n\n📧 feedback@srisiddheshwaripeetham.com\n\n__LINK:Donation FAQ:#donate-page__',
+        a: '**Yes!** All donations are eligible for **tax deduction under Section 80G** of the Indian Income Tax Act.\n\n✅ Regular updates on donation utilization\n✅ Tax receipts provided on request\n\n📧 feedback@srisiddheshwaripeetham.com\n\n__LINK:Contact the Office:/donate__',
         followups: ['How can I donate?', 'How do donations help?', 'What is Annadanam?'],
       },
       {
         q: 'How do donations help?',
-        a: 'Your contributions directly support:\n\n🍽️ **Daily Annadanam** — feeding thousands of visitors\n🐄 **Go Shala** — protecting sacred cows\n📚 **Education** — Vedic scholarships via Trivikrama Trust\n🛕 **Temple upkeep** — preserving shrines for generations\n🔥 **Sacred rituals** — Homams and Yagnas for Dharma\n\n*Every offering carries the blessings of Sri Raja Rajeswari Ambal.*\n\n__LINK:Support the Peetham:#donate-page__',
+        a: 'Your contributions directly support:\n\n🍽️ **Daily Annadanam** — feeding thousands of visitors\n🐄 **Go Shala** — protecting sacred cows\n📚 **Education** — Vedic scholarships via Trivikrama Trust\n🛕 **Temple upkeep** — preserving shrines for generations\n🔥 **Sacred rituals** — Homams and Yagnas for Dharma\n\n*Every offering carries the blessings of Sri Raja Rajeswari Ambal.*\n\n__LINK:Support the Peetham:/donate__',
         followups: ['How can I donate?', 'Is my donation tax-exempt?', 'What is Annadanam?'],
       },
     ],

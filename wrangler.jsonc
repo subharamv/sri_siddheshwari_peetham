@@ -7,6 +7,8 @@
     "not_found_handling": "single-page-application"
   },
   "routes": [
+    { "pattern": "srisiddheshwaripeetham.com/*", "zone_name": "srisiddheshwaripeetham.com" },
+    { "pattern": "www.srisiddheshwaripeetham.com/*", "zone_name": "srisiddheshwaripeetham.com" },
     { "pattern": "ssp.sentratech.in", "custom_domain": true }
   ]
 }

@@ -1,6 +1,7 @@
 import { motion } from 'motion/react';
 import { ChevronLeft, Mail, MapPin, MessageCircle, Phone, Send, Share2, Facebook, Instagram, Youtube } from 'lucide-react';
 import React, { useState } from 'react';
+import { OFFICE_EMAIL, officeMailto } from '../lib/features';
 import ScrollVelocity from './ScrollVelocity';
 import courtallomTempleImg from '../assets/shared/courtallam-temple-gopuram-and-peetham-campus.webp';
 
@@ -18,6 +19,8 @@ const ContactPage = ({ onBack }: ContactPageProps) => {
 
     const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        // No mail server yet: open the visitor's own email app with the message filled in
+        window.location.href = officeMailto(`Website enquiry from ${formData.name}`, `${formData.message}\n\n${formData.name}\n${formData.email}`);
         setSubmitted(true);
     };
 
@@ -89,8 +92,9 @@ const ContactPage = ({ onBack }: ContactPageProps) => {
                                 className="text-center py-12 px-6 bg-white/5 border border-spiritual-gold/30 rounded-2xl"
                             >
                                 <div className="text-4xl mb-4">🙏</div>
-                                <h4 className="font-serif text-2xl text-spiritual-gold mb-3">Message Received</h4>
-                                <p className="text-warm-cream/50 text-sm">Our team will get back to you shortly. May the divine blessings be upon you.</p>
+                                <h4 className="font-serif text-2xl text-spiritual-gold mb-3">One more step</h4>
+                                <p className="text-warm-cream/50 text-sm">Your email app should open with your message. Press Send there to deliver it. If nothing opened, please email {OFFICE_EMAIL} or call the office.</p>
+                                <button type="button" onClick={() => setSubmitted(false)} className="mt-6 text-sm text-spiritual-gold underline">Back to my message</button>
                             </motion.div>
                         ) : (
                             <form onSubmit={handleSubmit} className="space-y-6">
@@ -134,7 +138,7 @@ const ContactPage = ({ onBack }: ContactPageProps) => {
                                     type="submit"
                                     className="w-full flex items-center justify-between gap-3 rounded-3xl border border-sacred-red/30 bg-sacred-red/10 px-6 py-4 text-sm text-warm-cream hover:bg-sacred-red/20 transition-colors"
                                 >
-                                    <span className="font-ui text-[10px] tracking-[0.25em] uppercase">Send Message</span>
+                                    <span className="font-ui text-[10px] tracking-[0.25em] uppercase">Write Email</span>
                                     <Send size={18} />
                                 </button>
                                 <div className="rounded-3xl border border-warm-cream/10 bg-neutral-950 p-6">

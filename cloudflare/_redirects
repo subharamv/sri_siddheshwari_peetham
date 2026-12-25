@@ -1,0 +1,7 @@
+# Old Vercel site addresses -> matching pages on the new site (Cloudflare only)
+/deities /#deities 301
+/homam /#homam 301
+/sevas/book /#deities 301
+/events /#calendar 301
+/parampara /gallery/guru-lineage 301
+/peethadhipathi-gallery /gallery/peethadhipathis 301

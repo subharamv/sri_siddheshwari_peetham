@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import HeroSlidesEditor from './HeroSlidesEditor';
-import { Message, panelClass, primaryButton, Status } from './AdminFields';
+import { Message, panelClass, primaryButton, quietButton, Status } from './AdminFields';
 import { call } from '../lib/adminApi';
 import { DEFAULT_SLIDES, HeroLayout as HeroStyle, HeroSlide } from '../lib/heroSlides';
 import heroSwami from '../assets/home/hero-swami-logo.webp';
@@ -30,6 +30,7 @@ export default function AdminThemeSection() {
   const [choice, setChoice] = useState<HeroStyle>('v1');
   const [slides, setSlides] = useState<HeroSlide[]>(DEFAULT_SLIDES);
   const [savedSlides, setSavedSlides] = useState('');
+  const [open, setOpen] = useState(false); // the options stay closed until asked for
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<Message>(null);
 
@@ -45,17 +46,37 @@ export default function AdminThemeSection() {
     setBusy(true); setMessage(null);
     try {
       const r = await call<Settings>('/admin/settings', 'PATCH', choice === 'v3' ? { heroStyle: choice, heroSlides: slides } : { heroStyle: choice });
-      setSaved(r.heroStyle); setSavedSlides(JSON.stringify(r.heroSlides)); if (r.heroSlides) setSlides(r.heroSlides);
+      setSaved(r.heroStyle); setSavedSlides(JSON.stringify(r.heroSlides)); setSlides(r.heroSlides ?? DEFAULT_SLIDES);
+      setOpen(false);
       setMessage({ ok: true, text: 'Saved. The homepage now uses this layout.' });
     } catch (e) { setMessage({ ok: false, text: (e as Error).message }); } finally { setBusy(false); }
   };
   const changed = choice !== saved || (choice === 'v3' && JSON.stringify(slides) !== savedSlides);
+  const cancel = () => {
+    if (changed && !window.confirm('Close without saving your changes?')) return;
+    setChoice(saved); setSlides(JSON.parse(savedSlides) ?? DEFAULT_SLIDES); setMessage(null); setOpen(false);
+  };
+  const current = STYLES.find(s => s.id === saved)!;
+  const homepageLink = <a href="/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open homepage</a>;
 
   return (
       <div className={panelClass}>
         <h3 className="font-serif text-2xl">Homepage theme</h3>
-        <p className="mb-5 mt-1">Choose how the top of the homepage looks. On phones, the picture is always above the text.</p>
-        {ready && <>
+        <p className="mb-5 mt-1">{open || !ready ? 'Choose how the top of the homepage looks. On phones, the picture is always above the text.' : 'The homepage uses this layout now.'}</p>
+        {ready && !open && (
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
+            <div className="w-full max-w-60 shrink-0"><Preview kind={saved} /></div>
+            <div>
+              <p className="font-semibold">{current.title}</p>
+              <p className="mt-1">{current.note}</p>
+              <div className="mt-4 flex flex-wrap items-center gap-4">
+                <button onClick={() => { setOpen(true); setMessage(null); }} className={primaryButton}>{saved === 'v3' ? 'Change theme or slides' : 'Change theme'}</button>
+                {homepageLink}
+              </div>
+            </div>
+          </div>
+        )}
+        {ready && open && <>
         <div className="grid gap-4 sm:grid-cols-3">
           {STYLES.map(s => (
             <label key={s.id} className={`cursor-pointer rounded-xl border-2 p-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-spiritual-gold ${choice === s.id ? 'border-[var(--at-accent)] bg-[var(--at-nav-active)]' : 'border-warm-cream/25'}`}>
@@ -71,8 +92,9 @@ export default function AdminThemeSection() {
         <div className="mt-6 flex flex-wrap items-center gap-4">
           <button disabled={busy || !changed} className={primaryButton}
             onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
+          <button disabled={busy} onClick={cancel} className={`${quietButton} min-h-12`}>Cancel</button>
           {changed && <span>You have unsaved changes.</span>}
-          <a href="/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open homepage</a>
+          {homepageLink}
         </div>
         </>}
         <Status message={message} />

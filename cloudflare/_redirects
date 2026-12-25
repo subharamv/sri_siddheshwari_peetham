@@ -5,3 +5,11 @@
 /events /#calendar 301
 /parampara /gallery/guru-lineage 301
 /peethadhipathi-gallery /gallery/peethadhipathis 301
+# Numbered swami pages -> addresses with the swami's name
+/swami /swami/sri-mouna-swamy 301
+/swami/0 /swami/sri-mouna-swamy 301
+/swami/1 /swami/sri-vimalananda-bharathi 301
+/swami/2 /swami/sri-trivikrama-ramananda-bharathi 301
+/swami/3 /swami/sri-sivachidananda-bharathi-swamy 301
+/swami/4 /swami/sri-siddheswarananda-bharati-swamy 301
+/swami/5 /swami/sri-datteshwarananda-bharati 301

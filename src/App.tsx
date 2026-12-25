@@ -50,6 +50,9 @@ import SpotlightCard from './components/SpotlightCard';
 import ScrollVelocity from './components/ScrollVelocity';
 import TiltedCard from './components/TiltedCard';
 import FlowingMenu from './components/FlowingMenu';
+import HeroCarousel from './components/HeroCarousel';
+import { DEFAULT_SLIDES, HeroLayout, HeroSlide } from './lib/heroSlides';
+import { swamiIndexFromPath, swamiPath } from './lib/swamis';
 import ScrollStack, { ScrollStackItem } from './components/ScrollStack';
 import Grainient from './components/Grainient/Grainient';
 import BorderGlow from './components/BorderGlow';
@@ -92,6 +95,7 @@ import mounasamadhiImage from './assets/guru-lineage/mounaswamy-samadhi-mandir.j
 import himalaya from './assets/home/himalaya.jpg';
 import swamiMeditation from './assets/home/swami_meditation.webp';
 import heroSwami from './assets/home/hero-swami-logo.webp';
+import lineageVimalananda from './assets/home/lineage-vimalananda.webp';
 import meditationNewImg from './assets/home/meditation-new.webp';
 import pathalingaCaves from './assets/shared/pathalinga_caves.jpg';
 import deitiesShrines from './assets/shared/deities-shrines-card.webp';
@@ -785,7 +789,7 @@ const GURU_LINEAGE = [
     description: "A profound scholar of the Vedas who expanded the Peetham's reach and established the traditional Patasala structure.",
     longDescription: "A Vedic luminary who formalized the Peetham's scriptural mission, Sri Vimalananda Bharathi laid the foundation for the Veda Patasala and its living tradition of sacred learning.",
     swamiIndex: 1,
-    image: vimalanandaPortrait
+    image: lineageVimalananda
   },
   {
     year: "1950 - 1991",
@@ -800,7 +804,7 @@ const GURU_LINEAGE = [
     year: "1991 - 2002",
     name: "Sri Sivachidananda Bharathi Swamy",
     title: "Third Peethadhipathi",
-    description: "The current Peethadhipathi, bridging ancient Vedic wisdom with modern scientific understanding.",
+    description: "A master of Yoga and Vedanta who guided thousands of seekers towards self-inquiry.",
     longDescription: "A master of Yoga and Vedanta, Sri Sivachidananda Bharathi Swamy guided thousands of seekers inward, kindling the flame of self-inquiry across the Tamil Nadu region.",
     swamiIndex: 3,
     image: sivaChidanandaPortrait
@@ -818,7 +822,7 @@ const GURU_LINEAGE = [
     year: "Successor",
     name: "Sri Datteshwarananda Bharati",
     title: "Uttaradhikari (Successor)",
-    description: "The current Peethadhipathi, bridging ancient Vedic wisdom with modern scientific understanding.",
+    description: "Designated successor, carrying the Guru Parampara of the Peetham forward.",
     longDescription: "Designated successor and embodiment of the unbroken Guru Parampara, Sri Datteshwarananda Bharati carries forward the Peetham's sacred flame into the generations ahead.",
     swamiIndex: 5,
     image: datteshwaranandaImage
@@ -2977,11 +2981,7 @@ export default function App() {
     return PATH_PAGE_MAP[p] || 'home';
   };
 
-  const getSwamiIndexFromPath = () => {
-    const match = window.location.pathname.match(/^\/swami\/(\d+)$/);
-    if (match) return Math.max(0, Math.min(parseInt(match[1], 10), 5));
-    return 0;
-  };
+  const getSwamiIndexFromPath = () => swamiIndexFromPath(window.location.pathname);
 
   const getGallerySlugFromPath = () => {
     const match = window.location.pathname.match(/^\/gallery\/([\w-]+)\/?$/);
@@ -2994,6 +2994,24 @@ export default function App() {
   });
 
   const [heroStyle, setHeroStyle] = useState<'primary' | 'secondary'>('secondary');
+  // Hero layout chosen at /admin: v1 = centred with a dark overlay, v2 = side by side, v3 = carousel.
+  // The last known choice is remembered so returning visitors do not see it change while loading.
+  const [hero, setHero] = useState<{ heroStyle: HeroLayout; heroSlides: HeroSlide[] | null }>(() => {
+    try {
+      const h = JSON.parse(localStorage.getItem('hero-settings') ?? '');
+      if (['v1', 'v2', 'v3'].includes(h?.heroStyle)) return h;
+    } catch { /* nothing saved, or storage blocked */ }
+    return { heroStyle: 'v1', heroSlides: null };
+  });
+  useEffect(() => {
+    fetch('/api/settings').then(r => r.ok ? r.json() : null).then(h => {
+      if (!['v1', 'v2', 'v3'].includes(h?.heroStyle)) return;
+      setHero(h);
+      try { localStorage.setItem('hero-settings', JSON.stringify(h)); } catch { /* storage blocked */ }
+    }).catch(() => { /* keep the default layout */ });
+  }, []);
+  const heroLayout = hero.heroStyle;
+  const heroCentred = heroLayout === 'v1';
 
   // ── Admin auth state ──────────────────────────────────────────────────────────
   const [adminAuthState, setAdminAuthState] = useState<'login' | 'dashboard'>('login');
@@ -3118,7 +3136,7 @@ export default function App() {
   const goToHomePage = () => navigate('/');
   const goToSwamiPage = (index: number) => {
     setSelectedSwamiIndex(index);
-    navigate(`/swami/${index}`);
+    navigate(swamiPath(index));
   };
   const goToAboutPage = () => navigate('/about');
   const goToVisitPage = () => navigate('/visit');
@@ -3250,7 +3268,7 @@ export default function App() {
         description: 'Discover the sacred history and Guru Parampara of Sri Siddheswari Peetham, from Sri Mounaswamy to the current Peethadhipathi Sri Siddheswarananda Bharathi Swamy.',
       },
       swami: {
-        title: `Sri ${GURU_LINEAGE[selectedSwamiIndex]?.name || 'Swamiji'} | Guru Parampara - Sri Siddheswari Peetham`,
+        title: `${GURU_LINEAGE[selectedSwamiIndex]?.name || 'Swamiji'} | Guru Parampara - Sri Siddheswari Peetham`,
         description: `Learn about ${GURU_LINEAGE[selectedSwamiIndex]?.name || 'Swamiji'} of Sri Siddheswari Peetham. ${GURU_LINEAGE[selectedSwamiIndex]?.description || ''}`,
       },
       visit: {
@@ -3283,7 +3301,7 @@ export default function App() {
       },
     };
     const info = pages[page] || defaults;
-    const resolvedPath = page === 'home' ? '/' : page === 'swami' ? `/swami/${selectedSwamiIndex}` : page === 'booking-status' ? '/bookings' : `/${page}`;
+    const resolvedPath = page === 'home' ? '/' : page === 'swami' ? swamiPath(selectedSwamiIndex) : page === 'booking-status' ? '/bookings' : `/${page}`;
     return { ...defaults, ...info, url: `${baseUrl}${resolvedPath}` };
   }, [page, selectedSwamiIndex, baseUrl]);
 
@@ -3643,7 +3661,11 @@ export default function App() {
           <div className="relative z-10 bg-warm-cream shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
             {/* Hero Section */}
             <AnimatePresence mode="wait">
-              {heroStyle === 'primary' ? (
+              {heroLayout === 'v3' ? (
+                <motion.div key="hero-carousel" id="home" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.6 }}>
+                  <HeroCarousel slides={hero.heroSlides?.length ? hero.heroSlides : DEFAULT_SLIDES} />
+                </motion.div>
+              ) : heroStyle === 'primary' ? (
                 <motion.section
                   key="hero-primary"
                   id="home"
@@ -3722,26 +3744,27 @@ export default function App() {
                   exit={{ opacity: 0, scale: 0.98 }}
                   transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
                   onMouseMove={handleHeroMouse}
-                  className="relative min-h-[100svh] pt-24 pb-32 flex items-center justify-center lg:justify-start overflow-hidden bg-neutral-950"
+                  className={`relative min-h-[100svh] pt-24 pb-32 flex items-center justify-center overflow-hidden bg-neutral-950 ${heroCentred ? '' : 'lg:justify-start'}`}
                 >
-                  {/* Swami and gopuram from the Peetham logo: beside the text on computers, above it on phones */}
+                  {/* Swami and gopuram from the Peetham logo: above the text on phones; on computers, beside it (v2) */}
                   <div
                     role="img"
                     aria-label="Swami seated in meditation before the temple gopuram, as in the Peetham logo"
-                    className="absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)] brightness-[0.8]"
+                    className={`absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)] brightness-[0.8] ${heroCentred ? 'lg:hidden' : ''}`}
                     style={{ backgroundImage: `url(${heroSwami})` }}
                   />
-                  {/* Same picture at full brightness, revealed around the cursor */}
+                  {/* Same picture revealed around the cursor: the whole background in v1, a brighter glow in v2 */}
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 hidden lg:block pointer-events-none"
                     style={{
-                      WebkitMaskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, transparent 100%)`,
-                      maskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, transparent 100%)`
+                      WebkitMaskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, ${heroCentred ? 'rgba(0,0,0,0.3) 50%, ' : ''}transparent 100%)`,
+                      maskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, ${heroCentred ? 'rgba(0,0,0,0.3) 50%, ' : ''}transparent 100%)`
                     }}
                   >
-                    <div className="absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)]" style={{ backgroundImage: `url(${heroSwami})` }} />
+                    <div className={heroCentred ? 'absolute inset-0 bg-cover bg-center' : 'absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)]'} style={{ backgroundImage: `url(${heroSwami})` }} />
                   </div>
+                  {heroCentred && <div className="absolute inset-0 hidden lg:block bg-black/60 pointer-events-none" />}
 
                   {/* Falling sacred particles */}
                   <div className="absolute inset-0 z-[2] pointer-events-none">
@@ -3749,7 +3772,7 @@ export default function App() {
                   </div>
 
                   {/* Main content */}
-                  <div className="relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl pt-[90vw] sm:pt-[64vw] lg:pt-0 lg:w-[46%] lg:pl-[4vw]">
+                  <div className={`relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl pt-[90vw] sm:pt-[64vw] lg:pt-0 ${heroCentred ? '' : 'lg:w-[46%] lg:pl-[4vw]'}`}>
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}
@@ -3858,16 +3881,19 @@ export default function App() {
                             ref={(el) => { guruCardRefs.current[index] = el; }}
                           >
                             <div className="h-[54vh] w-[88%] md:w-[75%] lg:w-full mx-auto rounded-[32px] overflow-hidden relative shadow-[0_20px_60px_rgba(0,0,0,0.1)] group/card border border-white/5">
+                              {/* Soft copy fills the card; the portrait itself is shown whole, beside the text on computers */}
+                              <img src={guru.image} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-125 object-cover blur-2xl" />
+                              <div className="absolute inset-0 bg-neutral-900/70" />
                               <img
                                 src={guru.image}
                                 alt={guru.name}
                                 loading="lazy"
-                                className="absolute inset-0 w-full h-full object-cover object-top transition-all duration-[1.5s] group-hover/card:scale-110 group-hover/card:rotate-1"
+                                className="absolute inset-x-0 top-0 h-[72%] w-full object-cover object-top [mask-image:linear-gradient(to_bottom,black_65%,transparent)] lg:left-auto lg:right-0 lg:h-full lg:w-[54%] lg:[mask-image:linear-gradient(to_right,transparent,black_22%)]"
                                 referrerPolicy="no-referrer"
                               />
-                              <div className="absolute inset-0 bg-gradient-to-t from-neutral-900/90 via-neutral-900/30 to-transparent" />
+                              <div className="absolute inset-0 bg-gradient-to-t from-neutral-900 via-neutral-900/60 via-45% to-transparent to-70% lg:hidden" />
 
-                              <div className="absolute inset-x-0 bottom-0 p-8 md:p-10">
+                              <div className="absolute inset-x-0 bottom-0 p-6 md:p-10 lg:right-auto lg:top-0 lg:flex lg:w-[50%] lg:items-center">
                                 <motion.div
                                   initial={{ opacity: 0, y: 30 }}
                                   whileInView={{ opacity: 1, y: 0 }}
@@ -3883,11 +3909,12 @@ export default function App() {
                                     {guru.description}
                                   </p>
                                   {/* Mobile-only Read More */}
-                                  <button
-                                    onClick={() => goToSwamiPage(index)}
+                                  <a
+                                    href={swamiPath(index)}
+                                    onClick={(e) => { e.preventDefault(); goToSwamiPage(index); }}
                                     className="lg:hidden inline-flex items-center gap-2 mt-5 text-spiritual-gold font-ui text-[10px] tracking-[0.2em] uppercase font-semibold hover:opacity-80 transition-opacity"
                                   > Read more about Swami<ChevronRight size={13} />
-                                  </button>
+                                  </a>
                                 </motion.div>
                               </div>
 
@@ -3938,11 +3965,12 @@ export default function App() {
                               <p className="text-neutral-600 text-sm leading-relaxed font-sans">
                                 {GURU_LINEAGE[activeGuruIndex].longDescription}
                               </p>
-                              <button
-                                onClick={() => goToSwamiPage(activeGuruIndex)}
+                              <a
+                                href={swamiPath(activeGuruIndex)}
+                                onClick={(e) => { e.preventDefault(); goToSwamiPage(activeGuruIndex); }}
                                 className="inline-flex items-center gap-2 mt-7 text-sacred-red font-ui text-[10px] tracking-[0.2em] uppercase font-semibold hover:gap-3 transition-all duration-200"
                               > Read more about Swami<ChevronRight size={13} />
-                              </button>
+                              </a>
                             </motion.div>
                           </AnimatePresence>
                         </div>
@@ -4116,7 +4144,7 @@ export default function App() {
           <div>
             <h4 className="font-ui text-[10px] tracking-[0.25em] uppercase text-spiritual-gold/80 font-semibold mb-4">Dharma</h4>
             <ul className="space-y-3">
-              <li><a href="/swami" onClick={(e) => { e.preventDefault(); goToSwamiPage(0); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Swamiji</a></li>
+              <li><a href={swamiPath(0)} onClick={(e) => { e.preventDefault(); goToSwamiPage(0); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Swamiji</a></li>
               <li><a href="/teachings" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#teachings'; navigate('/'); } else document.querySelector('#teachings')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Teachings</a></li>
               <li><a href="/discourses" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#discourses'; navigate('/'); } else document.querySelector('#discourses')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Discourses</a></li>
               <li><a href="/deities" onClick={(e) => { e.preventDefault(); if (page !== 'home') { pendingScrollTarget.current = '#deities'; navigate('/'); } else document.querySelector('#deities')?.scrollIntoView({ behavior: 'smooth' }); }} className="text-warm-cream/40 hover:text-warm-cream/80 transition-colors text-sm">Deities</a></li>

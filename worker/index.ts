@@ -5,10 +5,12 @@
  *          GET  /api/availability?from=&to=       booked counts per slot (numbers only)
  *          POST /api/bookings                     booking request (always "unpaid")
  *          POST /api/bookings/lookup              one booking; needs its number AND phone
+ *          GET  /api/settings                     site settings shown to visitors
+ *          GET  /api/media/:id                    uploaded carousel picture
  *          POST /api/donations                    donation pledge (always "unpaid")
  * Admin:   POST /api/admin/login | logout | password, GET /api/admin/me
  *          GET  /api/admin/bookings | donations,  PATCH /api/admin/bookings/:id | donations/:id
- *          PATCH /api/admin/sevas/:id | slots/:id
+ *          PATCH /api/admin/sevas/:id | slots/:id | settings, POST /api/admin/media
  *          GET/POST /api/admin/users, DELETE /api/admin/users/:id   (super_admin only)
  *
  * No card, UPI or bank details are accepted anywhere: payment needs a real gateway.
@@ -96,6 +98,71 @@ async function catalog(env: Env) {
     sevas: s.results.map(x => ({ ...x, slotIds: ss.results.filter(r => r.seva_id === x.id).map(r => r.slot_id) })),
     slots: sl.results,
   });
+}
+const HERO_STYLES = ['v1', 'v2', 'v3'] as const;
+async function settings(env: Env) {
+  const { results } = await env.DB.prepare("SELECT key, value FROM settings WHERE key IN ('hero_style', 'hero_slides')").all<{ key: string; value: string }>();
+  const get = (k: string) => results.find(r => r.key === k)?.value;
+  const style = get('hero_style'), slides = get('hero_slides');
+  return json({ heroStyle: HERO_STYLES.includes(style as 'v1') ? style : 'v1', heroSlides: slides ? JSON.parse(slides) : null });
+}
+const matching = (v: unknown, re: RegExp, label: string) => typeof v === 'string' && re.test(v) ? v : bad(`Check the ${label}.`);
+function cleanSlide(x: Body, n: number) {
+  const where = `on slide ${n + 1}`;
+  const color = (v: unknown) => matching(v, /^#[0-9a-f]{6}$/i, `colours ${where}`);
+  const ctaOn = x.ctaOn === true;
+  return {
+    id: matching(x.id, /^[\w-]{1,40}$/, `slide ${n + 1}`),
+    image: matching(x.image, /^(builtin:[a-z-]{1,40}|\/api\/media\/[a-f0-9]{32})$/, `picture ${where}`), imageAlt: text(x.imageAlt, 160),
+    side: oneOf(x.side, ['left', 'right', 'full'] as const, 'picture position'), focus: oneOf(x.focus, ['top', 'center', 'bottom'] as const, 'picture focus'),
+    gradient: oneOf(x.gradient, ['full', 'half', 'minimal', 'none'] as const, 'gradient'),
+    color1: color(x.color1), color2: color(x.color2), textColor: color(x.textColor),
+    tagline: text(x.tagline, 80), title: text(x.title, 100), description: text(x.description, 400),
+    tags: (Array.isArray(x.tags) ? x.tags : []).slice(0, 6).map(t => text(t, 30)).filter(Boolean),
+    ctaOn, ctaLabel: ctaOn ? text(x.ctaLabel, 40, `Button text ${where}`) : text(x.ctaLabel, 40),
+    // Only safe kinds of link: this site, https, phone or email
+    ctaHref: ctaOn ? matching(text(x.ctaHref, 300), /^(\/(?![\/\\])\S*|#\S+|https:\/\/\S+|tel:[+\d]+|mailto:\S+)$/, `button link ${where}. Use /page, https://, tel: or mailto`) : '/contact',
+    ctaStyle: oneOf(x.ctaStyle, ['solid', 'outline', 'text'] as const, 'button style'), ctaColor: color(x.ctaColor), ctaTextColor: color(x.ctaTextColor),
+  };
+}
+async function saveSettings(req: Request, env: Env, me: Admin) {
+  const b = await body(req), values: Record<string, string> = {};
+  if ('heroStyle' in b) values.hero_style = oneOf(b.heroStyle, HERO_STYLES, 'homepage style');
+  if ('heroSlides' in b) {
+    const list = Array.isArray(b.heroSlides) ? b.heroSlides as Body[] : [];
+    if (list.length < 1 || list.length > 8) bad('Use between 1 and 8 slides.');
+    values.hero_slides = JSON.stringify(list.map((x, n) => cleanSlide(x && typeof x === 'object' ? x : {}, n)));
+  }
+  if (!Object.keys(values).length) bad('Nothing to update.');
+  const now = new Date();
+  await env.DB.batch([
+    ...Object.entries(values).map(([k, v]) => env.DB.prepare(`INSERT INTO settings (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`).bind(k, v, me.email, now.toISOString())),
+    // Uploads that no saved slide uses are removed after a day
+    env.DB.prepare("DELETE FROM media WHERE created_at < ? AND instr(COALESCE((SELECT value FROM settings WHERE key = 'hero_slides'), ''), id) = 0").bind(now.getTime() - 86_400_000),
+  ]);
+  return settings(env);
+}
+async function uploadMedia(req: Request, env: Env, me: Admin) {
+  await limit(req, env, 'upload', 60, 60);
+  if (Number(req.headers.get('content-length')) > 750_000) throw new HttpError(413, 'This picture is too large.');
+  const data = new Uint8Array(await req.arrayBuffer());
+  if (data.length > 750_000) throw new HttpError(413, 'This picture is too large.');
+  // Decide the type from the file itself, not from what the browser claims
+  const ascii = (from: number, to: number) => String.fromCharCode(...data.slice(from, to));
+  const type = ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP' ? 'image/webp' : data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff ? 'image/jpeg' : bad('Upload a JPG, PNG or WebP picture.');
+  const id = randomHex(16);
+  await env.DB.prepare('INSERT INTO media (id, type, data, created_by, created_at) VALUES (?, ?, ?, ?, ?)').bind(id, type, data.buffer, me.email, Date.now()).run();
+  return json({ url: `/api/media/${id}` }, 201);
+}
+async function media(req: Request, env: Env, ctx: ExecutionContext, id: string) {
+  const cached = await caches.default.match(req.url);
+  if (cached) return cached;
+  const row = await env.DB.prepare('SELECT type, data FROM media WHERE id = ?').bind(id).first<{ type: string; data: number[] }>();
+  if (!row) throw new HttpError(404, 'Not found.');
+  const res = new Response(new Uint8Array(row.data), { headers: { 'content-type': row.type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff' } });
+  ctx.waitUntil(caches.default.put(req.url, res.clone()));
+  return res;
 }
 async function availability(url: URL, env: Env) {
   const from = url.searchParams.get('from') ?? '', to = url.searchParams.get('to') ?? '';
@@ -250,13 +317,14 @@ async function users(req: Request, env: Env, me: Admin, id?: number) {
   throw new HttpError(405, 'Method not allowed.');
 }
 
-async function api(req: Request, env: Env, url: URL): Promise<Response> {
+async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Promise<Response> {
   const route = `${req.method} ${url.pathname.slice(4).replace(/\/$/, '')}`;
   // Other websites may not send changes using a signed-in admin's browser
   const origin = req.headers.get('origin');
   if (req.method !== 'GET' && origin && origin !== url.origin) throw new HttpError(403, 'Request blocked.');
   switch (route) {
     case 'GET /catalog': return catalog(env);
+    case 'GET /settings': return settings(env);
     case 'GET /availability': return availability(url, env);
     case 'POST /bookings': return createBooking(req, env);
     case 'POST /bookings/lookup': return lookupBooking(req, env);
@@ -268,10 +336,14 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
       return json({ ok: true }, 200, cookie('', 0));
     }
   }
+  const picture = route.match(/^GET \/media\/([a-f0-9]{32})$/);
+  if (picture) return media(req, env, ctx, picture[1]);
   if (!url.pathname.startsWith('/api/admin/')) throw new HttpError(404, 'Not found.');
   const me = await requireAdmin(req, env);
   switch (route) {
     case 'GET /admin/me': return json({ user: me });
+    case 'PATCH /admin/settings': return saveSettings(req, env, me);
+    case 'POST /admin/media': return uploadMedia(req, env, me);
     case 'POST /admin/password': return changePassword(req, env, me);
     case 'GET /admin/bookings': return listBookings(url, env);
     case 'GET /admin/donations': return json({ donations: (await env.DB.prepare('SELECT * FROM donations ORDER BY created_at DESC LIMIT 500').all()).results });
@@ -288,10 +360,10 @@ async function api(req: Request, env: Env, url: URL): Promise<Response> {
 }
 
 export default {
-  async fetch(req, env): Promise<Response> {
+  async fetch(req, env, ctx): Promise<Response> {
     const url = new URL(req.url);
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
-    try { return await api(req, env, url); }
+    try { return await api(req, env, url, ctx); }
     catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
       console.error('API error', req.method, url.pathname, String(e));

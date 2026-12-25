@@ -12,6 +12,11 @@ import vimalanandaPortrait from '../assets/guru-lineage/vimalananda-bharati-port
 import trivikramaPortrait from '../assets/guru-lineage/trivikrama-ramananda-standing.jpg';
 import sivaChidanandaPortrait from '../assets/guru-lineage/siva-chidananda-standing.jpg';
 import peethadhipathiImage from '../assets/guru-lineage/peethadhipathi-updated.webp';
+import swamijiAsana from '../assets/gallery/datteshwarananda/seated-on-asana.webp';
+import swamijiSeated from '../assets/gallery/datteshwarananda/seated-portrait.webp';
+import swamijiDanda from '../assets/gallery/datteshwarananda/standing-with-danda.webp';
+import swamijiKamandalu from '../assets/gallery/datteshwarananda/standing-with-kamandalu.webp';
+import { swamiPath } from '../lib/swamis';
 import datteshwaranandaImage from '../assets/guru-lineage/datteshwarananda-final.jpg';
 
 /* ─── Data ──────────────────────────────────────────────── */
@@ -38,7 +43,7 @@ interface SwamiData {
   pullQuote: string;
   story: string[];
   contributions: Contribution[];
-  gallery: { image: string; caption: string }[];
+  gallery: { image: string; caption: string; portrait?: boolean }[];
   image: string;
 }
 
@@ -263,6 +268,10 @@ const SWAMI_FULL_DATA: SwamiData[] = [
     ],
     gallery: [
       { image: datteshwaranandaImage, caption: 'H.H Sri Datteshwarananda Bharati Swamy' },
+      { image: swamijiAsana, caption: 'Sri Datteshwarananda Bharati Swamy seated on the asana', portrait: true },
+      { image: swamijiSeated, caption: 'Sri Datteshwarananda Bharati Swamy with danda and kamandalu', portrait: true },
+      { image: swamijiDanda, caption: 'Sri Datteshwarananda Bharati Swamy holding the danda', portrait: true },
+      { image: swamijiKamandalu, caption: 'Sri Datteshwarananda Bharati Swamy standing with danda and kamandalu', portrait: true },
     ],
     image: datteshwaranandaImage,
   },
@@ -830,7 +839,7 @@ export default function SwamyPage({ swamiIndex, onBack, onSelectSwami, onDonate 
                   className={i === 0 ? 'col-span-2 md:col-span-2 row-span-1' : ''}
                 >
                   <div className="relative overflow-hidden rounded-xl group cursor-pointer"
-                    style={{ aspectRatio: i === 0 ? '16/9' : i % 3 === 2 ? '3/4' : '4/3' }}
+                    style={{ aspectRatio: item.portrait ? '3/4' : i === 0 ? '16/9' : i % 3 === 2 ? '3/4' : '4/3' }}
                   >
                     <img
                       src={item.image}
@@ -874,8 +883,9 @@ export default function SwamyPage({ swamiIndex, onBack, onSelectSwami, onDonate 
                   const isPast = i < activeIndex;
                   return (
                     <FadeIn key={i} delay={i * 0.06}>
-                      <button
-                        onClick={() => handleSelect(i)}
+                      <a
+                        href={swamiPath(i)}
+                        onClick={(e) => { e.preventDefault(); handleSelect(i); }}
                         className={`flex md:flex-col items-center gap-4 md:gap-3 text-left md:text-center group outline-none w-full md:w-auto`}
                       >
                         <div
@@ -899,7 +909,7 @@ export default function SwamyPage({ swamiIndex, onBack, onSelectSwami, onDonate 
                             {s.name.replace('Sri ', '')}
                           </p>
                         </div>
-                      </button>
+                      </a>
                     </FadeIn>
                   );
                 })}

@@ -100,6 +100,15 @@ const ALBUM_META: AlbumMeta[] = [
     cover: 'img-0044',
   },
   {
+    slug: 'sri-datteshwarananda-bharati',
+    title: 'Sri Datteshwarananda Bharati Swamy',
+    subtitle: 'Portraits of H.H. Sri Datteshwarananda Bharati Swamy.',
+    category: 'parampara',
+    source: { kind: 'gallery-folder', folder: 'datteshwarananda' },
+    captions: 'filename',
+    cover: 'seated-on-asana',
+  },
+  {
     slug: 'peethadhipathis',
     title: 'Peethadhipathi Parampara',
     subtitle:

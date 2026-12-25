@@ -13,8 +13,38 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://srisiddheshwaripeetham.com/swami</loc>
-    <lastmod>2026-07-15</lastmod>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-mouna-swamy</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-vimalananda-bharathi</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-trivikrama-ramananda-bharathi</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-sivachidananda-bharathi-swamy</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-siddheswarananda-bharati-swamy</loc>
+    <lastmod>2026-12-25</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>https://srisiddheshwaripeetham.com/swami/sri-datteshwarananda-bharati</loc>
+    <lastmod>2026-12-25</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>

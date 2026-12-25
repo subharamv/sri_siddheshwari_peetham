@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useMemo } from 'react';
-import { supabase } from '../lib/supabase';
+import { Booking, getBookings, indiaToday, setAttendance, setBookingPaid } from '../lib/adminApi';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   Search, RefreshCw, ChevronDown, ChevronUp, Loader2,
@@ -9,33 +9,12 @@ import {
 
 // ── Types ───────────────────────────────────────────────────────────────
 
-interface Booking {
-  id: string;
-  devotee_phone: string;
-  seva_date: string;
-  seva_date_iso: string | null;
-  seva_type: string;
-  slot_id: string | null;
-  slot_time: string | null;
-  slot_name: string | null;
-  slot_price: number;
-  family_members: string[];
-  total: number;
-  payment_method: string;
-  payment_status: string;
-  attendance_status: string;
-  checked_in_at: string | null;
-  created_at: string;
-  devotee?: { name: string; email: string; city: string; state: string };
-  booking_deity_sevas?: { deity_name: string; seva_name: string; price: number }[];
-}
-
 type BookingTab = 'active' | 'completed' | 'online_active';
 type DateFilter = 'all' | 'today' | 'yesterday' | 'past7' | 'month' | 'custom';
 type ViewMode = 'list' | 'calendar';
 
 const BOOKING_TABS: { id: BookingTab; label: string; desc: string }[] = [
-  { id: 'active', label: 'Active Bookings', desc: 'Confirmed · Pending attendance' },
+  { id: 'active', label: 'Active Bookings', desc: 'Not yet attended' },
   { id: 'completed', label: 'Completed / Attended', desc: 'Attended or absent' },
   { id: 'online_active', label: 'Online Seva Active', desc: 'Online sevas · Not yet attended' },
 ];
@@ -54,7 +33,7 @@ const DAY_LABELS_SHORT = ['Su','Mo','Tu','We','Th','Fr','Sa'];
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
-function isoToday() { return new Date().toISOString().split('T')[0]; }
+const isoToday = indiaToday;
 function isoOffset(days: number) {
   const d = new Date();
   d.setDate(d.getDate() + days);
@@ -68,7 +47,7 @@ function isoMonthStart() {
 function exportCSV(rows: Booking[], filename: string) {
   const headers = [
     'Booking ID','Devotee Name','Phone','Email','Seva Date','Type',
-    'Slot Time','Slot Name','Slot Price','Total','Payment Status',
+    'Slot Time','Slot Name','Total','Payment Status',
     'Attendance Status','Sevas','Booked At',
   ];
   const data = rows.map(b => [
@@ -80,7 +59,6 @@ function exportCSV(rows: Booking[], filename: string) {
     b.seva_type,
     b.slot_time ?? '',
     b.slot_name ?? '',
-    b.slot_price,
     b.total,
     b.payment_status,
     b.attendance_status,
@@ -105,9 +83,9 @@ function exportCSV(rows: Booking[], filename: string) {
 
 const AttendanceBadge = ({ status }: { status: string }) => {
   const map: Record<string, { bg: string; text: string; label: string }> = {
-    attended: { bg: '#14532d22', text: '#4ade80', label: 'Attended' },
-    not_attended: { bg: '#7f1d1d22', text: '#f87171', label: 'Absent' },
-    pending: { bg: '#78350f22', text: '#fbbf24', label: 'Pending' },
+    attended: { bg: '#14532d22', text: 'var(--at-ok)', label: 'Attended' },
+    not_attended: { bg: '#7f1d1d22', text: 'var(--at-bad)', label: 'Absent' },
+    pending: { bg: '#78350f22', text: 'var(--at-warn)', label: 'Pending' },
   };
   const c = map[status] ?? map.pending;
   return (
@@ -120,7 +98,7 @@ const AttendanceBadge = ({ status }: { status: string }) => {
 const PaymentBadge = ({ status }: { status: string }) => {
   const ok = status === 'confirmed';
   return (
-    <span className="px-2 py-0.5 rounded-full font-ui text-[10px] tracking-wider uppercase" style={{ background: ok ? '#14532d22' : '#78350f22', color: ok ? '#4ade80' : '#fbbf24' }}>
+    <span className="px-2 py-0.5 rounded-full font-ui text-[10px] tracking-wider uppercase" style={{ background: ok ? '#14532d22' : '#78350f22', color: ok ? 'var(--at-ok)' : 'var(--at-warn)' }}>
       {ok ? 'Confirmed' : status}
     </span>
   );
@@ -162,10 +140,7 @@ function BookingCalendar({
 
   const updateAttendance = async (id: string, status: string) => {
     setUpdatingId(id);
-    await supabase.from('seva_bookings').update({
-      attendance_status: status,
-      checked_in_at: status === 'attended' ? new Date().toISOString() : null,
-    }).eq('id', id);
+    if (!await setAttendance(id, status)) { setUpdatingId(null); return; }
     setLocalBookings(prev => prev.map(b => b.id === id
       ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null }
       : b
@@ -558,11 +533,7 @@ export default function PaginatedBookings() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await supabase
-        .from('seva_bookings')
-        .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
-        .order('created_at', { ascending: false });
-      setBookings((data as Booking[]) ?? []);
+      setBookings(await getBookings());
     } finally {
       setLoading(false);
     }
@@ -573,10 +544,7 @@ export default function PaginatedBookings() {
   const updateAttendance = async (id: string, status: string) => {
     setUpdatingId(id);
     try {
-      await supabase.from('seva_bookings').update({
-        attendance_status: status,
-        checked_in_at: status === 'attended' ? new Date().toISOString() : null,
-      }).eq('id', id);
+      if (!await setAttendance(id, status)) return;
       setBookings(prev => prev.map(b => b.id === id
         ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null }
         : b
@@ -584,6 +552,13 @@ export default function PaginatedBookings() {
     } finally {
       setUpdatingId(null);
     }
+  };
+
+  const togglePaid = async (b: Booking) => {
+    const paid = b.payment_status !== 'confirmed';
+    setUpdatingId(b.id);
+    if (await setBookingPaid(b.id, paid)) setBookings(prev => prev.map(x => x.id === b.id ? { ...x, payment_status: paid ? 'confirmed' : 'unpaid' } : x));
+    setUpdatingId(null);
   };
 
   // ── Date filtering ────────────────────────────────────────
@@ -608,7 +583,7 @@ export default function PaginatedBookings() {
   // ── Tab + search + type + status filtering ────────────────
   const tabFiltered = dateFiltered.filter(b => {
     if (activeTab === 'active')
-      return b.payment_status === 'confirmed' && b.attendance_status === 'pending';
+      return b.status !== 'cancelled' && b.attendance_status === 'pending';
     if (activeTab === 'completed')
       return b.attendance_status === 'attended' || b.attendance_status === 'not_attended';
     if (activeTab === 'online_active')
@@ -627,7 +602,7 @@ export default function PaginatedBookings() {
   });
 
   const tabCount = (tab: BookingTab) => dateFiltered.filter(b => {
-    if (tab === 'active') return b.payment_status === 'confirmed' && b.attendance_status === 'pending';
+    if (tab === 'active') return b.status !== 'cancelled' && b.attendance_status === 'pending';
     if (tab === 'completed') return b.attendance_status === 'attended' || b.attendance_status === 'not_attended';
     if (tab === 'online_active') return b.seva_type === 'online' && b.attendance_status !== 'attended';
     return false;
@@ -796,7 +771,7 @@ export default function PaginatedBookings() {
                   className="flex-1 flex flex-col items-center gap-0.5 px-3 py-2.5 rounded-lg transition-all"
                   style={{
                     background: active ? 'var(--at-nav-active)' : 'transparent',
-                    color: active ? '#A02D23' : 'var(--at-text-muted)',
+                    color: active ? 'var(--at-accent)' : 'var(--at-text-muted)',
                   }}
                 >
                   <span className="font-ui text-[10px] tracking-widest uppercase leading-tight text-center">{tab.label}</span>
@@ -851,7 +826,7 @@ export default function PaginatedBookings() {
               >
                 <option value="all">All Payment</option>
                 <option value="confirmed">Confirmed</option>
-                <option value="pending">Pending</option>
+                <option value="unpaid">Unpaid</option>
               </select>
             )}
           </div>
@@ -950,6 +925,14 @@ export default function PaginatedBookings() {
                                     </button>
                                   );
                                 })}
+                                <button
+                                  onClick={() => togglePaid(b)}
+                                  disabled={updatingId === b.id}
+                                  className="mt-2 px-4 py-2 rounded-lg font-ui text-xs tracking-widest uppercase text-warm-cream border transition-all disabled:opacity-40"
+                                  style={{ borderColor: 'var(--at-border-input)' }}
+                                >
+                                  {b.payment_status === 'confirmed' ? 'Mark as unpaid' : 'Mark payment received'}
+                                </button>
                               </div>
                             </div>
                           </div>

@@ -61,8 +61,6 @@ import SpiritualChatbot from './components/SpiritualChatbot';
 import SevaBookingModal from './components/SevaBookingModal';
 import VirtualTourMap from './components/VirtualTourMap';
 import BookingStatusPage from './components/BookingStatusPage';
-import AdminLoginPage from './components/AdminLoginPage';
-import AdminDashboardPage from './components/AdminDashboardPage';
 import CardNav from './components/CardNav';
 import LanguageSwitcher, { reapplyGoogleTranslate } from './components/LanguageSwitcher';
 import { supabase } from './lib/supabase';
@@ -95,6 +93,7 @@ import mounasamadhiImage from './assets/guru-lineage/mounaswamy-samadhi-mandir.j
 import himalaya from './assets/home/himalaya.jpg';
 import swamiMeditation from './assets/home/swami_meditation.webp';
 import heroSwami from './assets/home/hero-swami-logo.webp';
+import heroSwamiWide from './assets/home/hero-swami-wide.webp';
 import lineageVimalananda from './assets/home/lineage-vimalananda.webp';
 import meditationNewImg from './assets/home/meditation-new.webp';
 import pathalingaCaves from './assets/shared/pathalinga_caves.jpg';
@@ -3643,20 +3642,6 @@ export default function App() {
             onSelectAlbum={goToGalleryAlbum}
             onCloseAlbum={goToGalleryPage}
           />
-        ) : ONLINE_SERVICES && page === 'admin' ? (
-          adminAuthState === 'dashboard' && adminProfile ? (
-            <AdminDashboardPage
-              profile={adminProfile}
-              onLogout={handleAdminLogout}
-              onBack={goToHomePage}
-            />
-          ) : (
-            <AdminLoginPage onLoginSuccess={() => {
-              supabase.auth.getSession().then(({ data: { session } }) => {
-                if (session) checkAdminProfile(session.user.id);
-              });
-            }} />
-          )
         ) : (
           <div className="relative z-10 bg-warm-cream shadow-[0_20px_50px_rgba(0,0,0,0.5)]">
             {/* Hero Section */}
@@ -3750,10 +3735,12 @@ export default function App() {
                   <div
                     role="img"
                     aria-label="Swami seated in meditation before the temple gopuram, as in the Peetham logo"
-                    className={`absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)] brightness-[0.8] ${heroCentred ? 'lg:hidden' : ''}`}
+                    className={`absolute left-1/2 top-0 aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)] brightness-[0.8] ${heroCentred ? 'w-full sm:w-[78vw] sm:[mask-image:linear-gradient(to_bottom,black_70%,transparent_97%),linear-gradient(to_right,transparent,black_22%,black_78%,transparent)] sm:[mask-composite:intersect] lg:hidden' : 'w-[125vw] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%]'}`}
                     style={{ backgroundImage: `url(${heroSwami})` }}
                   />
-                  {/* Same picture revealed around the cursor: the whole background in v1, a brighter glow in v2 */}
+                  {/* v1 on computers: the wide painting across the whole section, dimmed; darkest behind the text */}
+                  {heroCentred && <div aria-hidden="true" className="absolute inset-0 hidden lg:block bg-cover bg-center brightness-[0.6]" style={{ backgroundImage: `url(${heroSwamiWide})` }} />}
+                  {/* Same picture, brighter around the cursor */}
                   <div
                     aria-hidden="true"
                     className="absolute inset-0 hidden lg:block pointer-events-none"
@@ -3762,9 +3749,13 @@ export default function App() {
                       maskImage: `radial-gradient(circle 450px at ${mousePos.x}% ${mousePos.y}%, black 0%, ${heroCentred ? 'rgba(0,0,0,0.3) 50%, ' : ''}transparent 100%)`
                     }}
                   >
-                    <div className={heroCentred ? 'absolute inset-0 bg-cover bg-center' : 'absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)]'} style={{ backgroundImage: `url(${heroSwami})` }} />
+                    {heroCentred ? (
+                      <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url(${heroSwamiWide})` }} />
+                    ) : (
+                      <div className="absolute left-1/2 top-0 w-[125vw] aspect-square -translate-x-1/2 bg-cover bg-center [mask-image:linear-gradient(to_bottom,black_70%,transparent_97%)] sm:w-full sm:aspect-[5/4] sm:bg-[center_60%] lg:bg-center lg:left-auto lg:right-0 lg:top-0 lg:h-full lg:w-[60%] lg:max-w-none lg:aspect-auto lg:translate-x-0 lg:[mask-image:linear-gradient(to_right,transparent,black_32%)]" style={{ backgroundImage: `url(${heroSwami})` }} />
+                    )}
                   </div>
-                  {heroCentred && <div className="absolute inset-0 hidden lg:block bg-black/60 pointer-events-none" />}
+                  {heroCentred && <div className="absolute inset-0 hidden lg:block pointer-events-none bg-[radial-gradient(ellipse_48%_62%_at_50%_50%,rgba(0,0,0,0.72)_45%,rgba(0,0,0,0.25)_100%)]" />}
 
                   {/* Falling sacred particles */}
                   <div className="absolute inset-0 z-[2] pointer-events-none">
@@ -3772,7 +3763,7 @@ export default function App() {
                   </div>
 
                   {/* Main content */}
-                  <div className={`relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl pt-[90vw] sm:pt-[64vw] lg:pt-0 ${heroCentred ? '' : 'lg:w-[46%] lg:pl-[4vw]'}`}>
+                  <div className={`relative z-20 text-center px-4 max-w-4xl drop-shadow-2xl lg:pt-0 ${heroCentred ? 'pt-[78vw] sm:pt-[62vw]' : 'pt-[90vw] sm:pt-[64vw] lg:w-[46%] lg:pl-[4vw]'}`}>
                     <motion.div
                       initial={{ opacity: 0, scale: 0.9 }}
                       animate={{ opacity: 1, scale: 1 }}

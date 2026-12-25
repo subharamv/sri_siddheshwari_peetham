@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { supabase } from '../lib/supabase';
+import { addSlot as createSlot, getCatalog, Slot, updateSlot } from '../lib/adminApi';
 import {
   Loader2, RefreshCw, Edit2, Save, Ban, ToggleRight, ToggleLeft,
   Plus, Search, ChevronDown, X, AlertCircle, ChevronUp,
@@ -7,133 +7,22 @@ import {
 
 // ── Types ────────────────────────────────────────────
 
-interface Slot {
-  id: string;
-  time: string;
-  name: string;
-  price: number;
-  sort_order: number;
-  max_bookings: number;
-  is_active: boolean;
-  available_days: number[];
-}
-
-interface Seva {
-  name: string;
-  price: number;
-}
-
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
-
-// ── Seva searchable dropdown ──────────────────────────────────────────────────
-
-function SevaDropdown({
-  sevas,
-  value,
-  onChange,
-  placeholder = 'Search & select seva…',
-}: {
-  sevas: Seva[];
-  value: string;
-  onChange: (s: Seva | null) => void;
-  placeholder?: string;
-}) {
-  const [query, setQuery] = useState('');
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery('');
-      }
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const filtered = query
-    ? sevas.filter(s => s.name.toLowerCase().includes(query.toLowerCase()))
-    : sevas;
-
-  const displayValue = open ? query : value;
-
-  return (
-    <div ref={containerRef} className="relative">
-      <div
-        className="flex items-center gap-2 px-3 py-2 rounded-lg"
-        style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
-      >
-        <Search size={11} className="text-warm-cream/30 flex-shrink-0" />
-        <input
-          value={displayValue}
-          onChange={e => { setQuery(e.target.value); setOpen(true); }}
-          onFocus={() => { setOpen(true); setQuery(''); }}
-          placeholder={placeholder}
-          className="flex-1 min-w-0 bg-transparent focus:outline-none text-xs font-sans text-warm-cream/80 placeholder:text-warm-cream/30"
-        />
-        {value && !open && (
-          <button
-            type="button"
-            onMouseDown={e => { e.preventDefault(); onChange(null); }}
-            className="text-warm-cream/30 hover:text-warm-cream/60 flex-shrink-0"
-          >
-            <X size={11} />
-          </button>
-        )}
-        <ChevronDown
-          size={11}
-          className="text-warm-cream/30 flex-shrink-0 transition-transform duration-150"
-          style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
-        />
-      </div>
-
-      {open && (
-        <div
-          className="absolute z-50 top-full left-0 right-0 mt-1 rounded-lg overflow-hidden shadow-2xl max-h-52 overflow-y-auto"
-          style={{ background: 'var(--at-sidebar-bg)', border: '1px solid var(--at-border-mid)' }}
-        >
-          {sevas.length === 0 ? (
-            <p className="px-3 py-3 text-xs text-warm-cream/40 font-ui tracking-wider">
-              No sevas found — add sevas in the Sevas tab first
-            </p>
-          ) : filtered.length === 0 ? (
-            <p className="px-3 py-2.5 text-xs text-warm-cream/40 font-ui tracking-wider">No match</p>
-          ) : filtered.map(s => (
-            <button
-              key={s.name}
-              onMouseDown={e => { e.preventDefault(); onChange(s); setOpen(false); setQuery(''); }}
-              className="w-full px-3 py-2.5 flex items-center justify-between text-left transition-colors hover:bg-white/5"
-              style={{ background: s.name === value ? 'rgba(160,45,35,0.15)' : 'transparent' }}
-            >
-              <span className="text-xs font-sans text-warm-cream/85 truncate mr-3">{s.name}</span>
-              <span className="text-xs font-sans text-spiritual-gold flex-shrink-0">₹{s.price.toLocaleString('en-IN')}</span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 // ── Main Component ────────────────────────────────────────
 
 export default function PaginatedSlots() {
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [sevas, setSevas] = useState<Seva[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editBuf, setEditBuf] = useState<Partial<Slot>>({});
   const editDaysSet = useMemo(() => new Set(editBuf.available_days ?? []), [editBuf.available_days]);
   const [saving, setSaving] = useState(false);
   const [newSlot, setNewSlot] = useState({
-    time: '', name: '', price: '', max_bookings: '50', is_active: true, available_days: [0,1,2,3,4,5,6],
+    time: '', name: '', max_bookings: '50', is_active: true, available_days: [0,1,2,3,4,5,6],
   });
   const [adding, setAdding] = useState(false);
-  const [showUnmapped, setShowUnmapped] = useState(true);
-  const addFormRef = useRef<HTMLDivElement>(null);
   const [viewMode, setViewMode] = useState<'list' | 'week'>('list');
   const [selectedWeek, setSelectedWeek] = useState(() => {
     const d = new Date();
@@ -146,12 +35,7 @@ export default function PaginatedSlots() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: slotsData }, { data: sevasData }] = await Promise.all([
-        supabase.from('ref_slots').select('*').order('sort_order'),
-        supabase.from('ref_sevas').select('*').order('name'),
-      ]);
-      setSlots((slotsData as Slot[]) ?? []);
-      setSevas((sevasData as Seva[]) ?? []);
+      setSlots((await getCatalog()).slots);
     } finally {
       setLoading(false);
     }
@@ -166,15 +50,8 @@ export default function PaginatedSlots() {
     if (!editingId) return;
     setSaving(true);
     try {
-      const { error } = await supabase.from('ref_slots').update({
-        time: editBuf.time,
-        name: editBuf.name,
-        price: editBuf.price,
-        max_bookings: editBuf.max_bookings,
-        is_active: editBuf.is_active,
-        available_days: editBuf.available_days,
-      }).eq('id', editingId);
-      if (!error) {
+      const { time, name, max_bookings, is_active, available_days } = editBuf;
+      if (await updateSlot(editingId, { time, name, max_bookings, is_active, available_days })) {
         setSlots(prev => prev.map(s => s.id === editingId ? { ...s, ...editBuf } as Slot : s));
         setEditingId(null);
         setEditBuf({});
@@ -185,7 +62,7 @@ export default function PaginatedSlots() {
   };
 
   const toggleActive = async (id: string, current: boolean) => {
-    await supabase.from('ref_slots').update({ is_active: !current }).eq('id', id);
+    if (!await updateSlot(id, { is_active: !current })) return;
     setSlots(prev => prev.map(s => s.id === id ? { ...s, is_active: !current } : s));
   };
 
@@ -195,7 +72,7 @@ export default function PaginatedSlots() {
     const days = slot.available_days.includes(day)
       ? slot.available_days.filter(d => d !== day)
       : [...slot.available_days, day].sort();
-    await supabase.from('ref_slots').update({ available_days: days }).eq('id', id);
+    if (!await updateSlot(id, { available_days: days })) return;
     setSlots(prev => prev.map(s => s.id === id ? { ...s, available_days: days } : s));
   };
 
@@ -206,22 +83,10 @@ export default function PaginatedSlots() {
   };
 
   const addSlot = async () => {
-    if (!newSlot.time || !newSlot.name || !newSlot.price) return;
+    if (!newSlot.time || !newSlot.name) return;
     setAdding(true);
-    const maxOrder = slots.reduce((m, s) => Math.max(m, s.sort_order), 0);
-    const id = `slot-${Date.now()}`;
-    const { error } = await supabase.from('ref_slots').insert({
-      id,
-      time: newSlot.time,
-      name: newSlot.name,
-      price: +newSlot.price,
-      max_bookings: +newSlot.max_bookings,
-      is_active: newSlot.is_active,
-      available_days: newSlot.available_days,
-      sort_order: maxOrder + 1,
-    });
-    if (!error) {
-      setNewSlot({ time: '', name: '', price: '', max_bookings: '50', is_active: true, available_days: [0,1,2,3,4,5,6] });
+    if (await createSlot({ ...newSlot, max_bookings: +newSlot.max_bookings })) {
+      setNewSlot({ time: '', name: '', max_bookings: '50', is_active: true, available_days: [0,1,2,3,4,5,6] });
       load();
     }
     setAdding(false);
@@ -245,19 +110,6 @@ export default function PaginatedSlots() {
   const paginatedSlots = slots.slice((page - 1) * pageSize, page * pageSize);
 
   useEffect(() => { setPage(1); }, [viewMode]);
-
-  const linkedSevaNames = new Set(sevas.map(s => s.name));
-
-  // Sevas that have no slot mapped to them yet
-  const unmappedSevas = useMemo(
-    () => sevas.filter(sv => !slots.some(sl => sl.name === sv.name)),
-    [sevas, slots]
-  );
-
-  const prefillFromSeva = (sv: Seva) => {
-    setNewSlot(p => ({ ...p, name: sv.name, price: String(sv.price) }));
-    addFormRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
   return (
     <div className="space-y-6">
@@ -333,7 +185,6 @@ export default function PaginatedSlots() {
               <div key={s.id} className="rounded-lg p-3" style={{ background: 'var(--at-surface-2)' }}>
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-ui text-xs text-warm-cream/80">{s.time} — {s.name}</span>
-                  <span className="font-sans text-[10px] text-spiritual-gold">₹{s.price}</span>
                 </div>
                 <div className="overflow-x-auto">
                   <div className="grid grid-cols-7 gap-1 min-w-[400px]">
@@ -369,7 +220,7 @@ export default function PaginatedSlots() {
               <table className="w-full text-sm min-w-[760px]">
                 <thead>
                   <tr style={{ background: 'var(--at-table-head)' }}>
-                    {['Time', 'Seva / Slot Name', 'Price (₹)', 'Max', 'Days', 'Status', 'Actions'].map(h => (
+                    {['Time', 'Slot Name', 'Max', 'Days', 'Status', 'Actions'].map(h => (
                       <th key={h} className="px-4 py-3 text-left font-ui text-[10px] tracking-widest uppercase text-warm-cream/40">{h}</th>
                     ))}
                   </tr>
@@ -388,37 +239,11 @@ export default function PaginatedSlots() {
                       {/* Seva / Slot Name */}
                       <td className="px-4 py-3 min-w-[200px]">
                         {editingId === s.id ? (
-                          <SevaDropdown
-                            sevas={sevas}
-                            value={editBuf.name ?? ''}
-                            onChange={sv => setEditBuf(p => ({ ...p, name: sv?.name ?? '', price: sv !== null ? sv.price : p.price }))}
-                          />
+                          <input aria-label="Slot name" className={fieldCls} style={fieldStyle} value={editBuf.name ?? ''} onChange={e => setEditBuf(p => ({ ...p, name: e.target.value }))} />
                         ) : (
                           <div className="flex items-center gap-2">
                             <span className="font-sans text-xs text-warm-cream/80">{s.name}</span>
-                            {linkedSevaNames.has(s.name) && (
-                              <span
-                                className="px-1.5 py-0.5 rounded font-ui text-[8px] tracking-wider uppercase"
-                                style={{ background: 'rgba(212,175,55,0.1)', color: '#D4AF37' }}
-                              >
-                                seva
-                              </span>
-                            )}
                           </div>
-                        )}
-                      </td>
-                      {/* Price */}
-                      <td className="px-4 py-3">
-                        {editingId === s.id ? (
-                          <input
-                            type="number"
-                            className={fieldCls}
-                            style={fieldStyle}
-                            value={editBuf.price ?? ''}
-                            onChange={e => setEditBuf(p => ({ ...p, price: +e.target.value }))}
-                          />
-                        ) : (
-                          <span className="font-sans text-xs text-spiritual-gold">₹{s.price.toLocaleString('en-IN')}</span>
                         )}
                       </td>
                       {/* Max */}
@@ -528,22 +353,10 @@ export default function PaginatedSlots() {
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex-1 min-w-0 mr-3">
                     {editingId === s.id ? (
-                      <SevaDropdown
-                        sevas={sevas}
-                        value={editBuf.name ?? ''}
-                        onChange={sv => setEditBuf(p => ({ ...p, name: sv?.name ?? '', price: sv !== null ? sv.price : p.price }))}
-                      />
+                      <input aria-label="Slot name" className={fieldCls} style={fieldStyle} value={editBuf.name ?? ''} onChange={e => setEditBuf(p => ({ ...p, name: e.target.value }))} />
                     ) : (
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-sans text-sm text-warm-cream/80 truncate">{s.name}</p>
-                        {linkedSevaNames.has(s.name) && (
-                          <span
-                            className="px-1.5 py-0.5 rounded font-ui text-[8px] tracking-wider uppercase"
-                            style={{ background: 'rgba(212,175,55,0.1)', color: '#D4AF37' }}
-                          >
-                            seva
-                          </span>
-                        )}
                       </div>
                     )}
                     {editingId === s.id ? (
@@ -554,17 +367,10 @@ export default function PaginatedSlots() {
                   </div>
                   <div className="text-right flex-shrink-0">
                     {editingId === s.id ? (
-                      <input
-                        type="number"
-                        className={fieldCls + ' text-right w-20'}
-                        style={fieldStyle}
-                        value={editBuf.price ?? ''}
-                        onChange={e => setEditBuf(p => ({ ...p, price: +e.target.value }))}
-                      />
-                    ) : (
-                      <p className="font-sans text-sm text-spiritual-gold">₹{s.price.toLocaleString('en-IN')}</p>
-                    )}
-                    <p className="font-sans text-[11px] text-warm-cream/50">Max: {s.max_bookings}</p>
+                      <label className="font-sans text-[11px] text-warm-cream/50">Max
+                        <input type="number" min={0} className={fieldCls + ' text-right w-20'} style={fieldStyle} value={editBuf.max_bookings ?? ''} onChange={e => setEditBuf(p => ({ ...p, max_bookings: +e.target.value }))} />
+                      </label>
+                    ) : <p className="font-sans text-[11px] text-warm-cream/50">Max: {s.max_bookings}</p>}
                   </div>
                 </div>
 
@@ -692,126 +498,29 @@ export default function PaginatedSlots() {
         </>
       )}
 
-      {/* ── Unmapped sevas ─────────────────────────────────────── */}
-      {!loading && sevas.length > 0 && (
-        <div
-          className="rounded-xl border overflow-hidden"
-          style={{
-            background: unmappedSevas.length > 0 ? 'rgba(160,45,35,0.06)' : 'rgba(5,150,105,0.05)',
-            borderColor: unmappedSevas.length > 0 ? 'rgba(160,45,35,0.25)' : 'rgba(5,150,105,0.2)',
-          }}
-        >
-          <button
-            className="w-full flex items-center justify-between px-5 py-3 text-left"
-            onClick={() => setShowUnmapped(v => !v)}
-          >
-            <div className="flex items-center gap-2">
-              {unmappedSevas.length > 0 ? (
-                <AlertCircle size={14} className="text-sacred-red/70 flex-shrink-0" />
-              ) : (
-                <span className="w-3.5 h-3.5 rounded-full bg-emerald-500/60 flex-shrink-0" />
-              )}
-              <span className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/70">
-                Unmapped Sevas
-              </span>
-              <span
-                className="font-ui text-[9px] font-bold px-2 py-0.5 rounded-full"
-                style={{
-                  background: unmappedSevas.length > 0 ? 'rgba(160,45,35,0.25)' : 'rgba(5,150,105,0.2)',
-                  color: unmappedSevas.length > 0 ? '#fca5a5' : '#4ade80',
-                }}
-              >
-                {unmappedSevas.length}
-              </span>
-              {unmappedSevas.length === 0 && (
-                <span className="font-sans text-[10px] text-emerald-400/70">All sevas have slots assigned</span>
-              )}
-            </div>
-            {showUnmapped
-              ? <ChevronUp size={13} className="text-warm-cream/40" />
-              : <ChevronDown size={13} className="text-warm-cream/40" />
-            }
-          </button>
-
-          {showUnmapped && unmappedSevas.length > 0 && (
-            <div className="px-5 pb-4 border-t" style={{ borderColor: 'rgba(160,45,35,0.15)' }}>
-              <p className="font-sans text-[11px] text-warm-cream/45 mt-3 mb-3">
-                These sevas exist in the Sevas list but don't have a slot assigned yet. Click "Create Slot →" to add one.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {unmappedSevas.map(sv => (
-                  <div
-                    key={sv.name}
-                    className="flex items-center gap-2 pl-3 pr-2 py-2 rounded-lg"
-                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(160,45,35,0.2)' }}
-                  >
-                    <div className="min-w-0">
-                      <p className="font-sans text-xs text-warm-cream/80 leading-none">{sv.name}</p>
-                      <p className="font-sans text-[10px] text-spiritual-gold/70 mt-0.5">₹{sv.price.toLocaleString('en-IN')}</p>
-                    </div>
-                    <button
-                      onClick={() => prefillFromSeva(sv)}
-                      className="flex items-center gap-1 px-2 py-1 rounded font-ui text-[9px] tracking-widest uppercase text-sacred-red hover:bg-sacred-red/10 border border-sacred-red/20 hover:border-sacred-red/40 transition-colors flex-shrink-0"
-                    >
-                      <Plus size={9} /> Create Slot
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* Add new slot */}
-      <div ref={addFormRef} className="rounded-xl p-4 sm:p-5 border" style={{ background: 'var(--at-card-alt)', borderColor: 'var(--at-border-mid)' }}>
+      <div className="rounded-xl p-4 sm:p-5 border" style={{ background: 'var(--at-card-alt)', borderColor: 'var(--at-border-mid)' }}>
         <p className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/40 mb-4">Add New Slot</p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
           {/* Time */}
           <div className="flex flex-col gap-1">
             <label className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/35">Time *</label>
             <input
               value={newSlot.time}
               onChange={e => setNewSlot(p => ({ ...p, time: e.target.value }))}
-              placeholder="e.g. 06:00 AM"
+              placeholder="e.g. 6:00 AM"
               className="px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none"
               style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
             />
           </div>
-          {/* Seva dropdown */}
           <div className="flex flex-col gap-1">
-            <label className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/35">
-              Select Seva * {sevas.length === 0 && <span className="text-red-400/70">(add sevas first)</span>}
-            </label>
-            <SevaDropdown
-              sevas={sevas}
+            <label htmlFor="slot-name" className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/35">Name *</label>
+            <input id="slot-name"
               value={newSlot.name}
-              onChange={sv => setNewSlot(p => ({
-                ...p,
-                name: sv?.name ?? '',
-                price: sv !== null ? String(sv.price) : p.price,
-              }))}
-            />
-          </div>
-          {/* Price — auto-filled */}
-          <div className="flex flex-col gap-1">
-            <label className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/35">
-              Price (₹) *
-              {newSlot.name && sevas.find(sv => sv.name === newSlot.name) && (
-                <span className="ml-1 text-spiritual-gold/60">auto-filled</span>
-              )}
-            </label>
-            <input
-              type="number"
-              value={newSlot.price}
-              onChange={e => setNewSlot(p => ({ ...p, price: e.target.value }))}
-              placeholder="Auto-filled from seva"
-              className="px-3 py-2 rounded-lg text-xs font-sans focus:outline-none"
-              style={{
-                background: 'var(--at-surface-5)',
-                border: '1px solid var(--at-border-mid)',
-                color: newSlot.price ? '#D4AF37' : 'rgba(253,251,247,0.45)',
-              }}
+              onChange={e => setNewSlot(p => ({ ...p, name: e.target.value }))}
+              placeholder="e.g. Abhishekam"
+              className="px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none"
+              style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
             />
           </div>
           {/* Max bookings */}
@@ -871,7 +580,7 @@ export default function PaginatedSlots() {
           </div>
           <button
             onClick={addSlot}
-            disabled={adding || !newSlot.time || !newSlot.name || !newSlot.price}
+            disabled={adding || !newSlot.time || !newSlot.name}
             className="flex items-center justify-center gap-2 px-4 py-2 bg-sacred-red text-warm-cream rounded-lg font-ui text-xs tracking-widest uppercase hover:bg-sacred-red/80 disabled:opacity-50 transition-colors w-full sm:w-auto"
           >
             {adding ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} />} Add Slot
@@ -882,7 +591,7 @@ export default function PaginatedSlots() {
       <div className="rounded-xl p-4 border" style={{ background: 'var(--at-gold-hint)', borderColor: 'var(--at-gold-border)' }}>
         <p className="font-ui text-[10px] tracking-widest uppercase text-spiritual-gold mb-1">How slot scheduling works</p>
         <p className="font-sans text-xs text-warm-cream/50 leading-relaxed">
-          Select a seva from the dropdown to name the slot — the price is auto-filled from the seva rate (editable). Max Bookings sets the cap per slot per day. Toggle days in Week View to bulk-manage availability.
+          Each slot is a time at the temple. Prices are set in Sevas. Max Bookings is the limit per slot per day. Use Week View to switch days on or off.
         </p>
       </div>
     </div>

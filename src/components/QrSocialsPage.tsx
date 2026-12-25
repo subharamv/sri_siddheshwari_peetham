@@ -75,22 +75,28 @@ function VideoCard({ video, tall, playing, onPlay }: { video: Video; tall?: bool
 function FacebookFeed() {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
-  // Facebook needs an exact pixel width (180-500), and loads only when scrolled near
+  // Facebook needs an exact pixel width (180-500). Loads when scrolled near, and again if the phone is turned
   useEffect(() => {
     const el = box.current;
     if (!el) return;
+    const measure = () => setWidth(Math.max(180, Math.min(500, Math.floor(el.clientWidth))));
+    const ro = new ResizeObserver(measure);
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
-      setWidth(Math.max(180, Math.min(500, Math.floor(el.clientWidth))));
+      ro.observe(el);
       io.disconnect();
     }, { rootMargin: '300px' });
     io.observe(el);
-    return () => io.disconnect();
+    return () => { io.disconnect(); ro.disconnect(); };
   }, []);
   return (
-    <div ref={box} className="h-[560px] max-w-[500px] overflow-hidden rounded-xl bg-white">
-      {width > 0 && <iframe title="Latest Facebook posts from the Peetham" width={width} height={560} className="block border-0"
-        src={`https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(FACEBOOK)}&tabs=timeline&width=${width}&height=560&small_header=true&adapt_container_width=true`} />}
+    <div ref={box} className="relative h-[820px] max-w-[500px] overflow-hidden rounded-xl bg-white">
+      {/* Seen while the posts load, or if the phone blocks Facebook */}
+      <p className="absolute inset-x-0 top-0 px-6 py-16 text-center text-[#6B4B45]">Loading posts from Facebook. If nothing appears, use the button below.</p>
+      {width > 0 && <iframe key={width} title="Latest Facebook posts from the Peetham" width={width} height={820} className="relative block border-0"
+        src={`https://www.facebook.com/plugins/page.php?href=${encodeURIComponent(FACEBOOK)}&tabs=timeline&width=${width}&height=820&small_header=true&adapt_container_width=true&locale=en_US`} />}
+      {/* On phones a swipe moves the page instead of getting stuck in Facebook's box, and a tap opens Facebook */}
+      <a href={FACEBOOK} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true" className="absolute inset-0 hidden pointer-coarse:block" />
     </div>
   );
 }
@@ -163,7 +169,7 @@ export default function QrSocialsPage() {
         <section className="mt-12" aria-labelledby="posts">
           <h2 id="posts" className="mb-4 font-serif text-3xl font-bold">Latest on Facebook</h2>
           <FacebookFeed />
-          <a href={FACEBOOK} target="_blank" rel="noopener noreferrer" className={linkCls + ' mt-4'}>Open our Facebook page <ArrowUpRight size={16} /></a>
+          <a href={FACEBOOK} target="_blank" rel="noopener noreferrer" className="mt-4 flex min-h-12 max-w-[500px] items-center justify-center gap-2 rounded-xl bg-[#A02D23] px-5 font-semibold text-white transition-colors hover:bg-[#4A0F14] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#A02D23]">See all posts on Facebook <ArrowUpRight size={18} aria-hidden="true" /></a>
         </section>
 
         <section id="download-qr" className="mt-12 scroll-mt-6" aria-labelledby="qr-title">

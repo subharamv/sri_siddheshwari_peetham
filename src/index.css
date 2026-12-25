@@ -328,6 +328,12 @@
 
 /* ── Admin dashboard theme CSS variables ─────────────────────────────────── */
 [data-admin-theme="dark"] {
+  --at-text-dim: rgba(253, 251, 247, 0.65);
+  --at-text-muted: rgba(253, 251, 247, 0.72);
+  --at-accent: #F29A90;
+  --at-ok: #4ade80;
+  --at-bad: #f87171;
+  --at-warn: #fbbf24;
   --at-bg: #0a0604;
   --at-sidebar-bg: rgba(15, 8, 4, 0.98);
   --at-header-bg: rgba(10, 6, 4, 0.95);
@@ -349,6 +355,12 @@
 }
 
 [data-admin-theme="light"] {
+  --at-text-dim: rgba(42, 26, 14, 0.68);
+  --at-text-muted: rgba(42, 26, 14, 0.74);
+  --at-accent: #A02D23;
+  --at-ok: #166534;
+  --at-bad: #991b1b;
+  --at-warn: #92400e;
   --at-bg: #ffffff;
   --at-sidebar-bg: rgba(253, 251, 247, 0.99);
   --at-header-bg: rgba(253, 251, 247, 0.96);
@@ -612,3 +624,12 @@ body {
   background: none !important;
   box-shadow: none !important;
 }
+
+/* Admin dashboard: keep small, faded labels readable in both themes */
+[data-admin-theme] :is(.text-warm-cream\/15, .text-warm-cream\/20, .text-warm-cream\/25, .text-warm-cream\/30, .text-warm-cream\/35, .text-warm-cream\/40, .text-warm-cream\/45, .text-warm-cream\/50, .text-warm-cream\/55) {
+  color: color-mix(in srgb, var(--color-warm-cream) 70%, transparent);
+}
+[data-admin-theme] :is(.text-\[8px\], .text-\[9px\], .text-\[10px\]) { font-size: 11px; }
+[data-admin-theme="dark"] :is(.text-sacred-red, .text-sacred-red\/80, .text-sacred-red\/70) { color: var(--at-accent); }
+[data-admin-theme="light"] :is(.text-emerald-400, .text-emerald-400\/60, .text-emerald-400\/80) { color: #047857; }
+[data-admin-theme="light"] :is(.text-red-400, .text-red-400\/60, .text-red-400\/70, .text-red-500\/60) { color: #B91C1C; }

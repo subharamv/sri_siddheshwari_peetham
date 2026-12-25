@@ -1,13 +1,8 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { supabase } from '../lib/supabase';
+import { addSeva as createSeva, deleteSeva as removeSeva, getCatalog, Seva, setSevaPrice } from '../lib/adminApi';
 import { Loader2, RefreshCw, Plus, Edit2, Save, Ban, Trash2, ChevronRight } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────//
-
-interface Seva {
-  name: string;
-  price: number;
-}
 
 // ── Main Component ───────────────────────────────────────//
 
@@ -25,8 +20,7 @@ export default function PaginatedSevas() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await supabase.from('ref_sevas').select('*').order('name');
-      setSevas((data as Seva[]) ?? []);
+      setSevas((await getCatalog()).sevas);
     } finally {
       setLoading(false);
     }
@@ -41,8 +35,8 @@ export default function PaginatedSevas() {
     if (!editingName) return;
     setSaving(true);
     try {
-      const { error } = await supabase.from('ref_sevas').update({ price: editBuf.price }).eq('name', editingName);
-      if (!error) {
+      const seva = sevas.find(x => x.name === editingName);
+      if (seva && await setSevaPrice(seva.id, Number(editBuf.price))) {
         setSevas(prev => prev.map(s => s.name === editingName ? { ...s, price: editBuf.price ?? s.price } : s));
         setEditingName(null);
       }
@@ -55,8 +49,7 @@ export default function PaginatedSevas() {
     if (!newSeva.name || !newSeva.price) return;
     setAdding(true);
     try {
-      const { error } = await supabase.from('ref_sevas').insert({ name: newSeva.name, price: +newSeva.price });
-      if (!error) { setNewSeva({ name: '', price: '' }); load(); }
+      if (await createSeva(newSeva.name, +newSeva.price)) { setNewSeva({ name: '', price: '' }); load(); }
     } finally {
       setAdding(false);
     }
@@ -64,7 +57,8 @@ export default function PaginatedSevas() {
 
   const deleteSeva = async (name: string) => {
     if (!confirm(`Delete seva "${name}"?`)) return;
-    await supabase.from('ref_sevas').delete().eq('name', name);
+    const seva = sevas.find(x => x.name === name);
+    if (!seva || !await removeSeva(seva.id)) return;
     setSevas(prev => prev.filter(s => s.name !== name));
   };
 

@@ -7,70 +7,23 @@ import {
   Camera, RefreshCw, IndianRupee, TrendingUp, BookOpen,
   ToggleLeft, ToggleRight, Plus, Trash2, QrCode, ArrowLeft,
   Shield, User, ChevronRight, Heart, Clock3, Wifi, Building,
-  Users, UserPlus, Eye, EyeOff,
+  Users, UserPlus, Eye, EyeOff, Palette, KeyRound,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
-import { supabase } from '../lib/supabase';
+import {
+  AdminProfile, Booking, call, Deity, findBooking, getBookings, getCatalog, getDonations, getUsers, indiaToday,
+  Seva, setAttendance, setDeitySevas, setDonationPaid,
+} from '../lib/adminApi';
 import logoImage from '../assets/shared/logo1.webp';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 import PaginatedBookings from './PaginatedBookings';
 import PaginatedSlots from './PaginatedSlots';
 import PaginatedSevas from './PaginatedSevas';
+import AdminThemeSection, { AdminPasswordSection } from './AdminThemeSection';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type AdminSection = 'overview' | 'bookings' | 'slots' | 'sevas' | 'deities' | 'attendance' | 'donations' | 'devotees' | 'users';
-
-interface AdminProfile {
-  id: string;
-  user_id: string;
-  name: string;
-  email: string;
-  user_role: string;
-}
-
-interface Booking {
-  id: string;
-  devotee_phone: string;
-  seva_date: string;
-  seva_date_iso: string | null;
-  seva_type: string;
-  slot_id: string | null;
-  slot_time: string | null;
-  slot_name: string | null;
-  slot_price: number;
-  family_members: string[];
-  total: number;
-  payment_method: string;
-  payment_status: string;
-  attendance_status: string;
-  checked_in_at: string | null;
-  created_at: string;
-  devotee?: { name: string; email: string; city: string; state: string };
-  booking_deity_sevas?: { deity_name: string; seva_name: string; price: number }[];
-}
-
-interface Slot {
-  id: string;
-  time: string;
-  name: string;
-  price: number;
-  sort_order: number;
-  max_bookings: number;
-  is_active: boolean;
-}
-
-interface Seva {
-  name: string;
-  price: number;
-}
-
-interface Deity {
-  id: string;
-  name: string;
-  sevas: string[];
-  grad: string;
-}
+type AdminSection = 'overview' | 'bookings' | 'slots' | 'sevas' | 'deities' | 'attendance' | 'donations' | 'devotees' | 'theme' | 'password' | 'users';
 
 interface Donation {
   id: string;
@@ -109,6 +62,7 @@ interface AdminUser {
 
 const NAV_ITEMS: { section: AdminSection; label: string; icon: React.ReactNode; superAdminOnly?: boolean }[] = [
   { section: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
+  { section: 'theme', label: 'Homepage theme', icon: <Palette size={16} /> },
   { section: 'bookings', label: 'Bookings', icon: <BookOpen size={16} /> },
   { section: 'slots', label: 'Slots', icon: <Clock size={16} /> },
   { section: 'sevas', label: 'Sevas', icon: <Leaf size={16} /> },
@@ -117,15 +71,16 @@ const NAV_ITEMS: { section: AdminSection; label: string; icon: React.ReactNode; 
   { section: 'donations', label: 'Donations', icon: <Heart size={16} /> },
   { section: 'devotees', label: 'Devotees', icon: <Users size={16} /> },
   { section: 'users', label: 'Users', icon: <UserPlus size={16} />, superAdminOnly: true },
+  { section: 'password', label: 'Password', icon: <KeyRound size={16} /> },
 ];
 
 // ── Attendance badge helper ────────────────────────────────────────────────────
 
 const AttendanceBadge = ({ status }: { status: string }) => {
   const map: Record<string, { bg: string; text: string; label: string }> = {
-    attended: { bg: '#14532d22', text: '#4ade80', label: 'Attended' },
-    not_attended: { bg: '#7f1d1d22', text: '#f87171', label: 'Absent' },
-    pending: { bg: '#78350f22', text: '#fbbf24', label: 'Pending' },
+    attended: { bg: '#14532d22', text: 'var(--at-ok)', label: 'Attended' },
+    not_attended: { bg: '#7f1d1d22', text: 'var(--at-bad)', label: 'Absent' },
+    pending: { bg: '#78350f22', text: 'var(--at-warn)', label: 'Pending' },
   };
   const c = map[status] ?? map.pending;
   return (
@@ -143,7 +98,7 @@ const PaymentBadge = ({ status }: { status: string }) => {
   return (
     <span
       className="px-2 py-0.5 rounded-full font-ui text-[10px] tracking-wider uppercase"
-      style={{ background: ok ? '#14532d22' : '#78350f22', color: ok ? '#4ade80' : '#fbbf24' }}
+      style={{ background: ok ? '#14532d22' : '#78350f22', color: ok ? 'var(--at-ok)' : 'var(--at-warn)' }}
     >
       {ok ? 'Confirmed' : status}
     </span>
@@ -202,8 +157,8 @@ function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stat
                       onClick={() => setRevView(r)}
                       className="px-1.5 py-0.5 font-ui text-[8px] sm:text-[9px] tracking-widest uppercase transition-colors"
                       style={{
-                        background: revView === r ? 'rgba(160,45,35,0.3)' : 'transparent',
-                        color: revView === r ? '#D4AF37' : 'rgba(253,251,247,0.5)',
+                        background: revView === r ? '#A02D23' : 'transparent',
+                        color: revView === r ? '#FFFFFF' : 'var(--at-text-muted)',
                       }}
                     >
                       {r === 'total' ? 'ALL' : r === 'today' ? 'DAY' : 'WK'}
@@ -320,12 +275,9 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
 
   useEffect(() => {
     (async () => {
-      const [{ data: dData }, { data: sData }] = await Promise.all([
-        supabase.from('ref_deities').select('*').order('name'),
-        supabase.from('ref_sevas').select('*').order('name'),
-      ]);
-      setDeities((dData as Deity[]) ?? []);
-      setSevas((sData as Seva[]) ?? []);
+      const { deities, sevas } = await getCatalog();
+      setDeities(deities);
+      setSevas(sevas);
       setLoading(false);
     })();
   }, []);
@@ -339,8 +291,7 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
     if (!editingId) return;
     setSaving(true);
     try {
-      const { error } = await supabase.from('ref_deities').update({ sevas: editSevas }).eq('id', editingId);
-      if (!error) {
+      if (await setDeitySevas(editingId, sevas.filter(x => editSevas.includes(x.name)).map(x => x.id))) {
         setDeities(prev => prev.map(d => d.id === editingId ? { ...d, sevas: editSevas } : d));
         cancelEdit();
       }
@@ -398,7 +349,7 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
                 className="font-ui text-[9px] font-bold px-2 py-0.5 rounded-full"
                 style={{
                   background: unmappedSevas.length > 0 ? 'rgba(160,45,35,0.25)' : 'rgba(5,150,105,0.2)',
-                  color: unmappedSevas.length > 0 ? '#fca5a5' : '#4ade80',
+                  color: unmappedSevas.length > 0 ? '#fca5a5' : 'var(--at-ok)',
                 }}
               >
                 {unmappedSevas.length} / {sevas.length}
@@ -596,12 +547,8 @@ function AttendanceSection() {
     setNotFound(false);
     setBooking(null);
     try {
-      const { data } = await supabase
-        .from('seva_bookings')
-        .select('*, devotee:devotees(name,email,city,state), booking_deity_sevas(*)')
-        .eq('id', id)
-        .single();
-      if (data) setBooking(data as Booking);
+      const data = await findBooking(id);
+      if (data) setBooking(data);
       else setNotFound(true);
     } finally {
       setLoadingBooking(false);
@@ -612,11 +559,7 @@ function AttendanceSection() {
     if (!booking) return;
     setUpdating(true);
     try {
-      const { error } = await supabase.from('seva_bookings').update({
-        attendance_status: status,
-        checked_in_at: status === 'attended' ? new Date().toISOString() : null,
-      }).eq('id', booking.id);
-      if (!error) setBooking(b => b ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null } : b);
+      if (await setAttendance(booking.id, status)) setBooking(b => b ? { ...b, attendance_status: status, checked_in_at: status === 'attended' ? new Date().toISOString() : null } : b);
     } finally {
       setUpdating(false);
     }
@@ -816,8 +759,7 @@ function DonationsSection() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase.from('donations').select('*').order('created_at', { ascending: false });
-      setDonations((data as Donation[]) ?? []);
+      setDonations(await getDonations());
       setLoading(false);
     })();
   }, []);
@@ -854,7 +796,7 @@ function DonationsSection() {
       {loading ? (
         <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-sacred-red" /></div>
       ) : (
-        <div className="rounded-xl overflow-hidden border" style={{ borderColor: 'var(--at-border-mid)' }}>
+        <div className="rounded-xl overflow-x-auto border" style={{ borderColor: 'var(--at-border-mid)' }}>
           <table className="w-full text-sm min-w-[600px]">
             <thead>
               <tr style={{ background: 'var(--at-table-head)' }}>
@@ -870,7 +812,18 @@ function DonationsSection() {
                   <td className="px-4 py-3 font-sans text-xs text-warm-cream/70">{d.donor_phone}</td>
                   <td className="px-4 py-3 font-sans text-xs text-warm-cream/70">{d.donation_type}</td>
                   <td className="px-4 py-3 font-sans text-xs text-spiritual-gold">₹{d.amount.toLocaleString('en-IN')}</td>
-                  <td className="px-4 py-3"><PaymentBadge status={d.payment_status} /></td>
+                  <td className="px-4 py-3">
+                    <PaymentBadge status={d.payment_status} />
+                    <button
+                      onClick={async () => {
+                        const paid = d.payment_status !== 'confirmed';
+                        if (await setDonationPaid(d.id, paid)) setDonations(prev => prev.map(x => x.id === d.id ? { ...x, payment_status: paid ? 'confirmed' : 'unpaid' } : x));
+                      }}
+                      className="ml-3 text-xs text-warm-cream/70 underline underline-offset-4 hover:text-warm-cream"
+                    >
+                      {d.payment_status === 'confirmed' ? 'Mark as unpaid' : 'Mark as received'}
+                    </button>
+                  </td>
                   <td className="px-4 py-3 font-sans text-xs text-warm-cream/60">{new Date(d.created_at).toLocaleDateString('en-IN')}</td>
                 </tr>
               ))}
@@ -910,16 +863,14 @@ function DevoteesSection() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [{ data: devData }, { data: bkData }] = await Promise.all([
-        supabase.from('devotees').select('*').order('created_at', { ascending: false }),
-        supabase.from('seva_bookings').select('*, booking_deity_sevas(*)').order('created_at', { ascending: false }),
-      ]);
-      const bookings = (bkData as Booking[]) ?? [];
-      const devs: DevoteeRow[] = ((devData as any[]) ?? []).map(d => ({
-        ...d,
-        bookings: bookings.filter(b => b.devotee_phone === d.phone),
-      }));
-      setDevotees(devs);
+      // One row per phone number, using the details from the newest booking
+      const byPhone = new Map<string, DevoteeRow>();
+      for (const b of await getBookings()) {
+        const row = byPhone.get(b.devotee_phone);
+        if (row) row.bookings.push(b);
+        else byPhone.set(b.devotee_phone, { id: b.devotee_phone, phone: b.devotee_phone, ...b.devotee, gotra: b.gotra, created_at: b.created_at, bookings: [b] });
+      }
+      setDevotees([...byPhone.values()]);
     } finally {
       setLoading(false);
     }
@@ -1102,8 +1053,7 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const { data } = await supabase.from('admin_profiles').select('*').order('created_at', { ascending: false });
-      setUsers((data as AdminUser[]) ?? []);
+      setUsers(await getUsers());
     } finally {
       setLoading(false);
     }
@@ -1111,26 +1061,15 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
 
   useEffect(() => { load(); }, [load]);
 
-  const callEdgeFn = async (body: object) => {
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-admin-user`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${session?.access_token}`,
-        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
-      },
-      body: JSON.stringify(body),
-    });
-    return res.json().then(d => ({ ok: res.ok, ...d }));
-  };
+  const request = (path: string, method: string, data?: unknown) =>
+    call(path, method, data).then(() => ({ ok: true, error: '' }), e => ({ ok: false, error: (e as Error).message }));
 
   const createUser = async () => {
     if (!form.name || !form.email || !form.password) return;
     setCreating(true);
     setError('');
     setSuccess('');
-    const result = await callEdgeFn(form);
+    const result = await request('/admin/users', 'POST', { name: form.name, email: form.email, password: form.password, role: form.role });
     if (!result.ok) {
       setError(result.error ?? 'Failed to create user');
     } else {
@@ -1144,7 +1083,7 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
   const deleteUser = async (u: AdminUser) => {
     if (!confirm(`Delete user "${u.name || u.email}"? This cannot be undone.`)) return;
     setDeletingId(u.user_id);
-    const result = await callEdgeFn({ action: 'delete', target_user_id: u.user_id });
+    const result = await request(`/admin/users/${u.user_id}`, 'DELETE');
     if (!result.ok) {
       setError(result.error ?? 'Failed to delete user');
     } else {
@@ -1154,9 +1093,8 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
   };
 
   const roleColors: Record<string, { bg: string; text: string }> = {
-    super_admin: { bg: '#7f1d1d22', text: '#f87171' },
+    super_admin: { bg: '#7f1d1d22', text: 'var(--at-bad)' },
     admin: { bg: '#1e3a5f22', text: '#60a5fa' },
-    manager: { bg: '#14532d22', text: '#4ade80' },
   };
 
   const fieldCls = "w-full px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none";
@@ -1167,7 +1105,7 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
       <div>
         <h2 className="font-serif text-2xl text-warm-cream font-bold">User Management</h2>
         <p className="font-ui text-xs tracking-widest uppercase text-warm-cream/50 mt-0.5">
-          Admin &amp; manager accounts · {users.length} users
+          Admin accounts · {users.length} users
         </p>
       </div>
 
@@ -1196,17 +1134,13 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
               <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="user@example.com" className={fieldCls} style={fieldStyle} />
             </div>
             <div>
-              <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Phone Number</label>
-              <input value={form.phone} onChange={e => setForm(p => ({ ...p, phone: e.target.value }))} placeholder="+91 XXXXX XXXXX" className={fieldCls} style={fieldStyle} />
-            </div>
-            <div>
               <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Password *</label>
               <div className="relative">
                 <input
                   type={showPwd ? 'text' : 'password'}
                   value={form.password}
                   onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
-                  placeholder="Min. 6 characters"
+                  placeholder="At least 12 characters"
                   className={`${fieldCls} pr-9`}
                   style={fieldStyle}
                 />
@@ -1219,7 +1153,7 @@ function UserManagementSection({ profile }: { profile: AdminProfile }) {
               <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Role *</label>
               <select value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))} className={fieldCls} style={fieldStyle}>
                 <option value="admin">Admin</option>
-                <option value="manager">Manager</option>
+                <option value="super_admin">Super admin</option>
               </select>
             </div>
           </div>
@@ -1316,7 +1250,14 @@ interface AdminDashboardPageProps {
 
 export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminDashboardPageProps) {
   const [activeSection, setActiveSection] = useState<AdminSection>('overview');
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
+  const [problem, setProblem] = useState('');
+  useEffect(() => {
+    const show = (e: Event) => setProblem((e as CustomEvent<string>).detail);
+    window.addEventListener('admin-error', show);
+    return () => window.removeEventListener('admin-error', show);
+  }, []);
+  useEffect(() => { setProblem(''); }, [activeSection]);
   const [stats, setStats] = useState<Stats>({ totalBookings: 0, todayBookings: 0, totalRevenue: 0, todayRevenue: 0, weekRevenue: 0, attendanceRate: 0, pendingAttendance: 0, activeSlots: 0 });
   const [recentBookings, setRecentBookings] = useState<Booking[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
@@ -1331,13 +1272,8 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
 
   useEffect(() => {
     (async () => {
-      const today = new Date().toISOString().split('T')[0];
-      const [{ data: bookings }, { data: slots }] = await Promise.all([
-        supabase.from('seva_bookings').select('*, devotee:devotees(name)').order('created_at', { ascending: false }),
-        supabase.from('ref_slots').select('is_active'),
-      ]);
-
-      const bk = (bookings as Booking[]) ?? [];
+      const today = indiaToday();
+      const [bk, { slots }] = await Promise.all([getBookings(), getCatalog()]);
       const todayBk = bk.filter(b => b.seva_date_iso === today);
       const confirmed = bk.filter(b => b.payment_status === 'confirmed');
       const revenue = confirmed.reduce((s, b) => s + b.total, 0);
@@ -1350,7 +1286,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
       const attended = bk.filter(b => b.attendance_status === 'attended').length;
       const pending = bk.filter(b => b.payment_status === 'confirmed' && b.attendance_status === 'pending').length;
       const rate = bk.length > 0 ? Math.round((attended / bk.length) * 100) : 0;
-      const activeSlots = ((slots as Slot[]) ?? []).filter(s => s.is_active).length;
+      const activeSlots = slots.filter(s => s.is_active).length;
 
       setStats({ totalBookings: bk.length, todayBookings: todayBk.length, totalRevenue: revenue, todayRevenue, weekRevenue, attendanceRate: rate, pendingAttendance: pending, activeSlots });
       setRecentBookings(bk.slice(0, 8));
@@ -1363,6 +1299,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
   return (
     <>
       <Helmet>
+        <title>Admin Dashboard | Sri Siddheswari Peetham</title>
         <meta name="robots" content="noindex, nofollow" />
       </Helmet>
       <div className="min-h-screen flex" data-admin-theme={isDark ? 'dark' : 'light'} style={{ background: 'var(--at-bg)' }}>
@@ -1388,10 +1325,10 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
                 className="w-full flex justify-center py-2.5 rounded-lg transition-all"
                 style={{
                   background: active ? 'var(--at-nav-active)' : 'transparent',
-                  color: active ? '#A02D23' : isDark ? 'rgba(253,251,247,0.4)' : 'rgba(42,26,14,0.5)',
+                  color: active ? 'var(--at-accent)' : 'var(--at-text-muted)',
                 }}
               >
-                <span style={{ color: active ? '#A02D23' : isDark ? 'rgba(253,251,247,0.3)' : 'rgba(42,26,14,0.4)' }}>{icon}</span>
+                <span style={{ color: active ? 'var(--at-accent)' : 'var(--at-text-dim)' }}>{icon}</span>
               </button>
             );
           })}
@@ -1449,12 +1386,12 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
                     className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-left transition-all"
                     style={{
                       background: active ? 'var(--at-nav-active)' : 'transparent',
-                      color: active ? '#A02D23' : isDark ? 'rgba(253,251,247,0.4)' : 'rgba(42,26,14,0.5)',
+                      color: active ? 'var(--at-accent)' : 'var(--at-text-muted)',
                     }}
                   >
-                    <span style={{ color: active ? '#A02D23' : isDark ? 'rgba(253,251,247,0.3)' : 'rgba(42,26,14,0.4)' }}>{icon}</span>
+                    <span style={{ color: active ? 'var(--at-accent)' : 'var(--at-text-dim)' }}>{icon}</span>
                     <span className="font-ui text-xs tracking-widest uppercase">{label}</span>
-                    {active && <ChevronRight size={12} className="ml-auto" style={{ color: '#A02D23' }} />}
+                    {active && <ChevronRight size={12} className="ml-auto" style={{ color: 'var(--at-accent)' }} />}
                   </button>
                 );
               })}
@@ -1490,7 +1427,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
 
       {/* ── Main content ──────────────────────────────────────────── */}
       <div
-        className={`flex-1 flex flex-col min-h-screen transition-all duration-300 ${sidebarOpen ? 'lg:ml-[220px]' : 'lg:ml-16'}`}
+        className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ${sidebarOpen ? 'lg:ml-[220px]' : 'lg:ml-16'}`}
       >
         {/* Topbar */}
         <header
@@ -1516,7 +1453,13 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
         </header>
 
         {/* Content */}
-        <main className="flex-1 p-6 overflow-y-auto">
+        <main className="flex-1 min-w-0 p-4 sm:p-6">
+          {problem && (
+            <div role="alert" className="mb-5 flex items-center justify-between gap-4 rounded-lg bg-[#7f1d1d] px-4 py-3 text-white">
+              <span>{problem}</span>
+              <button onClick={() => setProblem('')} aria-label="Close message" className="p-2"><X size={18} /></button>
+            </div>
+          )}
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
@@ -1530,6 +1473,8 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
                   ? <div className="flex justify-center py-24"><Loader2 size={28} className="animate-spin text-sacred-red" /></div>
                   : <OverviewSection stats={stats} recentBookings={recentBookings} onNavigateToBookings={() => setActiveSection('bookings')} />
               )}
+              {activeSection === 'theme' && <AdminThemeSection />}
+              {activeSection === 'password' && <AdminPasswordSection profile={profile} />}
               {activeSection === 'bookings' && <PaginatedBookings />}
               {activeSection === 'slots' && <PaginatedSlots />}
               {activeSection === 'sevas' && <PaginatedSevas />}

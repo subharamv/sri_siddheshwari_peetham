@@ -11,3 +11,6 @@ coverage/
 .netlify
 
 image-originals/
+
+# Cloudflare local secrets
+.dev.vars*

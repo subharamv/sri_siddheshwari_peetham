@@ -6,11 +6,13 @@
  *          POST /api/bookings                     booking request (always "unpaid")
  *          POST /api/bookings/lookup              one booking; needs its number AND phone
  *          GET  /api/settings                     site settings shown to visitors
+ *          POST /api/clear-cache                  clears the visitor's saved copy of the site
  *          GET  /api/media/:id                    uploaded carousel picture
  *          POST /api/donations                    donation pledge (always "unpaid")
  * Admin:   POST /api/admin/login | logout | password, GET /api/admin/me
  *          GET  /api/admin/bookings | donations,  PATCH /api/admin/bookings/:id | donations/:id
- *          PATCH /api/admin/sevas/:id | slots/:id | settings, POST /api/admin/media
+ *          GET  /api/admin/catalog,  POST /api/admin/sevas | slots | media,  DELETE /api/admin/sevas/:id
+ *          PATCH /api/admin/sevas/:id | slots/:id | deities/:id | settings
  *          GET/POST /api/admin/users, DELETE /api/admin/users/:id   (super_admin only)
  *
  * No card, UPI or bank details are accepted anywhere: payment needs a real gateway.
@@ -63,8 +65,8 @@ async function hashPassword(password: string, salt: string, iterations: number) 
 }
 const safeEqual = (a: string, b: string) => { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; };
 const newId = (prefix: string) => { const abc = 'ABCDEFGHJKMNPQRSTVWXYZ23456789'; return prefix + [...crypto.getRandomValues(new Uint8Array(10))].map(x => abc[x % abc.length]).join(''); };
-async function limit(req: Request, env: Env, action: string, max: number, minutes: number) {
-  const bucket = await sha256(`${action}:${req.headers.get('cf-connecting-ip') ?? 'local'}`), now = Date.now();
+async function limit(req: Request, env: Env, action: string, max: number, minutes: number, who = req.headers.get('cf-connecting-ip') ?? 'local') {
+  const bucket = await sha256(`${action}:${who}`), now = Date.now();
   const [, , count] = await env.DB.batch<{ n: number }>([
     env.DB.prepare('DELETE FROM attempts WHERE at < ?').bind(now - 86_400_000),
     env.DB.prepare('INSERT INTO attempts (bucket, at) VALUES (?, ?)').bind(bucket, now),
@@ -269,7 +271,7 @@ async function changePassword(req: Request, env: Env, me: Admin) {
   return json({ ok: true });
 }
 async function listBookings(url: URL, env: Env) {
-  const page = Math.max(1, Math.min(10_000, Number(url.searchParams.get('page')) || 1)), size = 50;
+  const page = Math.max(1, Math.min(10_000, Number(url.searchParams.get('page')) || 1)), size = 100; // D1 allows 100 values in one query
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), date = url.searchParams.get('date') ?? '';
   const where = `WHERE (?1 = '' OR id = upper(?1) OR phone = ?1 OR instr(lower(name), lower(?1)) > 0) AND (?2 = '' OR seva_date = ?2)`;
   const [rows, count] = await env.DB.batch<any>([
@@ -281,7 +283,7 @@ async function listBookings(url: URL, env: Env) {
   return json({ total: count.results[0].n, page, bookings: rows.results.map(r => ({ ...r, family_members: JSON.parse(r.family_members), items: items.filter(i => i.booking_id === r.id) })) });
 }
 /** Update only the listed columns; every value is checked by its own rule. */
-async function patch(req: Request, env: Env, table: string, id: string | number, rules: Record<string, (v: unknown) => string | number>, extra: Record<string, string> = {}) {
+async function patch(req: Request, env: Env, table: string, id: string | number, rules: Record<string, (v: unknown) => string | number>, extra: Record<string, string | number> = {}) {
   const b = await body(req), set: Record<string, string | number> = {};
   for (const [k, rule] of Object.entries(rules)) if (k in b) set[k] = rule(b[k]);
   if (!Object.keys(set).length) bad('Nothing to update.');
@@ -292,6 +294,46 @@ async function patch(req: Request, env: Env, table: string, id: string | number,
 }
 const flag = (v: unknown) => typeof v === 'boolean' ? Number(v) : bad('Expected true or false.');
 const whole = (min: number, max: number) => (v: unknown) => Number.isInteger(v) && (v as number) >= min && (v as number) <= max ? v as number : bad(`Enter a whole number from ${min} to ${max}.`);
+/** "6:00 AM" to minutes after midnight. */
+const minutesOf = (t: string): number => {
+  const m = t.match(/^(1[0-2]|0?[1-9]):([0-5]\d) ?([AP])M$/i);
+  return m ? (Number(m[1]) % 12 + (m[3].toUpperCase() === 'P' ? 12 : 0)) * 60 + Number(m[2]) : bad('Enter the time like 6:00 AM.');
+};
+const days = (v: unknown) => typeof v === 'string' && /^0?1?2?3?4?5?6?$/.test(v) ? v : bad('Invalid days.');
+
+/** Everything the dashboard edits, including items switched off for visitors. */
+async function adminCatalog(env: Env) {
+  const [d, s, ds, sl] = await env.DB.batch<any>([
+    env.DB.prepare('SELECT id, name, grad FROM deities ORDER BY name'),
+    env.DB.prepare('SELECT id, name, price, is_active FROM sevas ORDER BY name'),
+    env.DB.prepare('SELECT deity_id, seva_id FROM deity_sevas'),
+    env.DB.prepare('SELECT id, name, time, max_bookings, available_days, is_active FROM slots ORDER BY start_minutes'),
+  ]);
+  return json({ deities: d.results.map(x => ({ ...x, sevaIds: ds.results.filter(r => r.deity_id === x.id).map(r => r.seva_id) })), sevas: s.results, slots: sl.results });
+}
+async function addSeva(req: Request, env: Env) {
+  const b = await body(req);
+  try { await env.DB.prepare('INSERT INTO sevas (name, price) VALUES (?, ?)').bind(text(b.name, 120, 'Name'), whole(1, 1_000_000)(b.price)).run(); }
+  catch (e) { if (String(e).includes('UNIQUE')) throw new HttpError(409, 'A seva with that name already exists.'); throw e; }
+  return json({ ok: true }, 201);
+}
+async function addSlot(req: Request, env: Env) {
+  const b = await body(req), time = text(b.time, 10, 'Time'), start = minutesOf(time);
+  await env.DB.prepare('INSERT INTO slots (id, name, time, start_minutes, max_bookings, available_days, is_active, sort_order) VALUES (?,?,?,?,?,?,?,?)')
+    .bind(newId('slot-'), text(b.name, 120, 'Name'), time, start, whole(0, 10_000)(b.max_bookings), days(b.available_days), flag(b.is_active), start).run();
+  return json({ ok: true }, 201);
+}
+async function setDeitySevas(req: Request, env: Env, id: string) {
+  const b = await body(req), list = Array.isArray(b.sevaIds) ? [...new Set(b.sevaIds)] : bad('Choose the sevas.');
+  if (list.length > 200) bad('Too many sevas.');
+  const ids = list.map(whole(1, 1_000_000_000));
+  if (!await env.DB.prepare('SELECT 1 FROM deities WHERE id = ?').bind(id).first()) throw new HttpError(404, 'Not found.');
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM deity_sevas WHERE deity_id = ?').bind(id),
+    ...ids.map(x => env.DB.prepare('INSERT INTO deity_sevas (deity_id, seva_id) SELECT ?, id FROM sevas WHERE id = ?').bind(id, x)),
+  ]);
+  return json({ ok: true });
+}
 const PAYMENT = {
   payment_status: (v: unknown) => oneOf(v, ['unpaid', 'paid', 'refunded'] as const, 'payment status'),
   payment_method: (v: unknown) => text(v, 40), payment_reference: (v: unknown) => text(v, 100),
@@ -325,6 +367,8 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   switch (route) {
     case 'GET /catalog': return catalog(env);
     case 'GET /settings': return settings(env);
+    // Tells the visitor's browser to forget its saved copies of this site (sign-ins are kept)
+    case 'POST /clear-cache': return json({ ok: true }, 200, { 'clear-site-data': '"cache"' });
     case 'GET /availability': return availability(url, env);
     case 'POST /bookings': return createBooking(req, env);
     case 'POST /bookings/lookup': return lookupBooking(req, env);
@@ -345,18 +389,31 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
     case 'PATCH /admin/settings': return saveSettings(req, env, me);
     case 'POST /admin/media': return uploadMedia(req, env, me);
     case 'POST /admin/password': return changePassword(req, env, me);
+    case 'GET /admin/catalog': return adminCatalog(env);
+    case 'POST /admin/sevas': return addSeva(req, env);
+    case 'POST /admin/slots': return addSlot(req, env);
     case 'GET /admin/bookings': return listBookings(url, env);
     case 'GET /admin/donations': return json({ donations: (await env.DB.prepare('SELECT * FROM donations ORDER BY created_at DESC LIMIT 500').all()).results });
   }
-  const m = route.match(/^(\w+) \/admin\/(bookings|donations|sevas|slots|users)(?:\/([\w-]+))?$/);
+  const m = route.match(/^(\w+) \/admin\/(bookings|donations|sevas|slots|deities|users)(?:\/([\w-]+))?$/);
   if (!m) throw new HttpError(404, 'Not found.');
   const [, method, what, id] = m;
   if (what === 'users') return users(req, env, me, id ? Number(id) || -1 : undefined);
+  if (what === 'sevas' && method === 'DELETE' && id) {
+    const r = await env.DB.prepare('DELETE FROM sevas WHERE id = ?').bind(Number(id) || -1).run();
+    if (!r.meta.changes) throw new HttpError(404, 'Not found.');
+    return json({ ok: true });
+  }
   if (method !== 'PATCH' || !id) throw new HttpError(405, 'Method not allowed.');
-  if (what === 'bookings') return patch(req, env, 'bookings', id, { ...PAYMENT, status: v => oneOf(v, ['requested', 'confirmed', 'completed', 'cancelled'] as const, 'status'), admin_notes: v => text(v, 1000) }, { updated_by: me.email, updated_at: new Date().toISOString() });
+  if (what === 'bookings') return patch(req, env, 'bookings', id, { ...PAYMENT, status: v => oneOf(v, ['requested', 'confirmed', 'completed', 'cancelled'] as const, 'status'), admin_notes: v => text(v, 1000),
+    attendance_status: v => oneOf(v, ['pending', 'attended', 'not_attended'] as const, 'attendance'),
+    checked_in_at: v => v === '' || (typeof v === 'string' && v.length <= 30 && !Number.isNaN(Date.parse(v))) ? v : bad('Invalid check-in time.') }, { updated_by: me.email, updated_at: new Date().toISOString() });
   if (what === 'donations') return patch(req, env, 'donations', id, PAYMENT, { updated_by: me.email });
   if (what === 'sevas') return patch(req, env, 'sevas', Number(id), { price: whole(1, 1_000_000), is_active: flag });
-  return patch(req, env, 'slots', id, { max_bookings: whole(0, 10_000), is_active: flag, available_days: v => typeof v === 'string' && /^0?1?2?3?4?5?6?$/.test(v) ? v : bad('Invalid days.') });
+  if (what === 'deities') return setDeitySevas(req, env, id);
+  const time = (await req.clone().json<Body>().catch(() => ({}) as Body)).time;
+  return patch(req, env, 'slots', id, { name: v => text(v, 120, 'Name'), time: v => text(v, 10, 'Time'), max_bookings: whole(0, 10_000), is_active: flag, available_days: days },
+    time === undefined ? {} : { start_minutes: minutesOf(text(time, 10, 'Time')) });
 }
 
 export default {

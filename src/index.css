@@ -659,3 +659,6 @@ body {
 [data-admin-theme="light"] :is(.text-emerald-400, .text-emerald-400\/60, .text-emerald-400\/80) { color: #065f46; }
 [data-admin-theme="light"] :is(.text-red-400, .text-red-400\/60, .text-red-400\/70, .text-red-500\/60) { color: #B91C1C; }
 [data-admin-theme="dark"] select option { background: #17100c; color: #fdfbf7; }
+/* Room beside each page title for the menu button (phones and tablets) and the light/dark switch */
+.admin-page .admin-section > * > :first-child { padding-right: 3.5rem; }
+@media (width < 64rem) { .admin-page .admin-section > * > :first-child { padding-left: 2.75rem; } }

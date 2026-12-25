@@ -1,14 +1,15 @@
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { LoaderCircle, Pencil, Trash2, UserPlus, X } from 'lucide-react';
-import { AdminProfile, AdminUser, call, getUsers, PAGES } from '../lib/adminApi';
+import { AdminProfile, AdminUser, call, getUsers, PAGES, Role, ROLE_NAMES, roleOf } from '../lib/adminApi';
 import { Field, fieldClass, Message, panelClass, PasswordField, PinField, primaryButton, quietButton, Status } from './AdminFields';
 
-const ROLES = [
-  { id: 'admin', title: 'Admin', note: 'Only the pages you choose below.' },
-  { id: 'super_admin', title: 'Super admin', note: 'Every page, and can add or remove users.' },
+const ROLES: { id: Role; note: string }[] = [
+  { id: 'staff', note: 'Only the pages you choose.' },
+  { id: 'admin', note: 'Every page, but not users.' },
+  { id: 'super_admin', note: 'Every page, and manages users.' },
 ];
-const access = (u: AdminUser) => u.user_role === 'super_admin' || u.pages.length === PAGES.length ? 'All pages' : PAGES.filter(p => u.pages.includes(p.id)).map(p => p.label).join(', ') || 'No pages yet';
-const roleName = (r: string) => ROLES.find(x => x.id === r)?.title ?? r;
+const ALL = PAGES.map(p => p.id);
+const access = (u: AdminUser) => roleOf(u) !== 'staff' ? 'All pages' : PAGES.filter(p => u.pages.includes(p.id)).map(p => p.label).join(', ') || 'No pages yet';
 
 /** Settings > Users: the list of admin accounts, with a form that opens for adding or editing one. */
 export default function AdminUsersSection({ profile, onProfile }: { profile: AdminProfile; onProfile: (p: AdminProfile) => void }) {
@@ -46,7 +47,7 @@ export default function AdminUsersSection({ profile, onProfile }: { profile: Adm
                   <p className="truncate text-sm text-warm-cream/75">{u.email}</p>
                   <p className="mt-0.5 text-sm">Can open: {access(u)}</p>
                 </div>
-                <p className="basis-44 text-sm"><b>{roleName(u.user_role)}</b><br />{u.has_pin ? 'Password and PIN' : 'Password only'}</p>
+                <p className="basis-44 text-sm"><b>{ROLE_NAMES[roleOf(u)]}</b><br />{u.has_pin ? 'Password and PIN' : 'Password only'}</p>
                 <p className="hidden basis-32 text-sm lg:block">Added {new Date(u.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                 <div className="flex gap-2">
                   <button onClick={() => { setMessage(null); setEditing(u); }} aria-label={`Edit ${u.name || u.email}`} className={quietButton}><Pencil size={16} aria-hidden="true" />Edit</button>
@@ -65,8 +66,8 @@ export default function AdminUsersSection({ profile, onProfile }: { profile: Adm
 
 function UserForm({ user, isMe, onClose, onSaved }: { user: AdminUser | null; isMe: boolean; onClose: () => void; onSaved: (text: string, name: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [role, setRole] = useState(user?.user_role ?? 'admin');
-  const [pages, setPages] = useState<string[]>(user?.pages ?? []);
+  const [role, setRole] = useState<Role>(user ? roleOf(user) : 'staff');
+  const [pages, setPages] = useState<string[]>(user && roleOf(user) === 'staff' ? user.pages : []);
   const [pin, setPin] = useState('');
   const [removePin, setRemovePin] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -77,10 +78,10 @@ function UserForm({ user, isMe, onClose, onSaved }: { user: AdminUser | null; is
     e.preventDefault();
     const f = new FormData(e.currentTarget), name = String(f.get('name')).trim();
     if (pin && pin.length < 6) return setMessage({ ok: false, text: 'Enter all 6 digits of the PIN, or leave it empty.' });
-    if (role === 'admin' && !pages.length) return setMessage({ ok: false, text: 'Choose at least one page this person can open.' });
+    if (role === 'staff' && !pages.length) return setMessage({ ok: false, text: 'Choose at least one page this person can open.' });
     setBusy(true); setMessage(null);
     try {
-      const data = { name, role, pages, ...(f.get('password') && { password: f.get('password') }), ...(pin && { pin }) };
+      const data = { name, role: role === 'super_admin' ? role : 'admin', pages: role === 'staff' ? pages : ALL, ...(f.get('password') && { password: f.get('password') }), ...(pin && { pin }) };
       if (user) await call(`/admin/users/${user.id}`, 'PATCH', { ...data, ...(removePin && !pin && { removePin }) });
       else await call('/admin/users', 'POST', { ...data, email: f.get('email') });
       onSaved(user ? `${name} was updated.` : `${name} was added and can sign in now.`, name);
@@ -100,21 +101,21 @@ function UserForm({ user, isMe, onClose, onSaved }: { user: AdminUser | null; is
         {!isMe && <>
           <fieldset>
             <legend className="mb-1.5 font-semibold">Role</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-3">
               {ROLES.map(r => (
                 <label key={r.id} className={`flex cursor-pointer gap-3 rounded-lg border p-4 focus-within:outline-2 focus-within:outline-spiritual-gold ${role === r.id ? 'border-[var(--at-accent)] bg-[var(--at-nav-active)]' : 'border-warm-cream/30'}`}>
                   <input type="radio" name="role" checked={role === r.id} onChange={() => setRole(r.id)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#A02D23]" />
-                  <span><b className="block">{r.title}</b><span className="text-sm">{r.note}</span></span>
+                  <span><b className="block">{ROLE_NAMES[r.id]}</b><span className="text-sm">{r.note}</span></span>
                 </label>
               ))}
             </div>
           </fieldset>
-          {role === 'admin' && (
+          {role === 'staff' && (
             <fieldset>
               <legend className="mb-1.5 font-semibold">Pages this person can open</legend>
               <div className="rounded-lg border border-warm-cream/30">
                 <label className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-warm-cream/20 px-4 font-semibold">
-                  <input type="checkbox" checked={pages.length === PAGES.length} onChange={e => setPages(e.target.checked ? PAGES.map(p => p.id) : [])} className="h-5 w-5 accent-[#A02D23]" />All pages
+                  <input type="checkbox" checked={pages.length === PAGES.length} onChange={e => setPages(e.target.checked ? ALL : [])} className="h-5 w-5 accent-[#A02D23]" />All pages
                 </label>
                 <div className="grid gap-x-4 p-2 sm:grid-cols-2">
                   {PAGES.map(p => (

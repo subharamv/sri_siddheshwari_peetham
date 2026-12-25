@@ -129,3 +129,8 @@ export const PAGES = [
   { id: 'theme', label: 'Homepage theme', note: 'The top of the website homepage' },
 ];
 export const can = (p: AdminProfile, page: string) => p.user_role === 'super_admin' || p.pages.includes(page);
+
+/** Staff are stored as an admin with only some pages; an admin has all of them. */
+export type Role = 'staff' | 'admin' | 'super_admin';
+export const ROLE_NAMES: Record<Role, string> = { staff: 'Staff', admin: 'Admin', super_admin: 'Super admin' };
+export const roleOf = (p: AdminProfile): Role => p.user_role === 'super_admin' ? 'super_admin' : PAGES.every(x => p.pages.includes(x.id)) ? 'admin' : 'staff';

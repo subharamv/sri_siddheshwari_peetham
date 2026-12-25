@@ -6,13 +6,13 @@ import {
   Edit2, Save, Ban, ChevronDown, ChevronUp, ScanLine,
   Camera, RefreshCw, IndianRupee, TrendingUp, BookOpen,
   ToggleLeft, ToggleRight, Plus, Trash2, QrCode, ArrowLeft,
-  Shield, User, ChevronRight, Heart, Clock3, Wifi, Building,
+  User, ChevronRight, Heart, Clock3, Wifi, Building,
   Users, Settings,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import {
   AdminProfile, Booking, can, Deity, findBooking, getBookings, getCatalog, getDonations, indiaToday,
-  Seva, setAttendance, setDeitySevas, setDonationPaid,
+  ROLE_NAMES, roleOf, Seva, setAttendance, setDeitySevas, setDonationPaid,
 } from '../lib/adminApi';
 import logoImage from '../assets/shared/logo1.webp';
 import { AnimatedThemeToggler } from './AnimatedThemeToggler';
@@ -1081,8 +1081,6 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
     })();
   }, []);
 
-  const sectionLabel = NAV_ITEMS.find(n => n.section === activeSection)?.label ?? '';
-
   return (
     <>
       <Helmet>
@@ -1096,7 +1094,10 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
         style={{ width: 64, background: 'var(--at-sidebar-bg)', borderRight: '1px solid var(--at-border)' }}
       >
         {/* Logo */}
-        <div className="py-5 border-b w-full flex justify-center" style={{ borderColor: 'var(--at-border)' }}>
+        <div className="pt-3 pb-4 border-b w-full flex flex-col items-center gap-2" style={{ borderColor: 'var(--at-border)' }}>
+          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu" className="flex h-11 w-11 items-center justify-center rounded-lg text-warm-cream hover:bg-warm-cream/10">
+            <Menu size={20} />
+          </button>
           <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-8 h-8 object-contain" />
         </div>
 
@@ -1131,10 +1132,6 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
             className="w-full flex justify-center py-2 rounded-lg text-warm-cream/40 hover:text-red-400 transition-colors">
             <LogOut size={15} />
           </button>
-          <button onClick={() => setSidebarOpen(true)} title="Expand Sidebar"
-            className="w-full flex justify-center py-2 rounded-lg text-warm-cream/40 hover:text-warm-cream/60 transition-colors">
-            <ChevronRight size={15} />
-          </button>
         </div>
       </aside>
 
@@ -1151,14 +1148,14 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
             style={{ width: 220, background: 'var(--at-sidebar-bg)', borderRight: '1px solid var(--at-border)' }}
           >
             {/* Logo */}
-            <div className="flex items-center gap-3 px-5 py-5 border-b" style={{ borderColor: 'var(--at-border)' }}>
+            <div className="flex items-center gap-2.5 px-4 py-5 border-b" style={{ borderColor: 'var(--at-border)' }}>
               <img src={logoImage} alt="Sri Siddheswari Peetham Logo" loading="lazy" className="w-8 h-8 object-contain flex-shrink-0" />
               <div className="flex flex-col">
                 <span className="font-serif text-sm text-warm-cream leading-tight">Sri Siddheswari Peetham</span>
                 <span className="font-ui text-[8px] tracking-[0.2em] uppercase text-warm-cream/50">Admin Dashboard</span>
               </div>
-              <button onClick={() => setSidebarOpen(false)} className="ml-auto text-warm-cream/40 hover:text-warm-cream/70 transition-colors lg:hidden">
-                <X size={16} />
+              <button onClick={() => setSidebarOpen(false)} aria-label="Close menu" className="-mr-2 ml-auto flex h-11 w-9 shrink-0 items-center justify-center rounded-lg text-warm-cream hover:bg-warm-cream/10">
+                <Menu size={20} />
               </button>
             </div>
 
@@ -1192,7 +1189,7 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
                 </div>
                 <div className="min-w-0">
                   <p className="font-ui text-[10px] text-warm-cream/70 truncate">{profile.name || profile.email}</p>
-                  <p className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/50">{profile.user_role === 'super_admin' ? 'Super admin' : 'Admin'}</p>
+                  <p className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/50">{ROLE_NAMES[roleOf(profile)]}</p>
                 </div>
               </div>
               <button
@@ -1216,33 +1213,15 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
       <div
         className={`flex-1 min-w-0 flex flex-col min-h-screen transition-all duration-300 ${sidebarOpen ? 'lg:ml-[220px]' : 'lg:ml-16'}`}
       >
-        {/* Topbar */}
-        <header
-          className="sticky top-0 z-30 flex items-center gap-4 px-6 py-4 border-b"
-          style={{ background: 'var(--at-header-bg)', borderColor: 'var(--at-border)', backdropFilter: 'blur(12px)' }}
-        >
-          <button
-            onClick={() => setSidebarOpen(v => !v)}
-            className="text-warm-cream/60 hover:text-warm-cream/80 transition-colors"
-          >
-            <Menu size={18} />
-          </button>
-          <div className="flex-1">
-            <div className="font-ui text-xs tracking-widest uppercase text-warm-cream/70">{sectionLabel}</div>
-          </div>
-          <div className="flex items-center gap-3">
-            <AnimatedThemeToggler isDark={isDark} onToggle={toggleTheme} size={32} />
-            <div className="flex items-center gap-2">
-              <Shield size={13} className="text-sacred-red/50" />
-              <span className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/40">{profile.user_role === 'super_admin' ? 'Super admin' : 'Admin'}</span>
-            </div>
-          </div>
-        </header>
-
         {/* Content */}
-        <main className="flex-1 min-w-0 p-4 sm:p-6">
+        <main className="admin-page relative flex-1 min-w-0 p-4 sm:p-6">
+          <button onClick={() => setSidebarOpen(true)} aria-label="Open menu"
+            className="absolute left-2 top-3 flex h-11 w-11 items-center justify-center rounded-lg text-warm-cream hover:bg-warm-cream/10 lg:hidden">
+            <Menu size={22} />
+          </button>
+          <div className="absolute right-4 top-4 z-10 sm:right-6 sm:top-6"><AnimatedThemeToggler isDark={isDark} onToggle={toggleTheme} size={40} /></div>
           {problem && (
-            <div role="alert" className="mb-5 flex items-center justify-between gap-4 rounded-lg bg-[#7f1d1d] px-4 py-3 text-white">
+            <div role="alert" className="mb-5 ml-11 mr-14 lg:ml-0 flex items-center justify-between gap-4 rounded-lg bg-[#7f1d1d] px-4 py-3 text-white">
               <span>{problem}</span>
               <button onClick={() => setProblem('')} aria-label="Close message" className="p-2"><X size={18} /></button>
             </div>
@@ -1250,6 +1229,7 @@ export default function AdminDashboardPage({ profile, onProfile, onLogout, onBac
           <AnimatePresence mode="wait">
             <motion.div
               key={activeSection}
+              className="admin-section"
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -8 }}

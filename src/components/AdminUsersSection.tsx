@@ -41,7 +41,7 @@ export default function AdminUsersSection({ profile, onProfile }: { profile: Adm
             const me = u.id === profile.id;
             return (
               <li key={u.id} className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4">
-                <span aria-hidden="true" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#A02D23] text-lg font-bold text-white">{(u.name || u.email)[0].toUpperCase()}</span>
+                <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--at-nav-active)] font-bold text-[var(--at-accent)]">{(u.name || u.email)[0].toUpperCase()}</span>
                 <div className="min-w-0 flex-1 basis-52">
                   <p className="truncate font-semibold">{u.name || u.email}{me && ' (you)'}</p>
                   <p className="truncate text-sm text-warm-cream/75">{u.email}</p>

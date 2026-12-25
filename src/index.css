@@ -662,3 +662,17 @@ body {
 /* Room beside each page title for the menu button (phones and tablets) and the light/dark switch */
 .admin-page .admin-section > * > :first-child { padding-right: 3.5rem; }
 @media (width < 64rem) { .admin-page .admin-section > * > :first-child { padding-left: 2.75rem; } }
+/* Settings: same type, buttons, boxes and colours as the other dashboard pages.
+   The slide preview ([inert]) keeps the look of the real homepage. */
+.admin-settings { font-size: 0.8125rem; line-height: 1.55; }
+.admin-settings .text-sm { font-size: 0.75rem; }
+.admin-settings :is(h3, h4):not([inert] *) { font-family: var(--font-ui); font-size: 0.75rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.admin-settings :is(button, legend, a.underline, label.font-semibold, label.inline-flex):not([inert] *) { font-family: var(--font-ui); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.admin-settings [role="group"] > button { font-size: 0.75rem; }
+.admin-settings :is(input, textarea) { font-family: var(--font-sans); font-weight: 500; letter-spacing: normal; text-transform: none; }
+.admin-settings :is(section, div, form).bg-warm-cream\/\[0\.04\] { background: var(--at-card-alt); border-color: var(--at-border-mid); border-radius: 0.75rem; }
+.admin-settings :is(input:not([type="radio"], [type="checkbox"], [type="color"]), textarea):not(.opacity-0) { background: var(--at-surface-5); border-color: var(--at-border-input); }
+@media (width >= 64rem) {
+  .admin-settings :is(input:not([type="radio"], [type="checkbox"], [type="color"]), textarea) { min-height: 2.5rem; font-size: 0.8125rem; }
+  .admin-settings :is(button, label.inline-flex).min-h-12:not([role="group"] > *), .admin-settings :is(button, label.inline-flex).min-h-11 { min-height: 2.5rem; }
+}

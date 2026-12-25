@@ -15,8 +15,11 @@ const TABS = [
 export default function AdminSettingsSection({ profile, onProfile }: { profile: AdminProfile; onProfile: (p: AdminProfile) => void }) {
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>(can(profile, 'theme') ? 'theme' : 'account');
   return (
-    <div className="max-w-6xl space-y-6 text-base">
-      <h2 className="font-serif text-3xl text-warm-cream">Settings</h2>
+    <div className="admin-settings space-y-6">
+      <div>
+        <h2 className="font-serif text-2xl font-bold text-warm-cream">Settings</h2>
+        <p className="mt-0.5 font-ui text-xs uppercase tracking-widest text-warm-cream/50">Homepage, sign-in and users</p>
+      </div>
       <div role="group" aria-label="Settings sections" className="flex gap-1 overflow-x-auto border-b border-warm-cream/20">
         {TABS.filter(t => t.id === 'account' || (t.id === 'theme' ? can(profile, 'theme') : profile.user_role === 'super_admin')).map(({ id, label, icon: Icon }) => (
           <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)}

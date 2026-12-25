@@ -85,7 +85,7 @@ export default function PaginatedSevas() {
           <select
             value={pageSize}
             onChange={e => { setPageSize(+e.target.value); setPage(1); }}
-            className="px-2 py-1.5 rounded-lg font-ui text-[10px] text-warm-cream/60 focus:outline-none dark:bg-gray-800 dark:text-white"
+            className="px-2 py-1.5 rounded-lg font-ui text-[10px] text-warm-cream/60 focus:outline-none"
             style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
           >
             {[5, 10, 20, 50].map(n => (
@@ -106,7 +106,7 @@ export default function PaginatedSevas() {
             value={newSeva.name}
             onChange={e => setNewSeva(p => ({ ...p, name: e.target.value }))}
             placeholder="Seva name"
-            className="flex-1 min-w-0 px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none dark:bg-gray-800 dark:text-white dark:border-gray-600"
+            className="flex-1 min-w-0 px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none"
             style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
           />
           <input
@@ -114,7 +114,7 @@ export default function PaginatedSevas() {
             value={newSeva.price}
             onChange={e => setNewSeva(p => ({ ...p, price: e.target.value }))}
             placeholder="Price (₹)"
-            className="w-full sm:w-32 px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none dark:bg-gray-800 dark:text-white dark:border-gray-600"
+            className="w-full sm:w-32 px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none"
             style={{ background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' }}
           />
           <button

@@ -4,8 +4,8 @@ import HeroCarousel from './HeroCarousel';
 import { BUILTIN_IMAGES, HeroSlide, imageSrc, newSlide } from '../lib/heroSlides';
 
 export const MAX_SLIDES = 8;
-const input = 'mt-1 block w-full min-h-11 rounded-lg border border-[#8A6A63] bg-white px-3 py-2 text-base font-normal text-[#2D0F0B]';
-const small = 'inline-flex min-h-11 items-center gap-2 rounded-lg border border-[#A02D23] px-3 font-semibold text-[#A02D23] hover:bg-[#FBF3E4] disabled:opacity-40';
+const input = 'mt-1 block w-full min-h-11 rounded-lg border border-warm-cream/30 bg-warm-cream/5 px-3 py-2 text-base font-normal text-warm-cream';
+const small = 'inline-flex min-h-11 items-center gap-2 rounded-lg border border-warm-cream/30 px-3 font-semibold text-warm-cream hover:bg-warm-cream/10 disabled:opacity-40';
 
 /** Shrinks a photo in the browser so uploads are quick and the homepage stays fast. */
 async function shrink(file: File): Promise<Blob> {
@@ -38,7 +38,7 @@ function Choice<T extends string>({ legend, name, value, options, onChange }: { 
       <legend className="mb-1 font-semibold">{legend}</legend>
       <div className="flex flex-wrap gap-2">
         {options.map(([v, label]) => (
-          <label key={v} className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#A02D23] ${v === value ? 'border-[#A02D23] bg-[#A02D23] text-white' : 'border-[#8A6A63] bg-white'}`}>
+          <label key={v} className={`inline-flex min-h-11 cursor-pointer items-center rounded-lg border px-3 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-spiritual-gold ${v === value ? 'border-[#A02D23] bg-[#A02D23] text-white' : 'border-warm-cream/30 bg-warm-cream/5'}`}>
             <input type="radio" className="sr-only" name={name} checked={v === value} onChange={() => onChange(v)} />{label}
           </label>
         ))}
@@ -47,10 +47,10 @@ function Choice<T extends string>({ legend, name, value, options, onChange }: { 
   );
 }
 const Color = ({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) => (
-  <label className="flex items-center gap-3 font-semibold"><input type="color" value={value} onChange={e => onChange(e.target.value)} className="h-11 w-14 cursor-pointer rounded border border-[#8A6A63] bg-white p-1" />{label}</label>
+  <label className="flex items-center gap-3 font-semibold"><input type="color" value={value} onChange={e => onChange(e.target.value)} className="h-11 w-14 cursor-pointer rounded border border-warm-cream/30 bg-warm-cream/5 p-1" />{label}</label>
 );
 const Group = ({ title, children }: { title: string; children: ReactNode }) => (
-  <section className="space-y-4 border-t border-[#E3D3CC] pt-5"><h4 className="text-lg font-bold">{title}</h4>{children}</section>
+  <section className="space-y-4 border-t border-warm-cream/20 pt-5"><h4 className="text-lg font-bold">{title}</h4>{children}</section>
 );
 
 export default function HeroSlidesEditor({ slides, onChange }: { slides: HeroSlide[]; onChange: (s: HeroSlide[]) => void }) {
@@ -79,12 +79,12 @@ export default function HeroSlidesEditor({ slides, onChange }: { slides: HeroSli
   const width = phone ? 390 : 1280, height = phone ? 844 : 720, scale = phone ? 0.6 : 0.55;
   const lowContrast = Math.min(contrast(s.textColor, s.color1), contrast(s.textColor, s.color2)) < 4.5;
   return (
-    <div className="mt-6 space-y-5 rounded-xl border border-[#D9C6BE] p-4 sm:p-6">
+    <div className="mt-6 space-y-5 rounded-xl border border-warm-cream/20 p-4 sm:p-6">
       <h3 className="font-serif text-2xl font-bold">Carousel slides</h3>
       <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Choose a slide to edit">
         {slides.map((x, i) => (
           <button key={x.id} type="button" aria-pressed={i === at} onClick={() => setSelected(i)} aria-label={`Edit slide ${i + 1}${x.title ? `: ${x.title}` : ''}`}
-            className={`relative h-16 w-24 overflow-hidden rounded-lg border-3 ${i === at ? 'border-[#A02D23]' : 'border-transparent'}`}>
+            className={`relative h-16 w-24 overflow-hidden rounded-lg border-3 ${i === at ? 'border-[var(--at-accent)]' : 'border-transparent'}`}>
             <img src={imageSrc(x.image)} alt="" className="h-full w-full object-cover" />
             <span className="absolute left-1 top-1 rounded bg-black/75 px-1.5 text-sm font-bold text-white">{i + 1}</span>
           </button>
@@ -110,17 +110,17 @@ export default function HeroSlidesEditor({ slides, onChange }: { slides: HeroSli
 
       <Group title="Picture">
         <div className="flex flex-wrap items-center gap-3">
-          <label className={`${small} cursor-pointer bg-[#A02D23] !text-white hover:!bg-[#84231B] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#A02D23]`}>
+          <label className={`${small} cursor-pointer bg-[#A02D23] !text-white hover:!bg-[#84231B] focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-spiritual-gold`}>
             <Upload size={18} />{uploading ? 'Uploading…' : 'Upload a picture'}
             <input type="file" accept="image/jpeg,image/png,image/webp" onChange={upload} disabled={uploading} className="sr-only" />
           </label>
           <span>or choose a ready picture:</span>
         </div>
-        {error && <p role="alert" className="font-semibold text-[#A02D23]">{error}</p>}
+        {error && <p role="alert" className="font-semibold text-[var(--at-bad)]">{error}</p>}
         <div className="flex flex-wrap gap-2">
           {Object.entries(BUILTIN_IMAGES).map(([key, img]) => (
             <button key={key} type="button" title={img.label} aria-label={img.label} aria-pressed={s.image === `builtin:${key}`} onClick={() => set({ image: `builtin:${key}` })}
-              className={`h-20 w-20 overflow-hidden rounded-lg border-3 ${s.image === `builtin:${key}` ? 'border-[#A02D23]' : 'border-transparent'}`}>
+              className={`h-20 w-20 overflow-hidden rounded-lg border-3 ${s.image === `builtin:${key}` ? 'border-[var(--at-accent)]' : 'border-transparent'}`}>
               <img src={img.src} alt="" className="h-full w-full object-cover object-top" />
             </button>
           ))}
@@ -137,7 +137,7 @@ export default function HeroSlidesEditor({ slides, onChange }: { slides: HeroSli
           <Color label="Colour 2" value={s.color2} onChange={color2 => set({ color2 })} />
           <Color label="Text" value={s.textColor} onChange={textColor => set({ textColor })} />
         </div>
-        {lowContrast && <p className="font-semibold text-[#A02D23]">The text may be hard to read on these colours. Try a lighter or darker text colour.</p>}
+        {lowContrast && <p className="font-semibold text-[var(--at-bad)]">The text may be hard to read on these colours. Try a lighter or darker text colour.</p>}
       </Group>
 
       <Group title="Text (every field is optional)">

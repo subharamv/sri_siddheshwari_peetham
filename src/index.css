@@ -18,7 +18,8 @@
   }
 
   @media (min-width: 1024px) {
-    body {
+    /* Only while the site's own gold cursor is on screen (see CustomCursor) */
+    body.has-custom-cursor {
       cursor: none;
     }
   }
@@ -328,10 +329,13 @@
 
 /* ── Admin dashboard theme CSS variables ─────────────────────────────────── */
 [data-admin-theme="dark"] {
-  --at-text-dim: rgba(253, 251, 247, 0.65);
-  --at-text-muted: rgba(253, 251, 247, 0.72);
+  color-scheme: dark;
+  --at-text-dim: rgba(253, 251, 247, 0.88);
+  --at-text-muted: rgba(253, 251, 247, 0.92);
   --at-accent: #F29A90;
+  --at-dialog: #17100c;
   --at-ok: #4ade80;
+  --at-info: #7db4fb;
   --at-bad: #f87171;
   --at-warn: #fbbf24;
   --at-bg: #0a0604;
@@ -355,10 +359,13 @@
 }
 
 [data-admin-theme="light"] {
-  --at-text-dim: rgba(42, 26, 14, 0.68);
-  --at-text-muted: rgba(42, 26, 14, 0.74);
+  color-scheme: light;
+  --at-text-dim: rgba(42, 26, 14, 0.86);
+  --at-text-muted: rgba(42, 26, 14, 0.9);
   --at-accent: #A02D23;
-  --at-ok: #166534;
+  --at-dialog: #fffdf9;
+  --at-ok: #14532d;
+  --at-info: #1e40af;
   --at-bad: #991b1b;
   --at-warn: #92400e;
   --at-bg: #ffffff;
@@ -380,6 +387,7 @@
   --at-gold-border: rgba(212, 175, 55, 0.22);
   /* Override cream to dark brown so text-warm-cream adapts in admin light mode */
   --color-warm-cream: #2a1a0e;
+  --color-spiritual-gold: #7a5800;
 }
 
 /* Force deity cards to always use dark-mode colours (background, text, borders) */
@@ -388,6 +396,7 @@
   --at-border-mid: rgba(255, 251, 247, 0.08);
   --at-border-dim: rgba(255, 251, 247, 0.1);
   --color-warm-cream: #fdfbf7;
+  --color-spiritual-gold: #d4af37;
 }
 
 /* Restore white text on coloured button and deity card backgrounds in light mode */
@@ -625,11 +634,28 @@ body {
   box-shadow: none !important;
 }
 
-/* Admin dashboard: keep small, faded labels readable in both themes */
-[data-admin-theme] :is(.text-warm-cream\/15, .text-warm-cream\/20, .text-warm-cream\/25, .text-warm-cream\/30, .text-warm-cream\/35, .text-warm-cream\/40, .text-warm-cream\/45, .text-warm-cream\/50, .text-warm-cream\/55) {
-  color: color-mix(in srgb, var(--color-warm-cream) 70%, transparent);
+/* Admin dashboard: bolder, clearly readable text in both themes */
+@layer base {
+  [data-admin-theme] { font-weight: 500; }
+  /* Lines without their own colour are soft, not black or white */
+  [data-admin-theme] * { border-color: var(--at-border-dim); }
+  [data-admin-theme] .font-ui { font-weight: 600; }
+  [data-admin-theme] :is(h1, h2, h3) { font-weight: 700; }
 }
+[data-admin-theme] :is([class^="text-warm-cream/"], [class*=" text-warm-cream/"]) {
+  color: color-mix(in srgb, var(--color-warm-cream) 88%, transparent);
+}
+[data-admin-theme] :is([class^="text-spiritual-gold/"], [class*=" text-spiritual-gold/"]) { color: var(--color-spiritual-gold); }
+[data-admin-theme] :is(input, textarea)::placeholder { color: color-mix(in srgb, var(--color-warm-cream) 65%, transparent); }
+[data-admin-theme] button:disabled { opacity: 0.7; }
+/* Mouse pointer and typing cursor */
+[data-admin-theme] :is(button, a, select, label, summary, [role="button"]) { cursor: pointer; }
+[data-admin-theme] button:disabled { cursor: not-allowed; }
+[data-admin-theme] :is(input, textarea) { caret-color: var(--at-accent); }
 [data-admin-theme] :is(.text-\[8px\], .text-\[9px\], .text-\[10px\]) { font-size: 11px; }
+[data-admin-theme="dark"] :is(.text-emerald-400\/60, .text-emerald-400\/80) { color: #34d399; }
+[data-admin-theme="dark"] :is(.text-red-400\/60, .text-red-400\/70, .text-red-500\/60) { color: #f87171; }
 [data-admin-theme="dark"] :is(.text-sacred-red, .text-sacred-red\/80, .text-sacred-red\/70) { color: var(--at-accent); }
-[data-admin-theme="light"] :is(.text-emerald-400, .text-emerald-400\/60, .text-emerald-400\/80) { color: #047857; }
+[data-admin-theme="light"] :is(.text-emerald-400, .text-emerald-400\/60, .text-emerald-400\/80) { color: #065f46; }
 [data-admin-theme="light"] :is(.text-red-400, .text-red-400\/60, .text-red-400\/70, .text-red-500\/60) { color: #B91C1C; }
+[data-admin-theme="dark"] select option { background: #17100c; color: #fdfbf7; }

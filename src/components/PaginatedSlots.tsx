@@ -9,6 +9,8 @@ import {
 
 const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_COLORS = ['#ef4444', '#f97316', '#eab308', '#22c55e', '#3b82f6', '#8b5cf6', '#ec4899'];
+// Day colour mixed with the theme's text colour, so the letter stays readable in light and dark
+const dayText = (day: number) => `color-mix(in srgb, ${DAY_COLORS[day]} 45%, var(--color-warm-cream))`;
 
 // ── Main Component ────────────────────────────────────────
 
@@ -195,7 +197,7 @@ export default function PaginatedSlots() {
                         className="rounded py-1.5 text-center font-ui text-[9px] tracking-wider transition-all"
                         style={{
                           background: s.available_days.includes(i) ? DAY_COLORS[i] + '33' : 'rgba(255,255,255,0.03)',
-                          color: s.available_days.includes(i) ? DAY_COLORS[i] : 'var(--at-text-dim)',
+                          color: s.available_days.includes(i) ? dayText(i) : 'var(--at-text-dim)',
                           border: `1px solid ${s.available_days.includes(i) ? DAY_COLORS[i] + '66' : 'var(--at-border-faint)'}`,
                         }}
                       >
@@ -272,7 +274,7 @@ export default function PaginatedSlots() {
                                 className="w-6 h-6 sm:w-7 sm:h-7 rounded text-[9px] font-ui transition-all"
                                 style={{
                                   background: editDaysSet.has(di) ? DAY_COLORS[di] + '44' : 'rgba(255,255,255,0.03)',
-                                  color: editDaysSet.has(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
+                                  color: editDaysSet.has(di) ? dayText(di) : 'var(--at-text-dim)',
                                 }}
                               >
                                 {d[0]}
@@ -283,7 +285,7 @@ export default function PaginatedSlots() {
                                 className="w-6 h-6 sm:w-7 sm:h-7 rounded flex items-center justify-center text-[9px] font-ui"
                                 style={{
                                   background: s.available_days.includes(di) ? DAY_COLORS[di] + '22' : 'transparent',
-                                  color: s.available_days.includes(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
+                                  color: s.available_days.includes(di) ? dayText(di) : 'var(--at-text-dim)',
                                 }}
                               >
                                 {d[0]}
@@ -385,7 +387,7 @@ export default function PaginatedSlots() {
                           className="w-7 h-7 rounded text-[9px] font-ui transition-all"
                           style={{
                             background: (editBuf.available_days || []).includes(di) ? DAY_COLORS[di] + '44' : 'rgba(255,255,255,0.03)',
-                            color: (editBuf.available_days || []).includes(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
+                            color: (editBuf.available_days || []).includes(di) ? dayText(di) : 'var(--at-text-dim)',
                           }}
                         >
                           {d[0]}
@@ -396,7 +398,7 @@ export default function PaginatedSlots() {
                           className="w-7 h-7 rounded flex items-center justify-center text-[9px] font-ui"
                           style={{
                             background: s.available_days.includes(di) ? DAY_COLORS[di] + '22' : 'transparent',
-                            color: s.available_days.includes(di) ? DAY_COLORS[di] : 'var(--at-text-dim)',
+                            color: s.available_days.includes(di) ? dayText(di) : 'var(--at-text-dim)',
                           }}
                         >
                           {d[0]}
@@ -569,7 +571,7 @@ export default function PaginatedSlots() {
                   className="w-7 h-7 rounded text-[9px] font-ui transition-all"
                   style={{
                     background: newSlot.available_days.includes(i) ? DAY_COLORS[i] + '44' : 'rgba(255,255,255,0.03)',
-                    color: newSlot.available_days.includes(i) ? DAY_COLORS[i] : 'var(--at-text-dim)',
+                    color: newSlot.available_days.includes(i) ? dayText(i) : 'var(--at-text-dim)',
                     border: `1px solid ${newSlot.available_days.includes(i) ? DAY_COLORS[i] + '66' : 'var(--at-border-faint)'}`,
                   }}
                 >

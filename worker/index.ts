@@ -18,7 +18,7 @@
  * No card, UPI or bank details are accepted anywhere: payment needs a real gateway.
  */
 interface Env { DB: D1Database; ASSETS: Fetcher; ONLINE_BOOKING?: string }
-interface Admin { id: number; email: string; name: string; role: 'super_admin' | 'admin' }
+interface Admin { id: number; email: string; name: string; role: 'super_admin' | 'admin'; has_pin: number; pages: string }
 type Body = Record<string, unknown>;
 
 const COOKIE = 'ssp_session', SESSION_MS = 12 * 60 * 60 * 1000, ITERATIONS = 100_000;
@@ -78,12 +78,28 @@ const tokenOf = (req: Request) => (req.headers.get('cookie') ?? '').match(new Re
 const cookie = (token: string, seconds: number) => ({ 'set-cookie': `${COOKIE}=${token}; Path=/api; HttpOnly; Secure; SameSite=Strict; Max-Age=${seconds}` });
 async function requireAdmin(req: Request, env: Env): Promise<Admin> {
   const token = tokenOf(req);
-  const user = token && await env.DB.prepare(`SELECT u.id, u.email, u.name, u.role FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id
+  const user = token && await env.DB.prepare(`SELECT u.id, u.email, u.name, u.role, u.pin_hash IS NOT NULL AS has_pin, u.pages FROM admin_sessions s JOIN admin_users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1`).bind(await sha256(token), Date.now()).first<Admin>();
   if (!user) throw new HttpError(401, 'Please sign in.');
   return user;
 }
 const strongPassword = (v: unknown) => typeof v === 'string' && v.length >= 12 && v.length <= 200 ? v : bad('Use a password of at least 12 characters.');
+const PAGES = ['overview', 'bookings', 'slots', 'sevas', 'deities', 'attendance', 'donations', 'devotees', 'theme'] as const;
+type Page = (typeof PAGES)[number];
+const can = (me: Admin, ...pages: Page[]) => me.role === 'super_admin' || pages.some(p => me.pages.split(',').includes(p));
+const need = (me: Admin, ...pages: Page[]) => { if (!can(me, ...pages)) throw new HttpError(403, 'Your account does not have access to this page. Ask a super admin.'); };
+const pagesOf = (v: unknown, role: string) => {
+  const list = PAGES.filter(p => Array.isArray(v) && v.includes(p));
+  if (role === 'admin' && !list.length) bad('Choose at least one page this person can open.');
+  return role === 'admin' ? list.join(',') : '';
+};
+const PIN_TRIES = 5;
+/** Six digits, but not one of the few that are always guessed first. */
+const strongPin = (v: unknown): string => {
+  if (typeof v !== 'string' || !/^\d{6}$/.test(v)) return bad('The PIN must be 6 digits.');
+  if (/^(\d)\1{5}$|^(\d\d)\2\2$|^(\d{3})\3$/.test(v) || '01234567890'.includes(v) || '09876543210'.includes(v)) return bad('That PIN is too easy to guess. Please choose another.');
+  return v;
+};
 
 // ── Public ──────────────────────────────────────────────────────────────────
 async function catalog(env: Env) {
@@ -246,34 +262,55 @@ async function createDonation(req: Request, env: Env) {
 // ── Admin ───────────────────────────────────────────────────────────────────
 async function login(req: Request, env: Env) {
   await limit(req, env, 'login', 8, 15);
-  const b = await body(req), password = typeof b.password === 'string' ? b.password.slice(0, 200) : '';
-  const u = await env.DB.prepare('SELECT * FROM admin_users WHERE email = ? AND is_active = 1').bind(text(b.email, 200)).first<any>();
-  // Same work for unknown accounts, so timing does not reveal which emails exist
-  const hash = await hashPassword(password, u?.password_salt ?? '00'.repeat(16), u?.iterations ?? ITERATIONS);
-  if (!u || !safeEqual(hash, u.password_hash)) throw new HttpError(401, 'Incorrect email or password.');
+  const b = await body(req), email = text(b.email, 200), byPin = b.pin !== undefined;
+  // A PIN try is counted before it is checked, so many tries at once cannot get past the limit
+  const u = byPin
+    ? await env.DB.prepare('UPDATE admin_users SET pin_fails = pin_fails + 1 WHERE email = ? AND is_active = 1 AND pin_hash IS NOT NULL AND pin_fails < ? RETURNING *').bind(email, PIN_TRIES).first<any>()
+    : await env.DB.prepare('SELECT * FROM admin_users WHERE email = ? AND is_active = 1').bind(email).first<any>();
+  const given = byPin ? b.pin : b.password, secret = typeof given === 'string' ? given.slice(0, 200) : '';
+  // Same work and same message for unknown accounts, so nobody can find out which emails exist or have a PIN
+  const hash = await hashPassword(secret, (byPin ? u?.pin_salt : u?.password_salt) ?? '00'.repeat(16), (byPin ? undefined : u?.iterations) ?? ITERATIONS);
+  if (!u || !safeEqual(hash, byPin ? u.pin_hash : u.password_hash)) throw new HttpError(401, byPin
+    ? `Incorrect PIN. After ${PIN_TRIES} wrong tries the PIN stops working until you sign in with your password.` : 'Incorrect email or password.');
   const token = randomHex(32), now = Date.now();
   await env.DB.batch([
+    env.DB.prepare('UPDATE admin_users SET pin_fails = 0 WHERE id = ?').bind(u.id),
     env.DB.prepare('DELETE FROM admin_sessions WHERE expires_at < ?').bind(now),
     env.DB.prepare('INSERT INTO admin_sessions (token_hash, user_id, expires_at) VALUES (?,?,?)').bind(await sha256(token), u.id, now + SESSION_MS),
   ]);
-  return json({ user: { id: u.id, email: u.email, name: u.name, role: u.role } }, 200, cookie(token, SESSION_MS / 1000));
+  return json({ user: { id: u.id, email: u.email, name: u.name, role: u.role, has_pin: u.pin_hash ? 1 : 0, pages: u.pages } }, 200, cookie(token, SESSION_MS / 1000));
 }
-async function changePassword(req: Request, env: Env, me: Admin) {
+async function checkPassword(req: Request, env: Env, me: Admin, given: unknown) {
   await limit(req, env, 'password', 8, 15);
-  const b = await body(req);
   const u = await env.DB.prepare('SELECT password_hash, password_salt, iterations FROM admin_users WHERE id = ?').bind(me.id).first<any>();
-  if (!safeEqual(await hashPassword(String(b.current ?? '').slice(0, 200), u.password_salt, u.iterations), u.password_hash)) throw new HttpError(401, 'Current password is incorrect.');
-  const next = strongPassword(b.next), salt = randomHex(16);
+  if (!safeEqual(await hashPassword(String(given ?? '').slice(0, 200), u.password_salt, u.iterations), u.password_hash)) throw new HttpError(400, 'Current password is incorrect.');
+}
+const passwordUpdate = async (env: Env, id: number, password: string, salt = randomHex(16)) =>
+  env.DB.prepare('UPDATE admin_users SET password_hash = ?, password_salt = ?, iterations = ?, pin_hash = NULL, pin_salt = NULL, pin_fails = 0 WHERE id = ?').bind(await hashPassword(password, salt, ITERATIONS), salt, ITERATIONS, id);
+const pinUpdate = async (env: Env, id: number, pin: string, salt = randomHex(16)) =>
+  env.DB.prepare('UPDATE admin_users SET pin_hash = ?, pin_salt = ?, pin_fails = 0 WHERE id = ?').bind(await hashPassword(pin, salt, ITERATIONS), salt, id);
+const pinRemoval = (env: Env, id: number) => env.DB.prepare('UPDATE admin_users SET pin_hash = NULL, pin_salt = NULL, pin_fails = 0 WHERE id = ?').bind(id);
+/** A new password also signs out other devices and removes the PIN, in case someone else had set it. */
+async function changePassword(req: Request, env: Env, me: Admin) {
+  const b = await body(req), next = strongPassword(b.next);
+  await checkPassword(req, env, me, b.current);
   await env.DB.batch([
-    env.DB.prepare('UPDATE admin_users SET password_hash = ?, password_salt = ?, iterations = ? WHERE id = ?').bind(await hashPassword(next, salt, ITERATIONS), salt, ITERATIONS, me.id),
+    await passwordUpdate(env, me.id, next),
     env.DB.prepare('DELETE FROM admin_sessions WHERE user_id = ? AND token_hash <> ?').bind(me.id, await sha256(tokenOf(req)!)),
   ]);
   return json({ ok: true });
 }
-async function listBookings(url: URL, env: Env) {
+async function setPin(req: Request, env: Env, me: Admin) {
+  const b = await body(req), pin = strongPin(b.pin);
+  await checkPassword(req, env, me, b.current);
+  await (await pinUpdate(env, me.id, pin)).run();
+  return json({ ok: true });
+}
+/** onlyById: attendance staff can open one booking by its full ID, not browse everyone's details. */
+async function listBookings(url: URL, env: Env, onlyById: boolean) {
   const page = Math.max(1, Math.min(10_000, Number(url.searchParams.get('page')) || 1)), size = 100; // D1 allows 100 values in one query
   const q = (url.searchParams.get('q') ?? '').trim().slice(0, 60), date = url.searchParams.get('date') ?? '';
-  const where = `WHERE (?1 = '' OR id = upper(?1) OR phone = ?1 OR instr(lower(name), lower(?1)) > 0) AND (?2 = '' OR seva_date = ?2)`;
+  const where = `WHERE (?1 = '' OR id = upper(?1) OR phone = ?1 OR instr(lower(name), lower(?1)) > 0) AND (?2 = '' OR seva_date = ?2)${onlyById ? ' AND id = upper(?1)' : ''}`;
   const [rows, count] = await env.DB.batch<any>([
     env.DB.prepare(`SELECT * FROM bookings ${where} ORDER BY created_at DESC LIMIT ${size} OFFSET ?3`).bind(q, date, (page - 1) * size),
     env.DB.prepare(`SELECT COUNT(*) n FROM bookings ${where}`).bind(q, date),
@@ -341,14 +378,30 @@ const PAYMENT = {
 
 async function users(req: Request, env: Env, me: Admin, id?: number) {
   if (me.role !== 'super_admin') throw new HttpError(403, 'Only a super admin can manage users.');
-  if (req.method === 'GET' && !id) return json({ users: (await env.DB.prepare('SELECT id, email, name, role, is_active, created_at FROM admin_users ORDER BY id').all()).results });
+  if (req.method === 'GET' && !id) return json({ users: (await env.DB.prepare('SELECT id, email, name, role, is_active, created_at, pin_hash IS NOT NULL AS has_pin, pages FROM admin_users ORDER BY id').all()).results });
   if (req.method === 'POST' && !id) {
     const b = await body(req), salt = randomHex(16), email = emailOf(b.email, true), password = strongPassword(b.password);
+    const role = oneOf(b.role, ['super_admin', 'admin'] as const, 'role'), pages = pagesOf(b.pages, role);
+    const pin = b.pin ? strongPin(b.pin) : '', pinSalt = randomHex(16);
     try {
-      await env.DB.prepare('INSERT INTO admin_users (email, name, role, password_hash, password_salt, iterations) VALUES (?,?,?,?,?,?)')
-        .bind(email, text(b.name, 120, 'Name'), oneOf(b.role, ['super_admin', 'admin'] as const, 'role'), await hashPassword(password, salt, ITERATIONS), salt, ITERATIONS).run();
+      await env.DB.prepare('INSERT INTO admin_users (email, name, role, password_hash, password_salt, iterations, pin_hash, pin_salt, pages) VALUES (?,?,?,?,?,?,?,?,?)')
+        .bind(email, text(b.name, 120, 'Name'), role, await hashPassword(password, salt, ITERATIONS), salt, ITERATIONS,
+          pin ? await hashPassword(pin, pinSalt, ITERATIONS) : null, pin ? pinSalt : null, pages).run();
     } catch (e) { if (String(e).includes('UNIQUE')) throw new HttpError(409, 'That email already has an account.'); throw e; }
     return json({ ok: true }, 201);
+  }
+  if (req.method === 'PATCH' && id) {
+    const b = await body(req), name = text(b.name, 120, 'Name'), role = oneOf(b.role, ['super_admin', 'admin'] as const, 'role');
+    if (id === me.id && role !== me.role) bad('You cannot change your own role.');
+    if (id === me.id && (b.password || b.pin || b.removePin)) bad('Change your own password and PIN under My sign-in.');
+    const password = b.password ? strongPassword(b.password) : '', pin = b.pin ? strongPin(b.pin) : '';
+    const steps = [env.DB.prepare('UPDATE admin_users SET name = ?, role = ?, pages = ? WHERE id = ?').bind(name, role, pagesOf(b.pages, role), id)];
+    if (password) steps.push(await passwordUpdate(env, id, password), env.DB.prepare('DELETE FROM admin_sessions WHERE user_id = ?').bind(id));
+    if (b.removePin === true) steps.push(pinRemoval(env, id));
+    if (pin) steps.push(await pinUpdate(env, id, pin));
+    const [first] = await env.DB.batch(steps);
+    if (!first.meta.changes) throw new HttpError(404, 'Not found.');
+    return json({ ok: true });
   }
   if (req.method === 'DELETE' && id) {
     if (id === me.id) bad('You cannot delete your own account.');
@@ -386,28 +439,35 @@ async function api(req: Request, env: Env, url: URL, ctx: ExecutionContext): Pro
   const me = await requireAdmin(req, env);
   switch (route) {
     case 'GET /admin/me': return json({ user: me });
-    case 'PATCH /admin/settings': return saveSettings(req, env, me);
-    case 'POST /admin/media': return uploadMedia(req, env, me);
+    case 'PATCH /admin/settings': need(me, 'theme'); return saveSettings(req, env, me);
+    case 'POST /admin/media': need(me, 'theme'); return uploadMedia(req, env, me);
     case 'POST /admin/password': return changePassword(req, env, me);
+    case 'POST /admin/pin': return setPin(req, env, me);
+    case 'DELETE /admin/pin': await pinRemoval(env, me.id).run(); return json({ ok: true });
     case 'GET /admin/catalog': return adminCatalog(env);
-    case 'POST /admin/sevas': return addSeva(req, env);
-    case 'POST /admin/slots': return addSlot(req, env);
-    case 'GET /admin/bookings': return listBookings(url, env);
-    case 'GET /admin/donations': return json({ donations: (await env.DB.prepare('SELECT * FROM donations ORDER BY created_at DESC LIMIT 500').all()).results });
+    case 'POST /admin/sevas': need(me, 'sevas'); return addSeva(req, env);
+    case 'POST /admin/slots': need(me, 'slots'); return addSlot(req, env);
+    case 'GET /admin/bookings':
+      need(me, 'overview', 'bookings', 'devotees', 'attendance');
+      return listBookings(url, env, !can(me, 'overview', 'bookings', 'devotees'));
+    case 'GET /admin/donations': need(me, 'donations'); return json({ donations: (await env.DB.prepare('SELECT * FROM donations ORDER BY created_at DESC LIMIT 500').all()).results });
   }
   const m = route.match(/^(\w+) \/admin\/(bookings|donations|sevas|slots|deities|users)(?:\/([\w-]+))?$/);
   if (!m) throw new HttpError(404, 'Not found.');
   const [, method, what, id] = m;
   if (what === 'users') return users(req, env, me, id ? Number(id) || -1 : undefined);
+  if (what === 'bookings') need(me, 'bookings', 'attendance'); else need(me, what as Page);
   if (what === 'sevas' && method === 'DELETE' && id) {
     const r = await env.DB.prepare('DELETE FROM sevas WHERE id = ?').bind(Number(id) || -1).run();
     if (!r.meta.changes) throw new HttpError(404, 'Not found.');
     return json({ ok: true });
   }
   if (method !== 'PATCH' || !id) throw new HttpError(405, 'Method not allowed.');
-  if (what === 'bookings') return patch(req, env, 'bookings', id, { ...PAYMENT, status: v => oneOf(v, ['requested', 'confirmed', 'completed', 'cancelled'] as const, 'status'), admin_notes: v => text(v, 1000),
+  if (what === 'bookings') return patch(req, env, 'bookings', id, {
+    ...(can(me, 'bookings') && { ...PAYMENT, status: (v: unknown) => oneOf(v, ['requested', 'confirmed', 'completed', 'cancelled'] as const, 'status'), admin_notes: (v: unknown) => text(v, 1000) }),
     attendance_status: v => oneOf(v, ['pending', 'attended', 'not_attended'] as const, 'attendance'),
-    checked_in_at: v => v === '' || (typeof v === 'string' && v.length <= 30 && !Number.isNaN(Date.parse(v))) ? v : bad('Invalid check-in time.') }, { updated_by: me.email, updated_at: new Date().toISOString() });
+    checked_in_at: v => v === '' || (typeof v === 'string' && v.length <= 30 && !Number.isNaN(Date.parse(v))) ? v : bad('Invalid check-in time.'),
+  }, { updated_by: me.email, updated_at: new Date().toISOString() });
   if (what === 'donations') return patch(req, env, 'donations', id, PAYMENT, { updated_by: me.email });
   if (what === 'sevas') return patch(req, env, 'sevas', Number(id), { price: whole(1, 1_000_000), is_active: flag });
   if (what === 'deities') return setDeitySevas(req, env, id);

@@ -111,7 +111,7 @@ const BookingTypeBadge = ({ type }: { type: string }) => {
       className="px-2 py-0.5 rounded-full font-ui text-[10px] tracking-wider uppercase flex items-center gap-1"
       style={{
         background: online ? 'rgba(16,185,129,0.12)' : 'rgba(59,130,246,0.12)',
-        color: online ? '#34d399' : '#60a5fa',
+        color: online ? 'var(--at-ok)' : 'var(--at-info)',
       }}
     >
       {online ? <Wifi size={9} /> : <Building size={9} />}
@@ -383,7 +383,7 @@ function BookingCalendar({
                     <span className="font-ui text-[10px] text-warm-cream/70">Online Seva</span>
                     <span
                       className="font-ui text-[9px] font-bold px-1.5 rounded-full"
-                      style={{ background: 'rgba(52,211,153,0.15)', color: '#34d399' }}
+                      style={{ background: 'rgba(52,211,153,0.15)', color: 'var(--at-ok)' }}
                     >
                       {dayBookings.filter(b => !b.slot_name).length} bookings
                     </span>
@@ -490,7 +490,7 @@ function DayBookingRow({
                 <p className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/30">Update Attendance</p>
                 {['attended', 'not_attended', 'pending'].map(s => {
                   const labels: Record<string, string> = { attended: 'Mark Attended', not_attended: 'Mark Absent', pending: 'Reset Pending' };
-                  const colors: Record<string, string> = { attended: '#059669', not_attended: '#dc2626', pending: '#d97706' };
+                  const colors: Record<string, string> = { attended: '#047857', not_attended: '#dc2626', pending: '#d97706' };
                   return (
                     <button
                       key={s}
@@ -912,7 +912,7 @@ export default function PaginatedBookings() {
                               <div className="flex flex-col gap-2">
                                 {['attended', 'not_attended', 'pending'].map(s => {
                                   const labels: Record<string, string> = { attended: 'Mark Attended', not_attended: 'Mark Absent', pending: 'Reset to Pending' };
-                                  const colors: Record<string, string> = { attended: '#059669', not_attended: '#dc2626', pending: '#d97706' };
+                                  const colors: Record<string, string> = { attended: '#047857', not_attended: '#dc2626', pending: '#d97706' };
                                   return (
                                     <button
                                       key={s}

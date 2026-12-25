@@ -1025,6 +1025,12 @@ const CustomCursor = () => {
 
   const [isHovering, setIsHovering] = useState(false);
 
+  // The normal pointer is hidden only while this one is shown
+  useEffect(() => {
+    document.body.classList.add('has-custom-cursor');
+    return () => document.body.classList.remove('has-custom-cursor');
+  }, []);
+
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       mouseX.set(e.clientX);

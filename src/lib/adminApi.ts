@@ -1,5 +1,5 @@
 // All admin dashboard requests. The server checks the sign-in and every value again.
-export type AdminProfile = { id: string; user_id: string; name: string; email: string; user_role: string };
+export type AdminProfile = { id: string; user_id: string; name: string; email: string; user_role: string; has_pin: boolean; pages: string[] };
 export type AttendanceStatus = 'pending' | 'attended' | 'not_attended';
 type Row = Record<string, any>;
 
@@ -31,7 +31,7 @@ async function attempt<T>(action: () => Promise<T>): Promise<T | null> {
 const change = async (path: string, method: string, data?: unknown) => (await attempt(() => call(path, method, data))) !== null;
 
 export const indiaToday = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
-export const toProfile = (u: Row): AdminProfile => ({ id: String(u.id), user_id: String(u.id), name: u.name, email: u.email, user_role: u.role });
+export const toProfile = (u: Row): AdminProfile => ({ id: String(u.id), user_id: String(u.id), name: u.name, email: u.email, user_role: u.role, has_pin: !!u.has_pin, pages: String(u.pages ?? '').split(',').filter(Boolean) });
 
 // The dashboard says "confirmed" for a payment the office has received
 const payment = (s: string) => s === 'paid' ? 'confirmed' : s;
@@ -102,5 +102,30 @@ export const updateSlot = (id: string, s: Partial<Slot>) => change(`/admin/slots
 
 export async function getUsers() {
   const r = await attempt(() => call<{ users: Row[] }>('/admin/users'));
-  return (r?.users ?? []).map(u => ({ ...toProfile(u), phone: '', created_at: u.created_at as string }));
+  return (r?.users ?? []).map(u => ({ ...toProfile(u), created_at: u.created_at as string }));
 }
+export type AdminUser = Awaited<ReturnType<typeof getUsers>>[number];
+
+/** Who signed in last on this device, so the PIN screen can open first. The PIN itself is never stored. */
+export type Remembered = { email: string; name: string; pin: boolean };
+const KEY = 'admin-last-signin';
+export const remembered = (): Remembered | null => {
+  try { const r = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return r && typeof r.email === 'string' ? r : null; } catch { return null; }
+};
+export const remember = (p: AdminProfile | null) => {
+  try { if (p) localStorage.setItem(KEY, JSON.stringify({ email: p.email, name: p.name, pin: p.has_pin })); else localStorage.removeItem(KEY); } catch { /* private browsing */ }
+};
+
+/** Pages that can be given to an admin one by one. The server checks the same list. */
+export const PAGES = [
+  { id: 'overview', label: 'Overview', note: 'Totals, income and recent bookings' },
+  { id: 'bookings', label: 'Bookings', note: 'All bookings and payments' },
+  { id: 'slots', label: 'Slots', note: 'Seva timings' },
+  { id: 'sevas', label: 'Sevas', note: 'Seva names and prices' },
+  { id: 'deities', label: 'Deities', note: 'Sevas offered for each deity' },
+  { id: 'attendance', label: 'Attendance', note: 'Check in one booking at a time' },
+  { id: 'donations', label: 'Donations', note: 'Donors and amounts' },
+  { id: 'devotees', label: 'Devotees', note: 'Names, phone numbers and history' },
+  { id: 'theme', label: 'Homepage theme', note: 'The top of the website homepage' },
+];
+export const can = (p: AdminProfile, page: string) => p.user_role === 'super_admin' || p.pages.includes(page);

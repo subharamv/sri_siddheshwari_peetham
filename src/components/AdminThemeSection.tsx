@@ -1,17 +1,11 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import HeroSlidesEditor from './HeroSlidesEditor';
-import { AdminProfile, call } from '../lib/adminApi';
+import { Message, panelClass, primaryButton, Status } from './AdminFields';
+import { call } from '../lib/adminApi';
 import { DEFAULT_SLIDES, HeroLayout as HeroStyle, HeroSlide } from '../lib/heroSlides';
 import heroSwami from '../assets/home/hero-swami-logo.webp';
 
 type Settings = { heroStyle: HeroStyle; heroSlides: HeroSlide[] | null };
-type Message = { ok: boolean; text: string } | null;
-
-const field = 'mt-1 block w-full min-h-12 rounded-lg border border-[#8A6A63] bg-white px-4 text-base text-[#2D0F0B]';
-const primary = 'min-h-12 rounded-lg bg-[#A02D23] px-6 font-semibold text-white hover:bg-[#84231B] disabled:opacity-60';
-const panel = 'rounded-2xl bg-[#FDFBF7] p-5 text-[#2D0F0B] sm:p-8';
-const Status = ({ message }: { message: Message }) => <p role="status" className={`mt-4 min-h-6 font-semibold ${message?.ok ? 'text-[#1F6B3A]' : 'text-[#A02D23]'}`}>{message?.text}</p>;
-
 /** Small picture of each homepage layout. */
 const Preview = ({ kind }: { kind: HeroStyle }) => (
   <div aria-hidden="true" className="relative aspect-video overflow-hidden rounded-lg bg-neutral-950">
@@ -58,14 +52,13 @@ export default function AdminThemeSection() {
   const changed = choice !== saved || (choice === 'v3' && JSON.stringify(slides) !== savedSlides);
 
   return (
-    <div className="max-w-5xl space-y-6">
-      <h2 className="font-serif text-2xl font-bold text-warm-cream">Homepage theme</h2>
-      <div className={panel}>
-        <p className="mb-5">Choose how the top of the homepage looks. On phones, the picture is always above the text.</p>
+      <div className={panelClass}>
+        <h3 className="font-serif text-2xl">Homepage theme</h3>
+        <p className="mb-5 mt-1">Choose how the top of the homepage looks. On phones, the picture is always above the text.</p>
         {ready && <>
         <div className="grid gap-4 sm:grid-cols-3">
           {STYLES.map(s => (
-            <label key={s.id} className={`cursor-pointer rounded-xl border-2 p-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#A02D23] ${choice === s.id ? 'border-[#A02D23] bg-[#FBF3E4]' : 'border-[#D9C6BE]'}`}>
+            <label key={s.id} className={`cursor-pointer rounded-xl border-2 p-3 focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-spiritual-gold ${choice === s.id ? 'border-[var(--at-accent)] bg-[var(--at-nav-active)]' : 'border-warm-cream/25'}`}>
               <Preview kind={s.id} />
               <span className="mt-3 flex items-center gap-2 font-semibold">
                 <input type="radio" name="hero" checked={choice === s.id} onChange={() => { setChoice(s.id); setMessage(null); }} className="h-5 w-5 accent-[#A02D23]" />{s.title}
@@ -76,7 +69,7 @@ export default function AdminThemeSection() {
         </div>
         {choice === 'v3' && <HeroSlidesEditor slides={slides} onChange={s => { setSlides(s); setMessage(null); }} />}
         <div className="mt-6 flex flex-wrap items-center gap-4">
-          <button disabled={busy || !changed} className={primary}
+          <button disabled={busy || !changed} className={primaryButton}
             onClick={save}>{busy ? 'Saving…' : 'Save'}</button>
           {changed && <span>You have unsaved changes.</span>}
           <a href="/" target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open homepage</a>
@@ -84,32 +77,5 @@ export default function AdminThemeSection() {
         </>}
         <Status message={message} />
       </div>
-    </div>
-  );
-}
-
-export function AdminPasswordSection({ profile }: { profile: AdminProfile }) {
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message>(null);
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget, f = new FormData(form);
-    setBusy(true); setMessage(null);
-    try {
-      await call('/admin/password', 'POST', { current: f.get('current'), next: f.get('next') });
-      form.reset(); setMessage({ ok: true, text: 'Password changed.' });
-    } catch (err) { setMessage({ ok: false, text: (err as Error).message }); } finally { setBusy(false); }
-  };
-  return (
-    <div className="max-w-2xl space-y-6">
-      <h2 className="font-serif text-2xl font-bold text-warm-cream">Change password</h2>
-      <form onSubmit={submit} className={panel}>
-        <input type="hidden" name="username" autoComplete="username" value={profile.email} readOnly />
-        <label className="mb-4 block font-semibold">Current password<input name="current" type="password" autoComplete="current-password" required className={field} /></label>
-        <label className="block font-semibold">New password (12 characters or more)<input name="next" type="password" autoComplete="new-password" minLength={12} required className={field} /></label>
-        <button disabled={busy} className={`${primary} mt-5`}>{busy ? 'Saving…' : 'Change password'}</button>
-        <Status message={message} />
-      </form>
-    </div>
   );
 }

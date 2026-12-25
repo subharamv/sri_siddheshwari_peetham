@@ -7,11 +7,11 @@ import {
   Camera, RefreshCw, IndianRupee, TrendingUp, BookOpen,
   ToggleLeft, ToggleRight, Plus, Trash2, QrCode, ArrowLeft,
   Shield, User, ChevronRight, Heart, Clock3, Wifi, Building,
-  Users, UserPlus, Eye, EyeOff, Palette, KeyRound,
+  Users, Settings,
 } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 import {
-  AdminProfile, Booking, call, Deity, findBooking, getBookings, getCatalog, getDonations, getUsers, indiaToday,
+  AdminProfile, Booking, can, Deity, findBooking, getBookings, getCatalog, getDonations, indiaToday,
   Seva, setAttendance, setDeitySevas, setDonationPaid,
 } from '../lib/adminApi';
 import logoImage from '../assets/shared/logo1.webp';
@@ -19,11 +19,11 @@ import { AnimatedThemeToggler } from './AnimatedThemeToggler';
 import PaginatedBookings from './PaginatedBookings';
 import PaginatedSlots from './PaginatedSlots';
 import PaginatedSevas from './PaginatedSevas';
-import AdminThemeSection, { AdminPasswordSection } from './AdminThemeSection';
+import AdminSettingsSection from './AdminSettingsSection';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type AdminSection = 'overview' | 'bookings' | 'slots' | 'sevas' | 'deities' | 'attendance' | 'donations' | 'devotees' | 'theme' | 'password' | 'users';
+type AdminSection = 'overview' | 'bookings' | 'slots' | 'sevas' | 'deities' | 'attendance' | 'donations' | 'devotees' | 'settings';
 
 interface Donation {
   id: string;
@@ -48,21 +48,10 @@ interface Stats {
   activeSlots: number;
 }
 
-interface AdminUser {
-  id: string;
-  user_id: string;
-  name: string;
-  email: string;
-  phone: string;
-  user_role: string;
-  created_at: string;
-}
-
 // ── Sidebar nav items ──────────────────────────────────────────────────────────
 
-const NAV_ITEMS: { section: AdminSection; label: string; icon: React.ReactNode; superAdminOnly?: boolean }[] = [
+const NAV_ITEMS: { section: AdminSection; label: string; icon: React.ReactNode }[] = [
   { section: 'overview', label: 'Overview', icon: <LayoutDashboard size={16} /> },
-  { section: 'theme', label: 'Homepage theme', icon: <Palette size={16} /> },
   { section: 'bookings', label: 'Bookings', icon: <BookOpen size={16} /> },
   { section: 'slots', label: 'Slots', icon: <Clock size={16} /> },
   { section: 'sevas', label: 'Sevas', icon: <Leaf size={16} /> },
@@ -70,8 +59,7 @@ const NAV_ITEMS: { section: AdminSection; label: string; icon: React.ReactNode; 
   { section: 'attendance', label: 'Attendance', icon: <QrCode size={16} /> },
   { section: 'donations', label: 'Donations', icon: <Heart size={16} /> },
   { section: 'devotees', label: 'Devotees', icon: <Users size={16} /> },
-  { section: 'users', label: 'Users', icon: <UserPlus size={16} />, superAdminOnly: true },
-  { section: 'password', label: 'Password', icon: <KeyRound size={16} /> },
+  { section: 'settings', label: 'Settings', icon: <Settings size={16} /> },
 ];
 
 // ── Attendance badge helper ────────────────────────────────────────────────────
@@ -109,7 +97,7 @@ const PaymentBadge = ({ status }: { status: string }) => {
 // OVERVIEW SECTION
 // ════════════════════════════════════════════════════════════════════════════════
 
-function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stats: Stats; recentBookings: Booking[]; onNavigateToBookings: () => void }) {
+function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stats: Stats; recentBookings: Booking[]; onNavigateToBookings?: () => void }) {
   const [revView, setRevView] = useState<'total' | 'today' | 'week'>('total');
 
   const revMap = { total: stats.totalRevenue, today: stats.todayRevenue, week: stats.weekRevenue };
@@ -127,7 +115,7 @@ function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stat
     },
     { label: 'Attendance Rate', value: `${stats.attendanceRate}%`, icon: <TrendingUp size={20} />, color: '#2563eb' },
     { label: 'Pending Checkin', value: stats.pendingAttendance, icon: <Clock3 size={20} />, color: '#d97706' },
-    { label: 'Active Slots', value: stats.activeSlots, icon: <ToggleRight size={20} />, color: '#059669' },
+    { label: 'Active Slots', value: stats.activeSlots, icon: <ToggleRight size={20} />, color: '#047857' },
   ];
 
   return (
@@ -178,13 +166,13 @@ function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stat
       <div>
         <div className="flex items-center justify-between mb-3">
           <h3 className="font-ui text-xs tracking-widest uppercase text-warm-cream/60 font-semibold">Recent Bookings</h3>
-          <button
+          {onNavigateToBookings && <button
             onClick={onNavigateToBookings}
             className="flex items-center gap-1 px-2 py-1 rounded font-ui text-[9px] tracking-widest uppercase text-sacred-red hover:text-sacred-red/70 border transition-colors"
             style={{ borderColor: 'var(--at-border-dim)' }}
           >
             View All <ChevronRight size={10} />
-          </button>
+          </button>}
         </div>
 
         {/* Desktop table */}
@@ -256,7 +244,7 @@ function OverviewSection({ stats, recentBookings, onNavigateToBookings }: { stat
 // DEITIES SECTION
 // ════════════════════════════════════════════════════════════════════════════════
 
-function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }) {
+function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas?: () => void }) {
   const [deities, setDeities] = useState<Deity[]>([]);
   const [sevas, setSevas] = useState<Seva[]>([]);
   const [loading, setLoading] = useState(true);
@@ -313,12 +301,12 @@ function DeitiesSection({ onNavigateToSevas }: { onNavigateToSevas: () => void }
         <div className="rounded-xl p-4 border" style={{ background: 'rgba(212,175,55,0.05)', borderColor: 'rgba(212,175,55,0.2)' }}>
           <p className="font-ui text-[10px] tracking-widest uppercase text-spiritual-gold mb-1">No Sevas Available</p>
           <p className="font-sans text-xs text-warm-cream/50 mb-3">Create sevas first before assigning them to deities.</p>
-          <button
+          {onNavigateToSevas && <button
             onClick={onNavigateToSevas}
             className="flex items-center gap-2 px-4 py-2 bg-sacred-red text-warm-cream rounded-lg font-ui text-xs tracking-widest uppercase hover:bg-sacred-red/80 transition-colors"
           >
             <Plus size={12} /> Go to Sevas
-          </button>
+          </button>}
         </div>
       )}
 
@@ -725,7 +713,7 @@ function AttendanceSection() {
                   onClick={() => updateAttendance('attended')}
                   disabled={updating || booking.attendance_status === 'attended'}
                   className="w-full py-3 rounded-xl font-ui text-sm tracking-widest uppercase text-white flex items-center justify-center gap-2 transition-all disabled:opacity-40"
-                  style={{ background: '#059669' }}
+                  style={{ background: '#047857' }}
                 >
                   {updating ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}
                   Mark as Attended
@@ -1035,221 +1023,19 @@ function DevoteesSection() {
 }
 
 // ════════════════════════════════════════════════════════════════════════════════
-// USER MANAGEMENT SECTION
-// ════════════════════════════════════════════════════════════════════════════════
-
-function UserManagementSection({ profile }: { profile: AdminProfile }) {
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', password: '', role: 'admin' });
-  const [creating, setCreating] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
-  const [showPwd, setShowPwd] = useState(false);
-
-  const isSuperAdmin = profile.user_role === 'super_admin';
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      setUsers(await getUsers());
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
-
-  const request = (path: string, method: string, data?: unknown) =>
-    call(path, method, data).then(() => ({ ok: true, error: '' }), e => ({ ok: false, error: (e as Error).message }));
-
-  const createUser = async () => {
-    if (!form.name || !form.email || !form.password) return;
-    setCreating(true);
-    setError('');
-    setSuccess('');
-    const result = await request('/admin/users', 'POST', { name: form.name, email: form.email, password: form.password, role: form.role });
-    if (!result.ok) {
-      setError(result.error ?? 'Failed to create user');
-    } else {
-      setSuccess(`User "${form.name}" created successfully`);
-      setForm({ name: '', email: '', phone: '', password: '', role: 'admin' });
-      load();
-    }
-    setCreating(false);
-  };
-
-  const deleteUser = async (u: AdminUser) => {
-    if (!confirm(`Delete user "${u.name || u.email}"? This cannot be undone.`)) return;
-    setDeletingId(u.user_id);
-    const result = await request(`/admin/users/${u.user_id}`, 'DELETE');
-    if (!result.ok) {
-      setError(result.error ?? 'Failed to delete user');
-    } else {
-      setUsers(prev => prev.filter(x => x.user_id !== u.user_id));
-    }
-    setDeletingId(null);
-  };
-
-  const roleColors: Record<string, { bg: string; text: string }> = {
-    super_admin: { bg: '#7f1d1d22', text: 'var(--at-bad)' },
-    admin: { bg: '#1e3a5f22', text: '#60a5fa' },
-  };
-
-  const fieldCls = "w-full px-3 py-2 rounded-lg text-xs font-sans text-warm-cream/80 focus:outline-none";
-  const fieldStyle = { background: 'var(--at-surface-5)', border: '1px solid var(--at-border-mid)' };
-
-  return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="font-serif text-2xl text-warm-cream font-bold">User Management</h2>
-        <p className="font-ui text-xs tracking-widest uppercase text-warm-cream/50 mt-0.5">
-          Admin accounts · {users.length} users
-        </p>
-      </div>
-
-      {isSuperAdmin ? (
-        <div className="rounded-xl p-5 border" style={{ background: 'var(--at-card-alt)', borderColor: 'var(--at-border-mid)' }}>
-          <p className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-4">Create New User</p>
-
-          {error && (
-            <div className="flex items-center gap-2 rounded-lg px-4 py-3 mb-4 text-xs text-red-400" style={{ background: 'rgba(220,38,38,0.1)', border: '1px solid rgba(220,38,38,0.2)' }}>
-              <XCircle size={13} /> {error}
-            </div>
-          )}
-          {success && (
-            <div className="flex items-center gap-2 rounded-lg px-4 py-3 mb-4 text-xs text-emerald-400" style={{ background: 'rgba(5,150,105,0.1)', border: '1px solid rgba(5,150,105,0.2)' }}>
-              <CheckCircle2 size={13} /> {success}
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <div>
-              <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Full Name *</label>
-              <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))} placeholder="Name" className={fieldCls} style={fieldStyle} />
-            </div>
-            <div>
-              <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Email *</label>
-              <input type="email" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="user@example.com" className={fieldCls} style={fieldStyle} />
-            </div>
-            <div>
-              <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Password *</label>
-              <div className="relative">
-                <input
-                  type={showPwd ? 'text' : 'password'}
-                  value={form.password}
-                  onChange={e => setForm(p => ({ ...p, password: e.target.value }))}
-                  placeholder="At least 12 characters"
-                  className={`${fieldCls} pr-9`}
-                  style={fieldStyle}
-                />
-                <button type="button" onClick={() => setShowPwd(v => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-warm-cream/50 hover:text-warm-cream/80">
-                  {showPwd ? <EyeOff size={13} /> : <Eye size={13} />}
-                </button>
-              </div>
-            </div>
-            <div>
-              <label className="font-ui text-[10px] tracking-widest uppercase text-warm-cream/60 mb-1.5 block">Role *</label>
-              <select value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))} className={fieldCls} style={fieldStyle}>
-                <option value="admin">Admin</option>
-                <option value="super_admin">Super admin</option>
-              </select>
-            </div>
-          </div>
-
-          <button
-            onClick={createUser}
-            disabled={creating || !form.name || !form.email || !form.password}
-            className="flex items-center gap-2 px-5 py-2.5 bg-sacred-red text-warm-cream rounded-lg font-ui text-xs tracking-widest uppercase hover:bg-sacred-red/80 disabled:opacity-50 transition-colors"
-          >
-            {creating ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
-            {creating ? 'Creating…' : 'Create User'}
-          </button>
-        </div>
-      ) : (
-        <div className="rounded-xl p-4 border" style={{ background: 'var(--at-gold-hint)', borderColor: 'var(--at-gold-border)' }}>
-          <p className="font-ui text-[10px] tracking-widest uppercase text-spiritual-gold mb-1">Read-only Access</p>
-          <p className="font-sans text-xs text-warm-cream/70">Only the Super Admin can create or remove user accounts.</p>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-sacred-red" /></div>
-      ) : (
-        <div className="rounded-xl overflow-x-auto border" style={{ borderColor: 'var(--at-border-mid)' }}>
-          <table className="w-full text-sm min-w-[540px]">
-            <thead>
-              <tr style={{ background: 'var(--at-table-head)' }}>
-                {['Name', 'Email', 'Phone', 'Role', 'Created', ...(isSuperAdmin ? ['Actions'] : [])].map(h => (
-                  <th key={h} className="px-4 py-3 text-left font-ui text-[10px] tracking-widest uppercase text-warm-cream/60">{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {users.map((u, i) => {
-                const rc = roleColors[u.user_role] ?? roleColors.admin;
-                const isYou = u.email === profile.email;
-                return (
-                  <tr key={u.id} style={{ background: i % 2 === 0 ? 'var(--at-surface-2)' : 'transparent' }} className="border-t">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-full bg-sacred-red/15 flex items-center justify-center flex-shrink-0">
-                          <User size={11} className="text-sacred-red" />
-                        </div>
-                        <span className="font-sans text-xs text-warm-cream/80">{u.name || '—'}</span>
-                        {isYou && <span className="font-ui text-[8px] px-1.5 rounded bg-sacred-red/20 text-sacred-red tracking-wider">You</span>}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-sans text-xs text-warm-cream/70">{u.email}</td>
-                    <td className="px-4 py-3 font-sans text-xs text-warm-cream/70">{u.phone || '—'}</td>
-                    <td className="px-4 py-3">
-                      <span className="px-2 py-0.5 rounded-full font-ui text-[9px] tracking-wider uppercase" style={{ background: rc.bg, color: rc.text }}>
-                        {u.user_role.replace('_', ' ')}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 font-sans text-xs text-warm-cream/60">
-                      {u.created_at ? new Date(u.created_at).toLocaleDateString('en-IN') : '—'}
-                    </td>
-                    {isSuperAdmin && (
-                      <td className="px-4 py-3">
-                        {!isYou && (
-                          <button
-                            onClick={() => deleteUser(u)}
-                            disabled={deletingId === u.user_id}
-                            className="flex items-center gap-1 px-2 py-1 rounded font-ui text-[9px] tracking-widest uppercase text-red-400/60 hover:text-red-400 border border-red-500/10 hover:border-red-500/30 disabled:opacity-40 transition-colors"
-                          >
-                            {deletingId === u.user_id ? <Loader2 size={9} className="animate-spin" /> : <Trash2 size={9} />} Remove
-                          </button>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-              {users.length === 0 && (
-                <tr><td colSpan={6} className="px-4 py-10 text-center text-warm-cream/50 font-ui text-xs tracking-widest uppercase">No users found</td></tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ════════════════════════════════════════════════════════════════════════════════
 // MAIN DASHBOARD LAYOUT
 // ════════════════════════════════════════════════════════════════════════════════
 
 interface AdminDashboardPageProps {
   profile: AdminProfile;
+  onProfile: (p: AdminProfile) => void;
   onLogout: () => void;
   onBack: () => void;
 }
 
-export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminDashboardPageProps) {
-  const [activeSection, setActiveSection] = useState<AdminSection>('overview');
+export default function AdminDashboardPage({ profile, onProfile, onLogout, onBack }: AdminDashboardPageProps) {
+  const [activeSection, setActiveSection] = useState<AdminSection>(() => NAV_ITEMS.find(n => can(profile, n.section))?.section ?? 'settings');
+  const navItems = NAV_ITEMS.filter(n => n.section === 'settings' || can(profile, n.section));
   const [sidebarOpen, setSidebarOpen] = useState(() => window.innerWidth >= 1024);
   const [problem, setProblem] = useState('');
   useEffect(() => {
@@ -1271,6 +1057,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
   };
 
   useEffect(() => {
+    if (!can(profile, 'overview')) return;
     (async () => {
       const today = indiaToday();
       const [bk, { slots }] = await Promise.all([getBookings(), getCatalog()]);
@@ -1315,7 +1102,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
 
         {/* Navigation */}
         <nav className="flex-1 w-full px-2 py-4 space-y-1 overflow-y-auto">
-          {NAV_ITEMS.filter(n => !n.superAdminOnly || profile.user_role === 'super_admin').map(({ section, label, icon }) => {
+          {navItems.map(({ section, label, icon }) => {
             const active = activeSection === section;
             return (
               <button
@@ -1377,7 +1164,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
 
             {/* Navigation */}
             <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-              {NAV_ITEMS.filter(n => !n.superAdminOnly || profile.user_role === 'super_admin').map(({ section, label, icon }) => {
+              {navItems.map(({ section, label, icon }) => {
                 const active = activeSection === section;
                 return (
                   <button
@@ -1405,7 +1192,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
                 </div>
                 <div className="min-w-0">
                   <p className="font-ui text-[10px] text-warm-cream/70 truncate">{profile.name || profile.email}</p>
-                  <p className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/50">{profile.user_role}</p>
+                  <p className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/50">{profile.user_role === 'super_admin' ? 'Super admin' : 'Admin'}</p>
                 </div>
               </div>
               <button
@@ -1447,7 +1234,7 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
             <AnimatedThemeToggler isDark={isDark} onToggle={toggleTheme} size={32} />
             <div className="flex items-center gap-2">
               <Shield size={13} className="text-sacred-red/50" />
-              <span className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/40">{profile.user_role}</span>
+              <span className="font-ui text-[9px] tracking-widest uppercase text-warm-cream/40">{profile.user_role === 'super_admin' ? 'Super admin' : 'Admin'}</span>
             </div>
           </div>
         </header>
@@ -1471,18 +1258,16 @@ export default function AdminDashboardPage({ profile, onLogout, onBack }: AdminD
               {activeSection === 'overview' && (
                 loadingStats
                   ? <div className="flex justify-center py-24"><Loader2 size={28} className="animate-spin text-sacred-red" /></div>
-                  : <OverviewSection stats={stats} recentBookings={recentBookings} onNavigateToBookings={() => setActiveSection('bookings')} />
+                  : <OverviewSection stats={stats} recentBookings={recentBookings} onNavigateToBookings={can(profile, 'bookings') ? () => setActiveSection('bookings') : undefined} />
               )}
-              {activeSection === 'theme' && <AdminThemeSection />}
-              {activeSection === 'password' && <AdminPasswordSection profile={profile} />}
               {activeSection === 'bookings' && <PaginatedBookings />}
               {activeSection === 'slots' && <PaginatedSlots />}
               {activeSection === 'sevas' && <PaginatedSevas />}
-              {activeSection === 'deities' && <DeitiesSection onNavigateToSevas={() => setActiveSection('sevas')} />}
+              {activeSection === 'deities' && <DeitiesSection onNavigateToSevas={can(profile, 'sevas') ? () => setActiveSection('sevas') : undefined} />}
               {activeSection === 'attendance' && <AttendanceSection />}
               {activeSection === 'donations' && <DonationsSection />}
               {activeSection === 'devotees' && <DevoteesSection />}
-              {activeSection === 'users' && <UserManagementSection profile={profile} />}
+              {activeSection === 'settings' && <AdminSettingsSection profile={profile} onProfile={onProfile} />}
             </motion.div>
           </AnimatePresence>
         </main>

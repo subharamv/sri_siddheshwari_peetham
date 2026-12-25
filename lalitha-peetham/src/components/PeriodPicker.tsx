@@ -17,7 +17,7 @@ const fmt = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const inr = (n: number) => `₹${n.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-export default function PeriodPicker({ type, start, count, min, unitPrice, allowedDays, onChange, days, onDaysChange }: {
+export default function PeriodPicker({ type, start, count, min, unitPrice, allowedDays, onChange, days, onDaysChange, amount }: {
   type: PeriodType;
   start: string;
   count: number;
@@ -31,6 +31,8 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
    *  seva is done on every chosen weekday in the period and unitPrice is the price per day. */
   days?: number[];
   onDaysChange?: (days: number[]) => void;
+  /** Exact total when some weekdays cost more (e.g. Fridays); defaults to unitPrice × dates. */
+  amount?: number;
 }) {
   const perDay = !!days && !!onDaysChange && type !== 'weekly';
   const { unit, quick } = UNIT[type];
@@ -148,7 +150,8 @@ export default function PeriodPicker({ type, start, count, min, unitPrice, allow
                 {perDay
                   ? <>{planList.length} day{planList.length === 1 ? '' : 's'} × {inr(unitPrice)}</>
                   : <>{count} × {inr(unitPrice)}</>}
-                {' '}= <span className="font-semibold text-sacred-red">{inr(unitPrice * (perDay ? planList.length : count))}</span>
+                {amount != null && amount !== unitPrice * (perDay ? planList.length : count) ? ' · weekday prices applied' : ''}
+                {' '}= <span className="font-semibold text-sacred-red">{inr(amount ?? unitPrice * (perDay ? planList.length : count))}</span>
               </p>
             )}
           </div>

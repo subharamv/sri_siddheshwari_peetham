@@ -33,7 +33,15 @@ export interface SlipData {
   ticket_no?: number | null;
   /** Prefix set in settings when the ticket was issued, e.g. "SLP-". */
   ticket_prefix?: string | null;
+  /** Homam participation members (gotra namam chanted), each at the participation price. */
+  participants?: { name: string; gotram: string | null }[] | null;
+  /** true = amount set by an admin at the counter. */
+  custom_amount?: boolean | null;
 }
+
+/** "Name (Gotram), Name" for the slip. */
+export const membersLine = (b: Pick<SlipData, 'participants'>) =>
+  (b.participants ?? []).map(p => (p.gotram ? `${p.name} (${p.gotram})` : p.name)).join(', ');
 
 /** Persons attending: the devotee plus each name listed under family members. */
 export const personsCount = (b: Pick<SlipData, 'family_members'>) =>
@@ -189,6 +197,7 @@ export async function downloadBookingSlip(b: SlipData) {
     ...(b.gotram ? [['Gotram', pdfText(b.gotram)] as [string, string]] : []),
     ...(b.nakshatram ? [['Nakshatram', latin(b.nakshatram)] as [string, string]] : []),
     ...(b.family_members ? [['Family members', pdfText(b.family_members)] as [string, string]] : []),
+    ...(b.participants?.length ? [['Participation', pdfText(membersLine(b))] as [string, string]] : []),
   ];
   const labelW = 28;
   const colW = qrX - M - 6 - labelW;
@@ -274,7 +283,8 @@ export async function downloadBookingSlip(b: SlipData) {
   doc.setFont('helvetica', 'bold');
   doc.setTextColor(...RED);
   doc.setFontSize(11);
-  const unit = b.unit_price ? `${rs(b.unit_price)} x ${b.seva_dates.length} = ` : '';
+  // "rate x dates =" only when it adds up (weekday prices, participation members or a custom amount change the total).
+  const unit = b.unit_price && Math.abs(b.unit_price * b.seva_dates.length - b.total_amount) < 0.01 ? `${rs(b.unit_price)} x ${b.seva_dates.length} = ` : '';
   const payLabel = credit ? 'ON CREDIT' : ({ cash: 'Cash', card: 'Card', UPI: 'UPI' } as Record<string, string>)[b.payment_mode ?? 'UPI'] ?? 'UPI';
   doc.text(`${unit}${rs(b.total_amount)} (${payLabel})`, inner + labelW, y);
 

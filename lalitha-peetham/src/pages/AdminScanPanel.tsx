@@ -28,6 +28,7 @@ const STATUS: Record<LalithaBooking['status'], { label: string; cls: string }> =
 
 const panel = { borderColor: 'var(--at-border-dim)', background: 'var(--at-card-bg)' } as const;
 
+
 export default function AdminScanPanel({ onUpdated }: { onUpdated: (b: LalithaBooking) => void }) {
   const scanner = useRef<Html5Qrcode | null>(null);
   const handling = useRef(false);
@@ -55,13 +56,12 @@ export default function AdminScanPanel({ onUpdated }: { onUpdated: (b: LalithaBo
     return scanner.current;
   };
 
+  const mounted = useRef(true);
   const stopCamera = useCallback(async () => {
     const s = scanner.current;
     if (s?.isScanning) await s.stop().catch(() => {});
-    setCameraOn(false);
+    if (mounted.current) setCameraOn(false);
   }, []);
-
-  useEffect(() => () => { void stopCamera(); }, [stopCamera]);
 
   const lookup = useCallback(async (text: string) => {
     const ref = text.match(REF_RE)?.[0]?.toUpperCase();
@@ -121,9 +121,12 @@ export default function AdminScanPanel({ onUpdated }: { onUpdated: (b: LalithaBo
         text => { void onDecoded(text); },
         undefined,
       );
+      // The page was closed while the camera was starting: switch it straight off again.
+      if (!mounted.current) { await s.stop().catch(() => {}); return; }
       setCameraOn(true);
     } catch (e) {
       const msg = String(e);
+      if (!mounted.current) return;
       setCameraError(
         /NotAllowed|Permission/i.test(msg) ? 'Camera permission was denied. Allow camera access in the browser and try again.'
           : /NotFound|no camera|Requested device not found/i.test(msg) ? 'No camera was found on this device. Use "Scan from photo" or enter the reference.'
@@ -131,9 +134,37 @@ export default function AdminScanPanel({ onUpdated }: { onUpdated: (b: LalithaBo
               : 'Could not start the camera. Use "Scan from photo" or enter the reference.',
       );
     } finally {
-      setStarting(false);
+      if (mounted.current) setStarting(false);
     }
   };
+
+  // Camera starts by itself when this page opens (the browser asks for permission only the
+  // first time), pauses while the tab is hidden, and is always switched off when the page closes.
+  const startRef = useRef(startCamera);
+  startRef.current = startCamera;
+  useEffect(() => {
+    mounted.current = true;
+    const t = window.setTimeout(() => { void startRef.current(); }, 150);
+    let pausedByHide = false;
+    const onVis = () => {
+      if (document.hidden) {
+        if (scanner.current?.isScanning) { pausedByHide = true; void stopCamera(); }
+      } else if (pausedByHide) {
+        pausedByHide = false;
+        void startRef.current();
+      }
+    };
+    const onLeave = () => { const s = scanner.current; if (s?.isScanning) void s.stop().catch(() => {}); };
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      mounted.current = false;
+      window.clearTimeout(t);
+      document.removeEventListener('visibilitychange', onVis);
+      window.removeEventListener('pagehide', onLeave);
+      onLeave();
+    };
+  }, [stopCamera]);
 
   const switchCamera = async () => {
     if (cameras.length < 2) return;

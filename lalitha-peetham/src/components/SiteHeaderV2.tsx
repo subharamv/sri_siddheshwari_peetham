@@ -21,6 +21,7 @@ const NAV_LEFT = [
 const NAV_RIGHT = [
   { href: '/#timings', label: 'Timings', te: 'సమయాలు' },
   { href: '/#location', label: 'Location', te: 'చిరునామా' },
+  { href: '/donate', label: 'Donate', te: 'విరాళం' },
   { href: '/my-bookings', label: 'My Bookings', te: 'నా బుకింగ్స్' },
 ];
 const ALL_LINKS = [...NAV_LEFT, ...NAV_RIGHT];

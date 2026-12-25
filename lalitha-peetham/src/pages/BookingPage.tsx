@@ -47,6 +47,14 @@ import {
   formatINR,
   daysLabel,
   KYC_THRESHOLD,
+  amountFor,
+  dayPriceNote,
+  isHomam,
+  isParticipation,
+  isKalyanam,
+  participantRate,
+  participantsText,
+  type Participant,
   type SevaMode,
   type LalithaSeva,
   type SevaFrequency,
@@ -59,7 +67,9 @@ import {
 import SlipPrintButton from '../components/SlipPrintButton';
 import CounterSevaPicker from '../components/CounterSevaPicker';
 import TitlePicker from '../components/TitlePicker';
+import ParticipantsEditor from '../components/ParticipantsEditor';
 import SavedDevoteeEditor from '../components/SavedDevoteeEditor';
+import QrExpand from '../components/QrExpand';
 import {
   splitTitle,
   withTitle,
@@ -281,7 +291,17 @@ export default function BookingPage() {
   // Per date: the daily price for monthly / yearly per-day plans, else the period price.
   const unitPrice = selectedSeva && form.seva_type ? ratePerDate(selectedSeva, form.seva_type) ?? 0 : 0;
   const perDay = !!selectedSeva && isPerDayPlan(selectedSeva, form.seva_type);
-  const total = unitPrice * form.dates.length;
+  // Seva amount (weekday prices, e.g. Fridays, included) + homam participation members.
+  const baseAmount = selectedSeva && form.seva_type ? amountFor(selectedSeva, form.seva_type, form.dates) : 0;
+  const [membersOn, setMembersOn] = useState(false);
+  const [members, setMembers] = useState<Participant[]>([]);
+  const memberRate = selectedSeva && form.seva_type ? participantRate(sevas, selectedSeva, form.seva_type) : null;
+  const namedMembers = membersOn && memberRate != null
+    ? members.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), gotram: m.gotram?.trim() || null }))
+    : [];
+  const membersAmount = (memberRate ?? 0) * namedMembers.length * form.dates.length;
+  const total = Math.round((baseAmount + membersAmount) * 100) / 100;
+  const kalyanam = !!selectedSeva && isKalyanam(selectedSeva);
 
   // UPI deep link with the exact amount; encoded into the QR code below.
   // The UPI ID comes from Admin → Account → Payment QR.
@@ -334,6 +354,8 @@ export default function BookingPage() {
   /** Picks a seva; its type is chosen automatically only when the seva has a single type. */
   const pickSeva = (s: LalithaSeva | undefined, key: string, category?: string) => {
     setSlot(null);
+    setMembersOn(false);
+    setMembers([]);
     setForm(f => ({ ...f, ...(category ? { category } : {}), sevaKey: key, seva_type: '', dates: [] }));
     const types = s ? FREQUENCIES.filter(f => priceFor(s, f.key) != null) : [];
     if (types.length === 1) chooseType(types[0].key, s ?? null);
@@ -453,6 +475,8 @@ export default function BookingPage() {
       if (!form.seva_type || unitPrice <= 0) return 'Please choose a seva type.';
       if (dates.length === 0) return 'Please add at least one seva date.';
       if (sevaHasSlots && slotCount > 0 && !slot) return 'Please choose a time slot.';
+      if (kalyanam && !form.gotram.trim()) return "Please enter the participant's gotram. The gotra namam is chanted during the Kalyanam.";
+      if (membersOn && memberRate != null && namedMembers.length === 0) return 'Enter the name of each participation member, or untick "Add homam participation members".';
     }
     if (i === 3) {
       if (form.upi_reference.trim().length < 6) return 'Please enter the UPI transaction / UTR number after paying.';
@@ -514,6 +538,7 @@ export default function BookingPage() {
         upi_reference: form.upi_reference.trim(),
         slot_id: mode === 'offline' ? slot?.id ?? null : null,
         seva_mode: mode,
+        participants: namedMembers,
         // KYC fields (government compliance)
         aadhaar_number: needsKyc ? form.aadhaar_number.replace(/\s/g, '') : null,
         pan_number: needsKyc ? form.pan_number : null,
@@ -537,6 +562,7 @@ export default function BookingPage() {
           seva_dates: form.dates,
           slot_label: mode === 'offline' ? slot?.label ?? null : null,
           seva_mode: mode,
+          participants: namedMembers,
           unit_price: unitPrice,
           total_amount: res.total_amount,
           created_at: new Date().toISOString(),
@@ -544,6 +570,8 @@ export default function BookingPage() {
       });
       setForm(EMPTY_FORM);
       setSlot(null);
+      setMembersOn(false);
+      setMembers([]);
       setMode('offline');
       setStep(0);
     } catch (e) {
@@ -878,7 +906,7 @@ export default function BookingPage() {
                               <span className="normal-case tracking-normal font-normal text-stone-400">(choose how long, and when it starts)</span>
                             </span>
                             <PeriodPicker type={form.seva_type} start={period.start || todayISO()} count={period.count}
-                              min={todayISO()} unitPrice={unitPrice} allowedDays={selectedSeva.available_days} onChange={changePeriod}
+                              min={todayISO()} unitPrice={unitPrice} amount={baseAmount} allowedDays={selectedSeva.available_days} onChange={changePeriod}
                               {...(perDay ? { days: planDays, onDaysChange: changePlanDays } : {})} />
                             {(selectedSeva.available_days?.length ?? 7) < 7 && (
                               <p className="mt-2 text-xs text-sacred-red">This seva is performed on {daysLabel(selectedSeva.available_days)}.</p>
@@ -890,7 +918,7 @@ export default function BookingPage() {
                               <span className={labelCls}>Seva dates * <span className="normal-case tracking-normal font-normal text-stone-400">(select every day the seva should be performed)</span></span>
                               {form.dates.length > 0 && (
                                 <span className="shrink-0 rounded-full bg-sacred-red/10 text-sacred-red px-2.5 py-0.5 text-xs font-semibold tabular-nums">
-                                  {form.dates.length} date{form.dates.length === 1 ? '' : 's'}{unitPrice > 0 ? ` · ${formatINR(unitPrice * form.dates.length)}` : ''}
+                                  {form.dates.length} date{form.dates.length === 1 ? '' : 's'}{unitPrice > 0 ? ` · ${formatINR(baseAmount)}` : ''}
                                 </span>
                               )}
                             </div>
@@ -913,6 +941,31 @@ export default function BookingPage() {
                           <div className="mt-5">
                             <span className={labelCls}>Time slot * <span className="normal-case tracking-normal font-normal text-stone-400">(places left update live)</span></span>
                             <SlotPicker sevaId={selectedSeva.id} dates={form.dates} value={slot?.id ?? null} onChange={setSlot} onCount={setSlotCount} />
+                          </div>
+                        )}
+                        {dayPriceNote(selectedSeva) && (form.seva_type === 'daily' || perDay) && (
+                          <p className="mt-3 text-xs text-sacred-red">Price per day {formatINR(unitPrice)}; {dayPriceNote(selectedSeva)}.</p>
+                        )}
+                        {kalyanam && (
+                          <div className="mt-5 rounded-2xl border border-spiritual-gold/50 bg-[#fffaf0] p-4">
+                            <p className="text-sm font-semibold text-ink">Participant for the Kalyanam</p>
+                            <p className="text-xs text-stone-500 mt-0.5 mb-3">The participant's name and gotra namam are chanted during the Kalyanam.</p>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <div>
+                                <label className={labelCls} htmlFor="lp-k-name">Participant's name *</label>
+                                <input id="lp-k-name" className={inputCls} value={form.devotee_name} onChange={e => update('devotee_name', e.target.value)} placeholder="Full name" />
+                              </div>
+                              <div>
+                                <label className={labelCls} htmlFor="lp-k-gotram">Gotram *</label>
+                                <input id="lp-k-gotram" className={inputCls} value={form.gotram} onChange={e => update('gotram', e.target.value)} placeholder="Gotram" />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+                        {isHomam(selectedSeva) && (
+                          <div className="mt-5">
+                            <ParticipantsEditor enabled={membersOn} onEnabledChange={setMembersOn} value={members} onChange={setMembers}
+                              rate={memberRate} dates={form.dates.length} participation={isParticipation(selectedSeva)} />
                           </div>
                         )}
                       </motion.div>
@@ -939,7 +992,7 @@ export default function BookingPage() {
                   <div className="grid gap-3 sm:grid-cols-2 mb-5">
                     {[
                       { title: 'Devotee', to: 1, lines: [withTitle(form.title, form.devotee_name), form.mobile, [form.gotram, form.nakshatram].filter(Boolean).join(' · '), form.family_members] },
-                      { title: 'Seva', to: 2, lines: [selectedSeva?.name ?? '', `${FREQUENCIES.find(f => f.key === form.seva_type)?.label ?? ''} · ${selectedSeva ? tidyCategory(selectedSeva.category) : ''}`, form.dates.map(fmtDate).join(', '), mode === 'online' ? 'Online seva · no temple visit needed' : slot ? `Temple visit · ${slot.label}` : 'Temple visit'] },
+                      { title: 'Seva', to: 2, lines: [selectedSeva?.name ?? '', `${FREQUENCIES.find(f => f.key === form.seva_type)?.label ?? ''} · ${selectedSeva ? tidyCategory(selectedSeva.category) : ''}`, form.dates.map(fmtDate).join(', '), mode === 'online' ? 'Online seva · no temple visit needed' : slot ? `Temple visit · ${slot.label}` : 'Temple visit', namedMembers.length ? `Participation members: ${participantsText(namedMembers)}` : ''] },
                     ].map(card => (
                       <div key={card.title} className="rounded-2xl border border-stone-200 bg-cream/60 p-4">
                         <div className="flex items-center justify-between mb-1.5">
@@ -997,6 +1050,18 @@ export default function BookingPage() {
                         <span className="text-sm">Dates</span>
                         <span className="tabular-nums text-white">× {form.dates.length}</span>
                       </div>
+                      {baseAmount !== unitPrice * form.dates.length && (
+                        <div className="flex items-baseline justify-between mt-2 text-white/75">
+                          <span className="text-sm">Seva amount (weekday prices)</span>
+                          <span className="tabular-nums text-white">{formatINR(baseAmount)}</span>
+                        </div>
+                      )}
+                      {namedMembers.length > 0 && (
+                        <div className="flex items-baseline justify-between gap-3 mt-2 text-white/75">
+                          <span className="text-sm">Participation · {namedMembers.length} × {formatINR(memberRate ?? 0)}{form.dates.length > 1 ? ` × ${form.dates.length}` : ''}</span>
+                          <span className="tabular-nums text-white">{formatINR(membersAmount)}</span>
+                        </div>
+                      )}
                       {selectedSeva && <p className="mt-3 text-xs text-white/60">{selectedSeva.name}</p>}
                       <div className="h-px bg-white/20 my-4" />
                       <div className="mt-auto flex items-baseline justify-between">
@@ -1009,7 +1074,7 @@ export default function BookingPage() {
                       {total > 0 && qrDataUrl ? (
                         <div className="flex flex-col sm:flex-row items-center sm:items-start gap-4">
                           <div className="rounded-xl bg-white p-2 flex-shrink-0 shadow-sm border border-stone-200">
-                            <img src={qrDataUrl} alt={`UPI QR code to pay ${formatINR(total)} to ${payment.upi_id}`} width={160} height={160} className="w-40 h-40" />
+                            <QrExpand src={qrDataUrl} alt={`UPI QR code to pay ${formatINR(total)} to ${payment.upi_id}`} amount={formatINR(total)} payee={payment.upi_payee_name} upiId={payment.upi_id} className="w-40 h-40" />
                           </div>
                           <div className="text-center sm:text-left">
                             <p className="text-sm text-stone-600 leading-relaxed">

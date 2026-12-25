@@ -391,7 +391,8 @@ export function buildPriestRows(bookings: LalithaBooking[], o: PriestListOptions
         devotee: b.devotee_name,
         gotram: b.gotram ?? '',
         nakshatram: b.nakshatram ?? '',
-        family: b.family_members ?? '',
+        // Homam participation members are chanted with the family (name + gotram).
+        family: [b.family_members, (b.participants ?? []).map(p => (p.gotram ? `${p.name} (${p.gotram})` : p.name)).join(', ')].filter(Boolean).join('; '),
         mobile: b.mobile,
         ref: b.booking_ref,
         status: b.status,

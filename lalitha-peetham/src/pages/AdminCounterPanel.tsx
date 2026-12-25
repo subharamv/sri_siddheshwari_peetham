@@ -11,10 +11,12 @@ import { Banknote, CreditCard, Smartphone, HandCoins, Loader2, CheckCircle2, Dow
 import { api, ApiError } from '../api';
 import {
   FREQUENCIES, NAKSHATRAS, formatINR, priceFor, ratePerDate, isPerDayPlan, daysLabel, KYC_THRESHOLD,
+  amountFor, dayPriceNote, isHomam, isParticipation, isKalyanam, participantRate, participantsText, type Participant,
   type LalithaBooking, type LalithaSeva, type SevaFrequency, type SevaMode, type SevaSlot,
   splitTitle, withTitle, type NameTitle,
 } from '../data';
 import TitlePicker from '../components/TitlePicker';
+import ParticipantsEditor from '../components/ParticipantsEditor';
 import SavedDevoteeEditor from '../components/SavedDevoteeEditor';
 import { isPeriodType, periodDates, periodLabel, planDates, planDayOptions } from '../periods';
 import { downloadBookingSlip } from '../slip';
@@ -30,6 +32,8 @@ import { usePaymentSettings, upiPayLink } from '../paymentSettings';
 import { useDevoteeScreenSender, openDevoteeScreen, type DisplayState } from '../counterDisplay';
 
 type PayMethod = 'cash' | 'card' | 'UPI' | 'credit';
+type StepKey = 'seva' | 'plan' | 'dates' | 'members' | 'devotee' | 'payment';
+const STEP_LABEL: Record<StepKey, string> = { seva: 'Seva', plan: 'Plan', dates: 'Dates', members: 'Members', devotee: 'Devotee', payment: 'Payment' };
 type AvailSlot = SevaSlot & { remaining: number; full_dates: string[]; closed_dates: string[] };
 
 const fieldCls = 'w-full px-3 py-2 rounded-lg text-sm text-warm-cream/90 bg-white border focus:outline-none focus:border-spiritual-gold/50 placeholder-warm-cream/25';
@@ -56,7 +60,7 @@ const mobile10 = (m: string) => {
 };
 
 export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, onCreated }: {
-  /** Credit tickets (pay later) are for admins and super admins only. */
+  /** Credit tickets (pay later) and custom amounts are for admins and super admins only. */
   canIssueCredit: boolean;
   /** Removing saved devotee profiles is for admins and super admins only. */
   canDeleteDevotees: boolean;
@@ -84,7 +88,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   const [error, setError] = useState('');
   const [issued, setIssued] = useState<LalithaBooking | null>(null);
   // Step flow: 1 Seva → 2 Devotee → 3 Payment
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  // Kiosk-style flow: one question per screen. "members" appears only for Homams.
+  const [step, setStep] = useState<StepKey>('seva');
   const payment = usePaymentSettings();
   const printSettings = usePrintSettings();
   const [printMsg, setPrintMsg] = useState('');
@@ -195,7 +200,23 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
       : [...dates].sort()),
     [sevaType, period, dates, perDay, planDays],
   );
-  const total = Math.round(unitPrice * finalDates.length * 100) / 100;
+  // Seva amount (weekday prices, e.g. Fridays) + homam participation members, or the admin's custom amount.
+  const baseAmount = seva && sevaType ? amountFor(seva, sevaType, finalDates) : 0;
+  const [membersOn, setMembersOn] = useState(false);
+  const [members, setMembers] = useState<Participant[]>([]);
+  const memberRate = seva && sevaType ? participantRate(sevas, seva, sevaType) : null;
+  const namedMembers = useMemo(
+    () => (membersOn && memberRate != null ? members.filter(m => m.name.trim()).map(m => ({ name: m.name.trim(), gotram: m.gotram?.trim() || null })) : []),
+    [membersOn, memberRate, members],
+  );
+  const membersAmount = (memberRate ?? 0) * namedMembers.length * finalDates.length;
+  const catalogTotal = Math.round((baseAmount + membersAmount) * 100) / 100;
+  const [customOn, setCustomOn] = useState(false);
+  const [customAmount, setCustomAmount] = useState('');
+  const customValue = Number(customAmount);
+  const customValid = customOn && Number.isFinite(customValue) && customValue > 0;
+  const total = customOn && canIssueCredit ? (customValid ? Math.round(customValue * 100) / 100 : 0) : catalogTotal;
+  const kalyanam = !!seva && isKalyanam(seva);
   const needsSlot = mode === 'offline' && !!seva?.slot_ids?.length;
 
   // Slot availability for the chosen seva and dates.
@@ -290,7 +311,10 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     : !sevaType ? 'Choose the seva type.'
       : finalDates.length === 0 ? 'Add at least one date.'
         : needsSlot && slots.length > 0 && !slotId ? 'Choose a time slot.'
+          : membersOn && memberRate != null && namedMembers.length === 0 ? 'Enter the participation member names, or untick participation.'
           : !devotee.devotee_name.trim() ? 'Enter the devotee name.'
+          : kalyanam && !devotee.gotram.trim() ? `Enter the participant's gotram for the Kalyanam.`
+          : customOn && !customValid ? 'Enter the custom amount.'
             : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for payments above ₹2,000).'
               : needsKyc && !hasAddress ? 'Enter the residential address (required for payments above ₹2,000).'
                 : !method ? 'Choose the payment method.'
@@ -300,21 +324,37 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
                     : '';
 
   // What is still missing before each step can be left.
-  const step1Missing = !seva ? 'Choose a seva.'
-    : !sevaType ? 'Choose the seva type.'
-      : finalDates.length === 0 ? 'Add at least one date.'
-        : needsSlot && slots.length > 0 && !slotId ? 'Choose a time slot.'
-          : '';
-  const step2Missing = !devotee.devotee_name.trim() ? 'Enter the devotee name.'
-    : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for payments above ₹2,000).'
-      : needsKyc && !hasAddress ? 'Enter the residential address (required for payments above ₹2,000).'
-        : '';
-  const goTo = (n: 1 | 2 | 3) => {
-    if (n >= 2 && step1Missing) { setStep(1); setError(step1Missing); return; }
-    if (n >= 3 && step2Missing) { setStep(2); setError(step2Missing); return; }
-    setError('');
-    setStep(n);
+  const homam = !!seva && isHomam(seva) && memberRate != null;
+  const steps: StepKey[] = ['seva', 'plan', 'dates', ...(homam ? ['members' as const] : []), 'devotee', 'payment'];
+  const stepIndex = Math.max(0, steps.indexOf(step));
+  const missingFor = (k: StepKey): string => {
+    if (k === 'seva') return !seva ? 'Choose a seva.' : '';
+    if (k === 'plan') return !sevaType ? 'Choose the plan.' : '';
+    if (k === 'dates') return finalDates.length === 0 ? 'Add at least one date.' : needsSlot && slots.length > 0 && !slotId ? 'Choose a time slot.' : '';
+    if (k === 'members') return membersOn && memberRate != null && namedMembers.length === 0 ? 'Enter the member names, or choose "No members".' : '';
+    if (k === 'devotee') {
+      return !devotee.devotee_name.trim() ? 'Enter the devotee name.'
+        : kalyanam && !devotee.gotram.trim() ? `Enter the participant's gotram for the Kalyanam.`
+          : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for payments above ₹2,000).'
+            : needsKyc && !hasAddress ? 'Enter the residential address (required for payments above ₹2,000).' : '';
+    }
+    return '';
   };
+  const stepMissing = missingFor(step);
+  const goTo = (k: StepKey) => {
+    const target = steps.indexOf(k);
+    // Never skip ahead past an unfinished step.
+    for (let i = 0; i < target; i++) {
+      const m = missingFor(steps[i]);
+      if (m) { setStep(steps[i]); setError(m); return; }
+    }
+    setError('');
+    setStep(k);
+  };
+  const next = () => { if (stepMissing) { setError(stepMissing); return; } goTo(steps[Math.min(stepIndex + 1, steps.length - 1)]); };
+  const back = () => goTo(steps[Math.max(stepIndex - 1, 0)]);
+  // Choosing on a screen moves on by itself (state settles first, so go straight to the next key).
+  const advanceTo = (k: StepKey) => { setError(''); setStep(k); };
   // Bring the new step into view smoothly (skipped on first render).
   const firstStep = useRef(true);
   useEffect(() => {
@@ -327,6 +367,9 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     const s = sevas.find(x => x.id === id);
     const t = s ? FREQUENCIES.filter(f => priceFor(s, f.key) != null) : [];
     setSevaType(t.length === 1 ? t[0].key : '');
+    setMembersOn(false);
+    setMembers([]);
+    if (s) advanceTo('plan');
   };
 
   const chooseMethod = (m: PayMethod) => {
@@ -337,7 +380,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   };
 
   const reset = () => {
-    setStep(1);
+    setStep('seva');
     setIssued(null);
     setPrintMsg('');
     setPickedName('');
@@ -346,6 +389,10 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     setCashReceived(false);
     setReference('');
     setNotes('');
+    setMembersOn(false);
+    setMembers([]);
+    setCustomOn(false);
+    setCustomAmount('');
     setDates([todayISO()]);
     setPeriod({ start: todayISO(), count: 1 });
     setSlotId(null);
@@ -363,6 +410,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
         devotee_name: withTitle(devotee.title, devotee.devotee_name),
         seva_id: seva!.id, seva_type: sevaType, seva_dates: finalDates, seva_mode: mode,
         slot_id: needsSlot ? slotId : null,
+        participants: namedMembers,
+        custom_amount: customOn && canIssueCredit ? customValue : null,
         payment_mode: method, payment_reference: reference.trim(), cash_received: cashReceived,
         admin_notes: notes.trim(),
         // KYC fields for payments > ₹2,000
@@ -462,133 +511,137 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
       {loadError && <p role="alert" className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">{loadError}</p>}
 
       <nav id="counter-steps" aria-label="Ticket steps" className="sticky top-2 z-20 scroll-mt-4 flex items-center gap-2 rounded-2xl border px-3 py-2.5 shadow-sm" style={{ borderColor: 'var(--at-border-dim)', background: 'var(--at-card-bg)' }}>
-        {([[1, 'Seva'], [2, 'Devotee'], [3, 'Payment']] as const).map(([n, label], i) => {
-          const done = n < step;
-          const on = n === step;
+        {steps.map((k, i) => {
+          const done = i < stepIndex;
+          const on = k === step;
           return (
-            <div key={n} className={`flex items-center gap-2 ${on ? 'flex-[1_0_auto]' : 'flex-1 min-w-0'}`}>
-              <button type="button" onClick={() => goTo(n)} aria-current={on ? 'step' : undefined}
-                className={`flex items-center gap-2 min-w-0 rounded-full pr-3 text-sm transition-colors ${on ? 'text-warm-cream font-semibold' : 'text-warm-cream/55 hover:text-warm-cream'}`}>
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${on ? 'bg-sacred-red text-white' : done ? 'bg-emerald-600 text-white' : 'border text-warm-cream/60'}`}
+            <div key={k} className={`flex items-center gap-2 ${on ? 'flex-[1_0_auto]' : 'flex-1 min-w-0'}`}>
+              <button type="button" onClick={() => goTo(k)} aria-current={on ? 'step' : undefined}
+                className={`flex items-center gap-2 min-w-0 rounded-full pr-2 text-sm transition-colors ${on ? 'text-warm-cream font-semibold' : 'text-warm-cream/55 hover:text-warm-cream'}`}>
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold transition-colors ${on ? 'bg-sacred-red text-white' : done ? 'bg-emerald-600 text-white' : 'border text-warm-cream/60'}`}
                   style={on || done ? undefined : fieldStyle}>
-                  {done ? <CheckCircle2 size={15} /> : n}
+                  {done ? <CheckCircle2 size={15} /> : i + 1}
                 </span>
-                <span className={on ? 'whitespace-nowrap' : 'hidden sm:inline truncate'}>{label}</span>
+                <span className={on ? 'whitespace-nowrap' : 'hidden xl:inline truncate'}>{STEP_LABEL[k]}</span>
               </button>
-              {i < 2 && <span className={`h-0.5 flex-1 min-w-3 rounded-full transition-colors ${n < step ? 'bg-emerald-600' : 'bg-black/10'}`} />}
+              {i < steps.length - 1 && <span className={`h-0.5 flex-1 min-w-2 rounded-full transition-colors ${done ? 'bg-emerald-600' : 'bg-black/10'}`} />}
             </div>
           );
         })}
-        {/* Back / Next, always at the top of the form */}
-        <div className="ml-auto flex shrink-0 items-center gap-2 pl-1">
-          {step > 1 && (
-            <button type="button" onClick={() => goTo((step - 1) as 1 | 2)}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-xl border text-sm font-semibold text-warm-cream hover:border-spiritual-gold/60" style={fieldStyle}>
-              ← <span className="hidden sm:inline">Back</span>
-            </button>
-          )}
-          {step < 3 && (
-            <button type="button" onClick={() => goTo((step + 1) as 2 | 3)} disabled={step === 1 ? !!step1Missing : !!step2Missing}
-              title={(step === 1 ? step1Missing : step2Missing) || undefined}
-              className="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-sacred-red hover:bg-[#8a261e] text-white text-sm font-semibold disabled:opacity-40">
-              Next →
-            </button>
-          )}
-        </div>
       </nav>
 
-      <div className={step === 3 ? 'grid gap-5 max-w-xl mx-auto' : 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] lg:items-start'}>
-        <div key={step} className={`step-in min-w-0 space-y-5 ${step === 3 ? 'hidden' : ''}`}>
-        {/* 1. Seva */}
-        {step === 1 && (<section className={`${cardCls} space-y-3`} style={cardStyle}>
-          <p className="font-ui text-[10px] font-semibold tracking-[0.2em] uppercase text-sacred-red">1 · Seva</p>
+      <div className={step === 'payment' ? 'grid gap-5 max-w-xl mx-auto' : 'grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,360px)] lg:items-start'}>
+        <div key={step} className={`step-in min-w-0 space-y-5 ${step === 'payment' ? 'hidden' : ''}`}>
+        {/* Seva: tap a choice, it moves on by itself */}
+        {step === 'seva' && (<section className={`${cardCls} space-y-4`} style={cardStyle}>
+          <p className="font-serif text-2xl text-warm-cream">Which seva?</p>
           <CounterSevaPicker sevas={sevas} selected={seva ?? null} onSelect={sv => chooseSeva(sv ? sv.id : '')} />
-          {seva && (
-            <div className="step-in space-y-4">
-              <div className="rounded-xl px-4 py-3" style={{ background: 'var(--at-surface-2)' }}>
-                <p className="font-serif text-lg leading-snug text-warm-cream">{tidyName(seva.name)}</p>
-                <p className="text-[11px] text-warm-cream/50">Performed: {daysLabel(seva.available_days)}</p>
-              </div>
-              <div>
-                <p className="mb-2.5 text-[11px] font-ui font-semibold tracking-widest uppercase text-warm-cream/60">
-                  {sevaType ? 'Seva plan' : 'Choose the plan'}
-                </p>
-                <div role="radiogroup" aria-label="Seva plan" className="grid gap-2.5 grid-cols-2 sm:grid-cols-4">
-                  {types.map(t => {
-                    const on = sevaType === t.key;
-                    return (
-                      <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => setSevaType(t.key)}
-                        className={`relative text-left rounded-2xl border-2 px-4 py-3.5 transition-all active:scale-[0.98] ${on ? 'border-sacred-red bg-sacred-red/[0.06] shadow-sm' : 'bg-white hover:border-sacred-red/50'}`}
-                        style={on ? undefined : fieldStyle}>
-                        <span className={`block text-[11px] font-ui font-semibold tracking-widest uppercase ${on ? 'text-sacred-red' : 'text-warm-cream/55'}`}>{t.label}</span>
-                        <span className="block mt-0.5 text-xl font-bold tabular-nums text-warm-cream">{formatINR(priceFor(seva, t.key) ?? 0)}</span>
-                        <span className="block text-[10.5px] text-warm-cream/45">{t.key === 'daily' ? 'per day' : t.key === 'weekly' ? 'per week' : t.key === 'monthly' ? 'per month' : 'per year'}</span>
-                        {on && <span className="absolute top-2.5 right-2.5 grid place-items-center w-5 h-5 rounded-full bg-sacred-red text-white"><CheckCircle2 size={13} /></span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              {sevaType && (
-                <div className="flex flex-wrap gap-2">
-                  {([['offline', 'Temple visit'], ['online', 'Online seva']] as const).map(([k, l]) => (
-                    <button key={k} type="button" aria-pressed={mode === k} onClick={() => setMode(k)}
-                      className={`min-h-[44px] px-5 rounded-full border text-sm font-semibold transition-colors ${mode === k ? 'bg-sacred-red border-sacred-red text-white' : 'bg-white text-warm-cream/70'}`}
-                      style={mode === k ? undefined : fieldStyle}>{l}</button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+        </section>)}
 
-          {sevaType && (isPeriodType(sevaType) ? (
-            <div>
-              <p className={labelCls}>{periodLabel(sevaType)} seva period</p>
-              <PeriodPicker type={sevaType} start={period.start || todayISO()} count={period.count}
-                min={todayISO()} unitPrice={unitPrice} allowedDays={seva?.available_days} onChange={setPeriod}
-                {...(perDay ? { days: planDays, onDaysChange: setPlanDays } : {})} />
-            </div>
+        {/* Plan + temple visit / online */}
+        {step === 'plan' && seva && (<section className={`${cardCls} space-y-5`} style={cardStyle}>
+          <div>
+            <p className="font-serif text-2xl text-warm-cream">Choose the plan</p>
+            <p className="text-sm text-warm-cream/55">{tidyName(seva.name)} · performed {daysLabel(seva.available_days).toLowerCase()}</p>
+          </div>
+          <div role="radiogroup" aria-label="How the devotee takes part" className="grid grid-cols-2 gap-2 rounded-2xl border p-1.5" style={fieldStyle}>
+            {([['offline', 'Temple visit'], ['online', 'Online seva']] as const).map(([k, l]) => (
+              <button key={k} type="button" role="radio" aria-checked={mode === k} onClick={() => setMode(k)}
+                className={`min-h-[52px] rounded-xl text-base font-semibold transition-colors ${mode === k ? 'bg-sacred-red text-white shadow-sm' : 'text-warm-cream/70 hover:bg-black/[0.04]'}`}>{l}</button>
+            ))}
+          </div>
+          <div role="radiogroup" aria-label="Seva plan" className="grid gap-3 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))]">
+            {types.map(t => {
+              const on = sevaType === t.key;
+              return (
+                <button key={t.key} type="button" role="radio" aria-checked={on} onClick={() => { setSevaType(t.key); advanceTo('dates'); }}
+                  className={`relative min-w-0 text-left rounded-2xl border-2 px-5 py-5 transition-all active:scale-[0.98] ${on ? 'border-sacred-red bg-sacred-red/[0.06] shadow-sm' : 'bg-white hover:border-sacred-red/50'}`}
+                  style={on ? undefined : fieldStyle}>
+                  <span className={`block text-xs font-ui font-semibold tracking-widest uppercase ${on ? 'text-sacred-red' : 'text-warm-cream/55'}`}>{t.label}</span>
+                  <span className="block mt-1 text-2xl leading-tight font-bold tabular-nums text-warm-cream whitespace-nowrap overflow-hidden text-ellipsis" title={formatINR(priceFor(seva, t.key) ?? 0)}>{formatINR(priceFor(seva, t.key) ?? 0)}</span>
+                  <span className="block mt-0.5 text-xs text-warm-cream/50">{t.key === 'daily' ? 'per day' : t.key === 'weekly' ? 'per week' : isPerDayPlan(seva, t.key) ? `${formatINR(Number(seva.daily_price))} per day` : t.key === 'monthly' ? 'per month' : 'per year'}</span>
+                  {on && <span className="absolute top-3 right-3 grid place-items-center w-6 h-6 rounded-full bg-sacred-red text-white"><CheckCircle2 size={14} /></span>}
+                </button>
+              );
+            })}
+          </div>
+          {dayPriceNote(seva) && <p className="text-sm text-sacred-red">{dayPriceNote(seva)}.</p>}
+        </section>)}
+
+        {/* Dates (+ time slot) */}
+        {step === 'dates' && seva && sevaType && (<section className={`${cardCls} space-y-4`} style={cardStyle}>
+          <p className="font-serif text-2xl text-warm-cream">{isPeriodType(sevaType) ? `How long, and from when?` : `Which days?`}</p>
+          {isPeriodType(sevaType) ? (
+            <PeriodPicker type={sevaType} start={period.start || todayISO()} count={period.count}
+              min={todayISO()} unitPrice={unitPrice} amount={baseAmount} allowedDays={seva.available_days} onChange={setPeriod}
+              {...(perDay ? { days: planDays, onDaysChange: setPlanDays } : {})} />
           ) : (
             <div>
               <div className="flex items-baseline justify-between gap-3 mb-1.5">
-                <p className={labelCls}>Dates <span className="normal-case tracking-normal font-normal text-warm-cream/40">(tap each day · shift-click for a range)</span></p>
+                <p className="text-sm text-warm-cream/55">Tap each day (shift-click for a range)</p>
                 {dates.length > 0 && (
-                  <span className="shrink-0 rounded-full bg-sacred-red/10 text-sacred-red px-2.5 py-0.5 text-xs font-semibold tabular-nums">
-                    {dates.length} date{dates.length === 1 ? '' : 's'}{unitPrice > 0 ? ` · ${formatINR(unitPrice * dates.length)}` : ''}
+                  <span className="shrink-0 rounded-full bg-sacred-red/10 text-sacred-red px-3 py-1 text-sm font-semibold tabular-nums">
+                    {dates.length} date{dates.length === 1 ? '' : 's'}{unitPrice > 0 ? ` · ${formatINR(baseAmount)}` : ''}
                   </span>
                 )}
               </div>
-              <MultiDateCalendar value={dates} onChange={setDates} min={todayISO()} allowedDays={seva?.available_days} />
+              <MultiDateCalendar value={dates} onChange={setDates} min={todayISO()} allowedDays={seva.available_days} />
               {dates.length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-3">
                   {[...dates].sort().map(d => (
-                    <span key={d} className="inline-flex items-center gap-1.5 pl-2.5 pr-1 py-1 rounded-full bg-spiritual-gold/15 border border-spiritual-gold/40 text-xs font-medium text-[#6b5410]">
-                      <CalendarDays size={12} /> {fmtDate(d)}
-                      <button type="button" aria-label={`Remove ${fmtDate(d)}`} onClick={() => setDates(ds => ds.filter(x => x !== d))} className="p-0.5 rounded-full hover:bg-black/10"><X size={12} /></button>
+                    <span key={d} className="inline-flex items-center gap-1.5 pl-3 pr-1 py-1.5 rounded-full bg-spiritual-gold/15 border border-spiritual-gold/40 text-sm font-medium text-[#6b5410]">
+                      <CalendarDays size={13} /> {fmtDate(d)}
+                      <button type="button" aria-label={`Remove ${fmtDate(d)}`} onClick={() => setDates(ds => ds.filter(x => x !== d))} className="p-1 rounded-full hover:bg-black/10"><X size={13} /></button>
                     </span>
                   ))}
                 </div>
               )}
             </div>
-          ))}
-
+          )}
           {needsSlot && slots.length > 0 && (
-            <label className={labelCls}>Time slot
-              <select className={`${fieldCls} mt-1 [&>option]:bg-white`} style={fieldStyle} value={slotId ?? ''}
-                onChange={e => setSlotId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">Choose…</option>
-                {slots.map(s => {
-                  const off = s.full_dates.length > 0 || s.closed_dates.length > 0;
-                  return <option key={s.id} value={s.id} disabled={off}>{s.time} · {s.name} {off ? '(not available)' : `(${s.remaining} left)`}</option>;
+            <div>
+              <p className={labelCls}>Time slot *</p>
+              <div className="grid gap-2 grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+                {slots.map(sl => {
+                  const off = sl.full_dates.length > 0 || sl.closed_dates.length > 0;
+                  const on = slotId === sl.id;
+                  return (
+                    <button key={sl.id} type="button" disabled={off} aria-pressed={on} onClick={() => setSlotId(sl.id)}
+                      className={`min-h-[56px] rounded-xl border-2 px-4 py-2 text-left disabled:opacity-40 ${on ? 'border-sacred-red bg-sacred-red/[0.06]' : 'bg-white'}`}
+                      style={on ? undefined : fieldStyle}>
+                      <span className="block font-semibold text-warm-cream">{sl.time} · {sl.name}</span>
+                      <span className="block text-xs text-warm-cream/50">{off ? 'Not available' : `${sl.remaining} places left`}</span>
+                    </button>
+                  );
                 })}
-              </select>
-            </label>
+              </div>
+            </div>
+          )}
+        </section>)}
+
+        {/* Homam participation members */}
+        {step === 'members' && seva && sevaType && (<section className={`${cardCls} space-y-4`} style={cardStyle}>
+          <div>
+            <p className="font-serif text-2xl text-warm-cream">Add participation members?</p>
+            <p className="text-sm text-warm-cream/55">Their gotra namam is chanted during the homam · {formatINR(memberRate ?? 0)} per member{finalDates.length > 1 ? ' per date' : ''}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" aria-pressed={!membersOn} onClick={() => { setMembersOn(false); advanceTo('devotee'); }}
+              className={`min-h-[64px] rounded-2xl border-2 text-lg font-semibold ${!membersOn ? 'border-sacred-red bg-sacred-red/[0.06] text-sacred-red' : 'bg-white text-warm-cream'}`}
+              style={!membersOn ? undefined : fieldStyle}>No members</button>
+            <button type="button" aria-pressed={membersOn} onClick={() => { setMembersOn(true); if (members.length === 0) setMembers([{ name: '', gotram: '' }]); }}
+              className={`min-h-[64px] rounded-2xl border-2 text-lg font-semibold ${membersOn ? 'border-sacred-red bg-sacred-red/[0.06] text-sacred-red' : 'bg-white text-warm-cream'}`}
+              style={membersOn ? undefined : fieldStyle}>Yes, add members</button>
+          </div>
+          {membersOn && (
+            <ParticipantsEditor variant="admin" enabled onEnabledChange={on => { if (!on) setMembersOn(false); }} value={members} onChange={setMembers}
+              rate={memberRate} dates={finalDates.length} participation={isParticipation(seva)} />
           )}
         </section>)}
 
         {/* 2. Devotee */}
-        {step === 2 && (<section className={`${cardCls} space-y-3`} style={cardStyle}>
-          <p className="font-ui text-[10px] font-semibold tracking-[0.2em] uppercase text-sacred-red">2 · Devotee</p>
+        {step === 'devotee' && (<section className={`${cardCls} space-y-3`} style={cardStyle}>
+          <p className="font-serif text-2xl text-warm-cream">{kalyanam ? `Participant details` : `Devotee details`}</p>
           <label className={labelCls}>Mobile (optional) · loads saved devotees
             <span className="relative block">
               <input inputMode="numeric" autoComplete="off" className={`${fieldCls} mt-1 pr-9 tabular-nums`} style={fieldStyle} value={devotee.mobile} maxLength={14}
@@ -679,11 +732,11 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             <TitlePicker variant="admin" value={devotee.title} onChange={t => setDevotee(d => ({ ...d, title: t }))} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label className={labelCls}>Devotee name *
+            <label className={labelCls}>{kalyanam ? `Participant's name *` : 'Devotee name *'}
               <input className={`${fieldCls} mt-1`} style={fieldStyle} value={devotee.devotee_name} maxLength={120}
                 onChange={e => setDevotee(d => ({ ...d, devotee_name: e.target.value }))} />
             </label>
-            <label className={labelCls}>Gotram
+            <label className={labelCls}>{kalyanam ? 'Gotram * (chanted in the Kalyanam)' : 'Gotram'}
               <input className={`${fieldCls} mt-1`} style={fieldStyle} value={devotee.gotram} maxLength={80}
                 onChange={e => setDevotee(d => ({ ...d, gotram: e.target.value }))} />
             </label>
@@ -725,25 +778,27 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
           )}
         </section>)}
 
-        {/* Step navigation */}
+        {/* Step navigation: big buttons for touch screens */}
         <div className="flex flex-wrap items-center gap-3">
-          {step > 1 && (
-            <button type="button" onClick={() => goTo((step - 1) as 1 | 2)}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border text-sm font-semibold text-warm-cream" style={fieldStyle}>
+          {stepIndex > 0 && (
+            <button type="button" onClick={back}
+              className="inline-flex items-center gap-2 min-h-[52px] px-6 rounded-2xl border text-base font-semibold text-warm-cream" style={fieldStyle}>
               ← Back
             </button>
           )}
-          <button type="button" onClick={() => goTo((step + 1) as 2 | 3)} disabled={step === 1 ? !!step1Missing : !!step2Missing}
-            className="ml-auto inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-sacred-red hover:bg-[#8a261e] text-white text-sm font-semibold disabled:opacity-40">
-            {step === 1 ? 'Next: Devotee' : 'Next: Payment'} →
-          </button>
-          {(step === 1 ? step1Missing : step2Missing) && <p className="w-full text-right text-xs text-warm-cream/55">{step === 1 ? step1Missing : step2Missing}</p>}
+          {step !== 'seva' && (
+            <button type="button" onClick={next} disabled={!!stepMissing}
+              className="ml-auto inline-flex items-center gap-2 min-h-[52px] px-8 rounded-2xl bg-sacred-red hover:bg-[#8a261e] text-white text-base font-semibold disabled:opacity-40">
+              Next: {STEP_LABEL[steps[Math.min(stepIndex + 1, steps.length - 1)]]} →
+            </button>
+          )}
+          {(error || stepMissing) && <p className={`w-full text-right text-sm ${error ? 'text-red-700' : 'text-warm-cream/55'}`}>{error || stepMissing}</p>}
         </div>
         </div>
 
       {/* 3. Summary + payment (stays in view while the form scrolls) */}
       <section className={`${cardCls} space-y-4 lg:sticky lg:top-4`} style={cardStyle}>
-        <p className="font-ui text-[10px] font-semibold tracking-[0.2em] uppercase text-sacred-red">{step === 3 ? '3 · Summary & payment' : 'Summary'}</p>
+        <p className="font-ui text-[10px] font-semibold tracking-[0.2em] uppercase text-sacred-red">{step === 'payment' ? `${steps.length} · Summary & payment` : 'Summary'}</p>
 
         <div className="rounded-xl px-4 py-3 space-y-1.5 text-sm" style={{ background: 'var(--at-surface-2)' }}>
           {([
@@ -752,6 +807,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             ['Dates', sevaType && finalDates.length ? (finalDates.length === 1 ? fmtDate(finalDates[0]) : `${finalDates.length} dates · from ${fmtDate(finalDates[0])}`) : '—'],
             ...(needsSlot && slot ? [['Slot', `${slot.time} · ${slot.name}`] as [string, string]] : []),
             ['Devotee', devotee.devotee_name.trim() ? withTitle(devotee.title, devotee.devotee_name) : '—'],
+            ...(namedMembers.length ? [['Members', `${namedMembers.length} · ${participantsText(namedMembers)}`] as [string, string]] : []),
           ] as [string, string][]).map(([k, v]) => (
             <div key={k} className="flex gap-3">
               <span className="w-16 shrink-0 text-warm-cream/55">{k}</span>
@@ -759,12 +815,32 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             </div>
           ))}
           <div className="flex items-baseline justify-between gap-3 pt-2 mt-1 border-t" style={{ borderColor: 'var(--at-border-dim)' }}>
-            <span className="text-xs text-warm-cream/60">{finalDates.length > 1 && unitPrice > 0 ? `${formatINR(unitPrice)} × ${finalDates.length}` : 'Total'}</span>
-            <b className="text-2xl text-warm-cream tabular-nums">{formatINR(total)}</b>
+            <span className="min-w-0 text-xs text-warm-cream/60">
+              {customOn && canIssueCredit ? 'Custom amount'
+                : namedMembers.length ? `Seva ${formatINR(baseAmount)} + members ${formatINR(membersAmount)}`
+                  : finalDates.length > 1 && unitPrice > 0 && baseAmount === unitPrice * finalDates.length ? `${formatINR(unitPrice)} × ${finalDates.length}` : 'Total'}
+            </span>
+            <b className="shrink-0 text-2xl text-warm-cream tabular-nums">{formatINR(total)}</b>
           </div>
         </div>
 
-        {step === 3 && (<div className="step-in space-y-4">
+        {step === 'payment' && canIssueCredit && seva && sevaType && (
+          <div className="rounded-xl border p-3 space-y-2" style={fieldStyle}>
+            <label className="flex items-center gap-2 text-sm text-warm-cream cursor-pointer">
+              <input type="checkbox" className="w-4 h-4 accent-[#A02D23]" checked={customOn}
+                onChange={e => { setCustomOn(e.target.checked); if (e.target.checked && !customAmount) setCustomAmount(String(catalogTotal || '')); }} />
+              Custom amount <span className="text-[11px] text-warm-cream/50">(admin) · catalog {formatINR(catalogTotal)}</span>
+            </label>
+            {customOn && (
+              <label className={labelCls}>Amount to collect (₹) *
+                <input type="number" min="1" step="1" inputMode="decimal" className={`${fieldCls} mt-1 text-lg font-semibold tabular-nums`} style={fieldStyle}
+                  value={customAmount} onChange={e => setCustomAmount(e.target.value)} placeholder="e.g. 5116" />
+              </label>
+            )}
+          </div>
+        )}
+
+        {step === 'payment' && (<div className="step-in space-y-4">
         <div role="radiogroup" aria-label="Payment method"
           className={`grid gap-1 rounded-xl border p-1 ${payOptions.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`} style={fieldStyle}>
           {payOptions.map(({ key, label, Icon }) => {
@@ -846,7 +922,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Ticket size={16} />} Generate ticket{total > 0 ? ` · ${formatINR(total)}` : ''}
           </button>
           {formMissing && <p className="text-xs text-center text-warm-cream/55">{formMissing}</p>}
-          <button type="button" onClick={() => goTo(2)} className="w-full text-center text-xs text-warm-cream/60 hover:text-warm-cream">← Back to devotee details</button>
+          <button type="button" onClick={() => goTo('devotee')} className="w-full text-center text-sm text-warm-cream/60 hover:text-warm-cream">← Back to devotee details</button>
         </div>
         </div>)}
       </section>

@@ -30,7 +30,12 @@ export interface LalithaSeva {
   god?: string | null;
   /** Optional sub-category within the category (admin-defined). */
   subcategory?: string | null;
+  /** Weekday (0 = Sun) → price overriding the daily price on that day, e.g. { "5": 6000 } on Fridays. */
+  day_prices?: Record<string, number> | null;
 }
+
+/** A Homam participation member: their gotra namam is chanted during the homam. */
+export interface Participant { name: string; gotram: string | null }
 
 export interface SevaSlot {
   id: number;
@@ -115,12 +120,56 @@ export interface LalithaBooking {
   pan_number?: string | null;
   /** Residential address (for payments > ₹2,000 as per government norms). */
   address?: string | null;
+  /** Homam participation members added at the participation price (per member, per date). */
+  participants?: Participant[];
+  participant_rate?: number | null;
+  /** true = the total was set by an admin at the counter. */
+  custom_amount?: boolean;
+}
+
+export type DonationPurpose = 'general' | 'anna_prasada' | 'goseva';
+export const DONATION_PURPOSES: { key: DonationPurpose; label: string; te: string; note: string }[] = [
+  { key: 'general', label: 'General Donation', te: 'సాధారణ విరాళం', note: 'For the upkeep of the Peetam, festivals and daily worship.' },
+  { key: 'anna_prasada', label: 'Anna Prasada Seva', te: 'అన్న ప్రసాద సేవ', note: 'Feeds the devotees who come for darshan.' },
+  { key: 'goseva', label: 'Goseva', te: 'గోసేవ', note: 'Care and fodder for the cows of the Goshala.' },
+];
+export const donationPurposeLabel = (k: string) => DONATION_PURPOSES.find(p => p.key === k)?.label ?? k;
+
+export interface Donation {
+  id: string;
+  receipt_ref: string;
+  receipt_no: number | null;
+  purpose: DonationPurpose;
+  donor_name: string;
+  mobile: string | null;
+  email: string | null;
+  gotram: string | null;
+  nakshatram: string | null;
+  family_members: string | null;
+  address: string | null;
+  pan_number: string | null;
+  aadhaar_number: string | null;
+  amount: number;
+  payment_mode: string;
+  upi_reference: string | null;
+  payment_reference: string | null;
+  status: 'pending' | 'approved' | 'rejected';
+  source: 'online' | 'counter';
+  /** Anna Prasada: names announced during the prasadam on announce_date (priest slip printed). */
+  announce: boolean;
+  announce_date: string | null;
+  notes: string | null;
+  created_by: string | null;
+  approved_by: string | null;
+  created_at: string;
 }
 
 /** Monthly and yearly plans of a seva that has a daily price are charged per seva day:
  *  the devotee picks weekdays (all 7, or e.g. only Fridays) and pays the daily price for each date. */
 export const isPerDayPlan = (seva: LalithaSeva, f: SevaFrequency | ''): boolean =>
-  (f === 'monthly' || f === 'yearly') && seva.daily_price != null && Number(seva.daily_price) > 0;
+  (f === 'monthly' || f === 'yearly') && seva.daily_price != null && Number(seva.daily_price) > 0
+  // The plan itself must be offered (e.g. Bala Bhogam is daily only).
+  && seva[`${f}_price` as const] != null;
 
 /** Days in a full plan when the seva is done every day (used for the price shown on the plan card). */
 export const PLAN_FULL_DAYS: Record<'monthly' | 'yearly', number> = { monthly: 30, yearly: 365 };
@@ -135,6 +184,38 @@ export const priceFor = (seva: LalithaSeva, f: SevaFrequency): number | null => 
 /** Amount charged for each seva date: the daily price for per-day plans, else the period price. */
 export const ratePerDate = (seva: LalithaSeva, f: SevaFrequency): number | null =>
   isPerDayPlan(seva, f) ? Number(seva.daily_price) : priceFor(seva, f);
+
+const weekdayOfISO = (iso: string) => new Date(`${iso}T00:00:00Z`).getUTCDay();
+/** Price for one seva date, with weekday prices (e.g. Fridays) for daily and per-day plans. */
+export const rateOn = (seva: LalithaSeva, f: SevaFrequency, date: string): number => {
+  const base = ratePerDate(seva, f) ?? 0;
+  if (f !== 'daily' && !isPerDayPlan(seva, f)) return base;
+  return Number(seva.day_prices?.[String(weekdayOfISO(date))] ?? base);
+};
+/** Total for the chosen dates (matches the server). */
+export const amountFor = (seva: LalithaSeva, f: SevaFrequency, dates: string[]) =>
+  Math.round(dates.reduce((sum, d) => sum + rateOn(seva, f, d), 0) * 100) / 100;
+/** "Fri ₹6,000" notes for the weekday prices of a seva. */
+export const dayPriceNote = (seva: LalithaSeva) =>
+  Object.entries(seva.day_prices ?? {}).map(([d, p]) => `${WEEKDAY_LONG[Number(d)]}s ${formatINR(p)}`).join(', ');
+
+// ── Homams and Kalyanams ─────────────────────────────────────────────────────
+export const isHomam = (s: Pick<LalithaSeva, 'name'>) => /homam(\s+participation)?\s*$/i.test(s.name.trim());
+export const isParticipation = (s: Pick<LalithaSeva, 'name'>) => /homam\s+participation\s*$/i.test(s.name.trim());
+export const isKalyanam = (s: Pick<LalithaSeva, 'name'>) => /kalyan/i.test(s.name);
+/** The seva whose price each participation member pays: the participation seva itself, or "<Homam> Participation". */
+export const participationSevaFor = (sevas: LalithaSeva[], s: LalithaSeva) =>
+  isParticipation(s) ? s : sevas.find(x => x.is_active !== false && x.name.trim().toLowerCase() === `${s.name.trim()} participation`.toLowerCase()) ?? null;
+/** Price per participation member per seva date (same rule as the server). */
+export const participantRate = (sevas: LalithaSeva[], s: LalithaSeva, f: SevaFrequency): number | null => {
+  if (!isHomam(s)) return null;
+  const p = participationSevaFor(sevas, s);
+  if (!p) return null;
+  const r = p.daily_price ?? p[`${f}_price` as const] ?? p.monthly_price ?? p.yearly_price ?? p.weekly_price;
+  return r != null && Number(r) > 0 ? Number(r) : null;
+};
+export const participantsText = (list?: Participant[] | null) =>
+  (list ?? []).map(p => (p.gotram ? `${p.name} (${p.gotram})` : p.name)).join(', ');
 
 export const TEMPLE = {
   name: 'Sri Lalitha Peetam',
@@ -304,15 +385,15 @@ const ROWS: Row[] = [
   [VYK, 'Sri Satyanarayana Swamy Vratam', null, null, null, 500],
   [SAM, 'Sai Baba Abhishekam', 50, null, null, null],
   [SAM, 'Seetha Rama Swamy Abhishekam', 50, null, null, null],
-  [HOM, 'Lalitha Devi Homam', null, null, 1000, null],
-  [HOM, 'Pratyangira Bhadra Kali Homam', null, null, 1000, 5000],
-  [HOM, 'Kali - Kaala Bhairava Homam', null, null, 1000, null],
-  [HOM, 'Raja Syamala Homam', null, null, 1000, null],
-  [HOM, 'Vaarahi Devi Homam', null, null, 1000, null],
-  [HOM, 'Ganapathi Homam', null, null, 1000, null],
+  [HOM, 'Lalitha Devi Homam', null, null, 6000, null],
+  [HOM, 'Pratyangira Bhadra Kali Homam', null, null, 6000, null],
+  [HOM, 'Kali - Kaala Bhairava Homam', null, null, 6000, null],
+  [HOM, 'Raja Syamala Homam', null, null, 7500, null],
+  [HOM, 'Vaarahi Devi Homam', null, null, 7500, null],
+  [HOM, 'Ganapathi Homam', null, null, 6000, null],
   [HOM, 'Rudra Homam', null, null, 1000, null],
-  [HOM, 'Chandi Homam', null, null, 1000, null],
-  [HOM, 'Sudarshana Homam', null, null, 1000, null],
+  [HOM, 'Chandi Homam', null, null, 7000, null],
+  [HOM, 'Sudarshana Homam', null, null, 6000, null],
   [HOM, 'Purascharana Homam', null, null, 1000, null],
   [TUE, 'Sri Anjaneya Swamy Appala Maala', null, 500, null, null],
   [TUE, 'Sri Anjaneya Swamy Vada Maala', null, 500, null, null],
@@ -325,6 +406,23 @@ const ROWS: Row[] = [
   [ANNA, 'Anna Prasada Vitarana Seva', 100, null, null, null],
   [GO, 'Go Pooja', 300, null, null, null],
   [GO, 'Go Grasam', 100, null, null, null],
+  // Added later: kept at the end because ids follow the row order.
+  // Homam participation (gotra namam chanted), per member per day
+  [HOM, 'Lalitha Devi Homam Participation', 1000, null, null, null],
+  [HOM, 'Pratyangira Bhadra Kali Homam Participation', 1000, null, null, null],
+  [HOM, 'Kali - Kaala Bhairava Homam Participation', 1000, null, null, null],
+  [HOM, 'Raja Syamala Homam Participation', 1500, null, null, null],
+  [HOM, 'Vaarahi Devi Homam Participation', 1250, null, null, null],
+  [HOM, 'Ganapathi Homam Participation', 600, null, null, null],
+  [HOM, 'Chandi Homam Participation', 1000, null, null, null],
+  [HOM, 'Sudarshana Homam Participation', 1000, null, null, null],
+  // Homam performed for one family alone
+  [HOM, 'Lalitha Devi Homam Individual', null, null, 7000, null],
+  [HOM, 'Pratyangira Bhadra Kali Homam Individual', null, null, 7000, null],
+  [HOM, 'Kali - Kaala Bhairava Homam Individual', null, null, 7000, null],
+  [HOM, 'Raja Syamala Homam Individual', null, null, 30000, null],
+  [HOM, 'Vaarahi Devi Homam Individual', null, null, 32000, null],
+  [HOM, 'Chandi Homam Individual', null, null, 25000, null],
 ];
 
 export const DEFAULT_SEVAS: LalithaSeva[] = ROWS.map(([category, name, d, w, m, y], i) => ({

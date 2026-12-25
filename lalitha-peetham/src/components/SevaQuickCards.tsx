@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { navigateTo } from '../nav';
-import { Flower2, Flame, Sparkles, Star, Users, Heart, Wheat, Milk, View, Download, Clock, MapPin, ArrowUpRight } from 'lucide-react';
+import { Flower2, Flame, Sparkles, Star, Users, Heart, Wheat, Milk, View, Download, Clock, MapPin, ArrowUpRight, HandHeart } from 'lucide-react';
 import type { LalithaSeva } from '../data';
 import { groupsIn, sevaGroup, splitSeva } from '../sevaUtils';
 
@@ -61,6 +61,7 @@ export default function SevaQuickCards({ sevas, links }: {
   });
   const services: Tile[] = [
     { key: 'gods', en: 'Gods & Goddesses', te: 'దేవతలు', icon: ic(Sparkles), tone: 'from-[#d98a1c] to-[#9a5a0a]', sub: `${godCount} deities`, onClick: to('/sevas?focus=gods') },
+    { key: 'donate', en: 'Donate', te: 'విరాళాలు', icon: ic(HandHeart), tone: 'from-[#c0392b] to-[#7a1f18]', sub: 'Anna Prasadam · Goseva', onClick: to('/donate') },
     { key: 'mine', en: 'My Bookings', te: 'నా బుకింగ్స్', icon: ic(Star), tone: 'from-[#8a1f17] to-[#4a0f0c]', sub: 'Slips & status', onClick: to('/my-bookings') },
     { key: 'tour', en: 'Virtual Tour', te: 'వర్చువల్ టూర్', icon: ic(View), tone: 'from-[#5b5bb5] to-[#33337d]', sub: 'Walk the Peetam', onClick: () => window.open(links.tour, '_blank', 'noopener') },
     { key: 'cal', en: '2026 Calendar', te: 'క్యాలెండర్', icon: ic(Download), tone: 'from-[#b8860b] to-[#7a5a06]', sub: 'Download PDF', onClick: () => window.open(links.calendar, '_blank', 'noopener') },

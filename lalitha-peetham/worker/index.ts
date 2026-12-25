@@ -6,7 +6,9 @@
 //          POST /api/devotees/hide    { mobile, devotee_name } devotee removes a saved profile
 //          POST /api/devotees/update  { mobile, old_name, devotee_name, gotram, nakshatram, family_members } edit / rename
 //          GET  /api/bookings?mobile= fetch bookings by mobile number
-//          POST /api/bookings         create a pending seva booking
+//          POST /api/bookings         create a pending seva booking (Homams: participants[] at the participation price)
+//          POST /api/donations        General / Anna Prasada / Goseva donation (UPI, pending verification)
+//          GET/POST /api/admin/donations, PATCH/DELETE /api/admin/donations/:id  (counter page)
 // Admin:   POST /api/admin/login      { username, password } -> session cookie
 //          POST /api/admin/logout
 //          GET  /api/admin/me
@@ -54,6 +56,8 @@ type SevaRow = {
   /** Explicit God / Goddess mapping (migration 0015); null = derived from the name. */
   god?: string | null;
   subcategory?: string | null;
+  /** JSON weekday -> price overriding the daily price on that weekday (migration 0020). */
+  day_prices?: string | null;
 };
 type SlotRow = {
   id: number; time: string; name: string; capacity: number; available_days: string; is_active: number; sort_order: number;
@@ -62,7 +66,7 @@ type BookingRow = Record<string, unknown> & { seva_dates: string };
 const ROLES = ['super_admin', 'admin', 'staff'] as const;
 type Role = (typeof ROLES)[number];
 /** Admin-portal pages that can be granted to admins/staff. */
-const PAGES = ['dashboard', 'scan', 'counter', 'bookings', 'sevas'] as const;
+const PAGES = ['dashboard', 'scan', 'counter', 'donations', 'bookings', 'sevas', 'reports'] as const;
 type Page = (typeof PAGES)[number];
 type AdminUser = { id: number; username: string; name: string; role: Role; permissions: Page[] };
 type UserRow = {
@@ -141,7 +145,26 @@ const bookingRef = () => {
 
 const todayIST = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
 
-const shapeBooking = (r: BookingRow) => ({ ...r, seva_dates: JSON.parse(r.seva_dates || '[]') as string[] });
+const parseParticipants = (raw: unknown): { name: string; gotram: string | null }[] => {
+  try { const v = JSON.parse(typeof raw === 'string' ? raw : ''); return Array.isArray(v) ? v : []; } catch { return []; }
+};
+const shapeBooking = (r: BookingRow) => ({
+  ...r, seva_dates: JSON.parse(r.seva_dates || '[]') as string[],
+  participants: parseParticipants(r.participants), custom_amount: !!r.custom_amount,
+});
+/** Weekday price overrides, e.g. {"5": 6000} = Rs 6000 on Fridays. */
+const parseDayPrices = (raw: string | null | undefined): Record<string, number> => {
+  try {
+    const v = JSON.parse(raw ?? '');
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return {};
+    const out: Record<string, number> = {};
+    for (const [k, n] of Object.entries(v)) if (/^[0-6]$/.test(k) && typeof n === 'number' && n > 0) out[k] = n;
+    return out;
+  } catch { return {}; }
+};
+const isHomamName = (name: string) => /homam(\s+participation)?\s*$/i.test(name.trim());
+const isParticipationName = (name: string) => /homam\s+participation\s*$/i.test(name.trim());
+const isKalyanamName = (name: string) => /kalyan/i.test(name);
 /** JSON array of weekday numbers 0-6 (0 = Sunday). Bad/missing data means "every day". */
 const parseDays = (raw: string | null | undefined): number[] => {
   try {
@@ -161,6 +184,7 @@ const fmtDay = (iso: string) =>
 
 const shapeSeva = (r: SevaRow) => ({
   ...r, is_active: !!r.is_active, available_days: parseDays(r.available_days), slot_ids: parseIds(r.slot_ids),
+  day_prices: parseDayPrices(r.day_prices),
 });
 const shapeSlot = (r: SlotRow) => ({ ...r, is_active: !!r.is_active, available_days: parseDays(r.available_days) });
 
@@ -345,28 +369,42 @@ async function getDevoteesByMobile(url: URL, env: Env) {
   // Saved profiles = past bookings + edited profiles (devotee_profiles), newest first.
   // Skips names an admin or the devotee removed (hidden_devotees), unless booked / edited again since.
   const { results } = await env.DB.prepare(`
-    SELECT devotee_name, gotram, nakshatram, family_members, at FROM (
-      SELECT b.devotee_name, b.gotram, b.nakshatram, b.family_members, b.created_at AS at
+    SELECT devotee_name, gotram, nakshatram, family_members, address, at FROM (
+      SELECT b.devotee_name, b.gotram, b.nakshatram, b.family_members, b.address, b.created_at AS at
       FROM bookings b
       WHERE b.mobile = ?1
         AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
           WHERE h.mobile = b.mobile AND h.name_key = lower(trim(b.devotee_name)) AND h.hidden_at >= b.created_at)
       UNION ALL
-      SELECT p.devotee_name, p.gotram, p.nakshatram, p.family_members, p.updated_at AS at
+      -- Donors are saved too, so a donation or a booking fills in the next form.
+      SELECT d.donor_name, d.gotram, d.nakshatram, d.family_members, d.address, d.created_at AS at
+      FROM donations d
+      WHERE d.mobile = ?1 AND d.status <> 'rejected'
+        AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
+          WHERE h.mobile = d.mobile AND h.name_key = lower(trim(d.donor_name)) AND h.hidden_at >= d.created_at)
+      UNION ALL
+      SELECT p.devotee_name, p.gotram, p.nakshatram, p.family_members, NULL AS address, p.updated_at AS at
       FROM devotee_profiles p
       WHERE p.mobile = ?1
         AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
           WHERE h.mobile = p.mobile AND h.name_key = p.name_key AND h.hidden_at >= p.updated_at)
     )
     ORDER BY at DESC
-    LIMIT 40
+    LIMIT 60
   `).bind(mobile).all<{
     devotee_name: string;
     gotram: string | null;
     nakshatram: string | null;
     family_members: string | null;
+    address: string | null;
     at: string;
   }>();
+  // Newest row wins, but an address given on any earlier booking / donation is kept.
+  const addressOf = new Map<string, string>();
+  for (const r of results) {
+    const k = r.devotee_name.toLowerCase().trim();
+    if (r.address && !addressOf.has(k)) addressOf.set(k, r.address);
+  }
 
   // Deduplicate by devotee_name (keep first occurrence which is most recent)
   const seen = new Set<string>();
@@ -375,7 +413,7 @@ async function getDevoteesByMobile(url: URL, env: Env) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 10).map(({ at: _at, ...d }) => d);
+  }).slice(0, 10).map(({ at: _at, ...d }) => ({ ...d, address: d.address ?? addressOf.get(d.devotee_name.toLowerCase().trim()) ?? null }));
 
   return json({ devotees });
 }
@@ -402,6 +440,7 @@ async function hideDevotee(req: Request, env: Env, hiddenBy: string, requireExis
 async function savedDevoteeExists(env: Env, mobile: string, nameKey: string) {
   const found = await env.DB.prepare(
     `SELECT 1 FROM bookings WHERE mobile = ?1 AND lower(trim(devotee_name)) = ?2
+     UNION ALL SELECT 1 FROM donations WHERE mobile = ?1 AND lower(trim(donor_name)) = ?2
      UNION ALL SELECT 1 FROM devotee_profiles WHERE mobile = ?1 AND name_key = ?2 LIMIT 1`,
   ).bind(mobile, nameKey).first();
   return !!found;
@@ -503,9 +542,11 @@ async function prepareBooking(b: Record<string, unknown>, env: Env, opts: { mobi
   if (!seva) return bad('That seva is no longer available. Please refresh and choose again.');
   // Monthly / yearly plans of a seva with a daily price are charged per seva day: the devotee picks
   // weekdays and every matching date in the period is sent, each at the daily price.
+  // A plan exists only when its own price is set (e.g. Bala Bhogam is daily only).
+  const planPrice = seva[`${seva_type}_price`];
+  if (planPrice == null || planPrice <= 0) return bad('This seva is not offered for the selected seva type.');
   const perDay = (seva_type === 'monthly' || seva_type === 'yearly') && seva.daily_price != null && seva.daily_price > 0;
-  const unit = perDay ? seva.daily_price : seva[`${seva_type}_price`];
-  if (unit == null || unit <= 0) return bad('This seva is not offered for the selected seva type.');
+  const unit = perDay ? seva.daily_price! : planPrice;
 
   // Weekday rule applies to daily, weekly and per-day plans (a weekly booking repeats its start weekday);
   // other monthly/yearly bookings are a start date + period.
@@ -538,11 +579,42 @@ async function prepareBooking(b: Record<string, unknown>, env: Env, opts: { mobi
     }
   }
 
+  const gotram = optStr(b.gotram, 80);
+  // Kalyanam: the gotra namam of the participant is chanted, so the gotram is required.
+  if (isKalyanamName(seva.name) && !gotram) bad("Please enter the participant's gotram for the Kalyanam.");
+
   // Price is always taken from the database, never from the client.
-  const total = Math.round(unit * dates.length * 100) / 100;
+  // Per-date sevas (daily / per-day plans) can cost more on some weekdays (e.g. Fridays).
+  const dayPrices = parseDayPrices(seva.day_prices);
+  const rateOn = (d: string) => (dayPicked && seva_type !== 'weekly' ? dayPrices[String(weekdayOf(d))] ?? unit : unit);
+  const base = dates.reduce((sum, d) => sum + rateOn(d), 0);
+
+  // Homam participation members: each member's gotra namam is chanted, at the participation price
+  // (per member, per seva date). For a "… Homam" seva the price comes from its "… Homam Participation" seva.
+  const rawMembers = Array.isArray(b.participants) ? b.participants : [];
+  const participants = rawMembers
+    .map(m => (m && typeof m === 'object' ? m as Record<string, unknown> : {}))
+    .map(m => ({ name: str(m.name, 120), gotram: optStr(m.gotram, 80) }))
+    .filter(m => m.name);
+  if (participants.length > 30) bad('At most 30 participation members can be added to one booking.');
+  let participant_rate: number | null = null;
+  if (participants.length) {
+    if (!isHomamName(seva.name)) bad('Participation members can be added only to a Homam.');
+    let part: SevaRow | null = seva;
+    if (!isParticipationName(seva.name)) {
+      part = await env.DB.prepare('SELECT * FROM sevas WHERE is_active = 1 AND lower(name) = lower(?) ORDER BY id LIMIT 1')
+        .bind(`${seva.name.trim()} Participation`).first<SevaRow>();
+    }
+    const rate = part ? (part.daily_price ?? part[`${seva_type}_price`] ?? part.monthly_price ?? part.yearly_price ?? part.weekly_price) : null;
+    if (rate == null || rate <= 0) return bad(`Participation is not available for ${seva.name}.`);
+    participant_rate = rate;
+  }
+  const extra = (participant_rate ?? 0) * participants.length * dates.length;
+  const total = Math.round((base + extra) * 100) / 100;
   return {
     devotee_name, mobile, email, seva_type, dates, seva, unit, total, slot, seva_mode,
-    gotram: optStr(b.gotram, 80), nakshatram: optStr(b.nakshatram, 60), family_members: optStr(b.family_members, 500),
+    gotram, nakshatram: optStr(b.nakshatram, 60), family_members: optStr(b.family_members, 500),
+    participants, participant_rate, custom_amount: false,
   };
 }
 
@@ -564,9 +636,9 @@ async function insertBooking(env: Env, p: PreparedBooking, extra: {
         `INSERT INTO bookings (id, booking_ref, devotee_name, mobile, email, gotram, nakshatram, family_members,
            seva_id, seva_category, seva_name, seva_type, seva_dates, unit_price, total_amount, payment_mode, upi_reference,
            slot_id, slot_label, seva_mode, status, source, payment_status, payment_reference, created_by, approved_by, approved_at, admin_notes,
-           aadhaar_number, pan_number, address, ticket_no, ticket_prefix)
+           aadhaar_number, pan_number, address, participants, participant_rate, custom_amount, ticket_no, ticket_prefix)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-           CASE WHEN ? IS NULL THEN NULL ELSE strftime('%Y-%m-%dT%H:%M:%fZ','now') END, ?, ?, ?, ?,
+           CASE WHEN ? IS NULL THEN NULL ELSE strftime('%Y-%m-%dT%H:%M:%fZ','now') END, ?, ?, ?, ?, ?, ?, ?,
            CASE WHEN ? = 'counter' THEN (SELECT MAX(COALESCE(MAX(ticket_no), 0) + 1, ?) FROM bookings
              WHERE seva_id = ? AND source = 'counter') END,
            CASE WHEN ? = 'counter' THEN ? END)`,
@@ -577,6 +649,7 @@ async function insertBooking(env: Env, p: PreparedBooking, extra: {
         extra.status, extra.source, extra.payment_status, extra.payment_reference, extra.created_by,
         extra.approved_by, extra.approved_by, extra.admin_notes,
         extra.aadhaar_number ?? null, extra.pan_number ?? null, extra.address ?? null,
+        p.participants.length ? JSON.stringify(p.participants) : null, p.participant_rate, p.custom_amount ? 1 : 0,
         extra.source, ticket.start, p.seva.id, extra.source, ticket.prefix,
       ).run();
       return { id, ref };
@@ -634,6 +707,15 @@ async function createCounterBooking(req: Request, env: Env, admin: AdminUser) {
 
   const p = await prepareBooking(b, env, { mobileRequired: false });
 
+  // Custom amount (admins only): the ticket is issued for the amount the admin enters.
+  if (b.custom_amount != null && b.custom_amount !== '') {
+    requireRole(admin, 'super_admin', 'admin');
+    const amt = Number(b.custom_amount);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > 10_000_000) return err('Enter a valid custom amount.');
+    p.total = Math.round(amt * 100) / 100;
+    p.custom_amount = true;
+  }
+
   // KYC validation for payments > ₹2,000 (government compliance)
   const KYC_THRESHOLD = 2000;
   const aadhaar_number = optStr(b.aadhaar_number, 12);
@@ -659,6 +741,160 @@ async function createCounterBooking(req: Request, env: Env, admin: AdminUser) {
   return json({ booking: row && shapeBooking(row), booking_ref: ref }, 201);
 }
 
+// ── donations ────────────────────────────────────────────────────────────────
+// General Donation, Anna Prasada seva and Goseva, for any amount. Online donations are paid by UPI and
+// verified by the office (pending -> approved); counter donations are recorded once the payment is verified.
+const DONATION_PURPOSES = ['general', 'anna_prasada', 'goseva'] as const;
+type DonationPurpose = (typeof DONATION_PURPOSES)[number];
+type DonationRow = Record<string, unknown> & { id: string; status: string; announce: number };
+const shapeDonation = (r: DonationRow) => ({ ...r, announce: !!r.announce });
+
+const donationRef = () => bookingRef().replace(/^SLP-/, 'SLPD-');
+const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
+
+/** Donor details + amount, shared by the website form and the counter. */
+function readDonation(b: Record<string, unknown>, opts: { mobileRequired: boolean }) {
+  const purpose = str(b.purpose, 20) as DonationPurpose;
+  if (!DONATION_PURPOSES.includes(purpose)) throw new HttpError(400, 'Please choose what the donation is for.');
+  const donor_name = str(b.donor_name, 120);
+  if (!donor_name) throw new HttpError(400, 'Please enter the donor name.');
+  const mobile = str(b.mobile, 20).replace(/\D/g, '').slice(-10);
+  if ((opts.mobileRequired || mobile) && !/^[6-9]\d{9}$/.test(mobile)) throw new HttpError(400, 'Please enter a valid 10-digit mobile number.');
+  const email = optStr(b.email, 160);
+  if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
+  const amount = Math.round(Number(b.amount) * 100) / 100;
+  if (!Number.isFinite(amount) || amount < 1 || amount > 10_000_000) throw new HttpError(400, 'Please enter the donation amount.');
+  const aadhaar_number = optStr(b.aadhaar_number, 12);
+  const pan_number = optStr(b.pan_number, 10);
+  const address = optStr(b.address, 500);
+  if (amount > 2000) {
+    const hasAadhaar = !!aadhaar_number && /^\d{12}$/.test(aadhaar_number);
+    const hasPan = !!pan_number && /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan_number);
+    if (!hasAadhaar && !hasPan) throw new HttpError(400, 'Aadhaar or PAN number is required for donations above ₹2,000.');
+    if (!address || address.length < 10) throw new HttpError(400, 'Residential address is required for donations above ₹2,000.');
+  }
+  return {
+    purpose, donor_name, mobile: mobile || null, email, amount, aadhaar_number, pan_number, address,
+    gotram: optStr(b.gotram, 80), nakshatram: optStr(b.nakshatram, 60), family_members: optStr(b.family_members, 500),
+  };
+}
+
+async function insertDonation(env: Env, d: ReturnType<typeof readDonation>, extra: {
+  payment_mode: string; upi_reference: string | null; payment_reference: string | null; status: 'pending' | 'approved';
+  source: 'online' | 'counter'; announce: boolean; announce_date: string | null; notes: string | null; created_by: string | null;
+}) {
+  const id = crypto.randomUUID();
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const ref = donationRef();
+    try {
+      await env.DB.prepare(
+        `INSERT INTO donations (id, receipt_ref, receipt_no, purpose, donor_name, mobile, email, gotram, nakshatram, family_members,
+           address, pan_number, aadhaar_number, amount, payment_mode, upi_reference, payment_reference, status, source,
+           announce, announce_date, notes, created_by, approved_by, approved_at)
+         VALUES (?, ?, (SELECT COALESCE(MAX(receipt_no), 0) + 1 FROM donations), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+           CASE WHEN ? = 'approved' THEN strftime('%Y-%m-%dT%H:%M:%fZ','now') END)`,
+      ).bind(
+        id, ref, d.purpose, d.donor_name, d.mobile, d.email, d.gotram, d.nakshatram, d.family_members,
+        d.address, d.pan_number, d.aadhaar_number, d.amount, extra.payment_mode, extra.upi_reference, extra.payment_reference,
+        extra.status, extra.source, extra.announce ? 1 : 0, extra.announce_date, extra.notes, extra.created_by,
+        extra.status === 'approved' ? extra.created_by : null, extra.status,
+      ).run();
+      const row = await env.DB.prepare('SELECT * FROM donations WHERE id = ?').bind(id).first<DonationRow>();
+      return row ? shapeDonation(row) : null;
+    } catch (e) {
+      if (!String(e).includes('UNIQUE') || attempt === 2) throw e;
+    }
+  }
+  throw new HttpError(500, 'Could not record the donation.');
+}
+
+/** Public: a devotee donates on the website (UPI, verified by the temple office). */
+async function createDonation(req: Request, env: Env) {
+  const b = await readJson<Record<string, unknown>>(req);
+  const d = readDonation(b, { mobileRequired: true });
+  const upi_reference = str(b.upi_reference, 64);
+  if (upi_reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
+  const donation = await insertDonation(env, d, {
+    payment_mode: 'UPI', upi_reference, payment_reference: null, status: 'pending', source: 'online',
+    announce: false, announce_date: null, notes: null, created_by: null,
+  });
+  return json({ donation }, 201);
+}
+
+/** Admin → Donations: donation collected at the counter once the payment is verified. */
+async function createCounterDonation(req: Request, env: Env, admin: AdminUser) {
+  const b = await readJson<Record<string, unknown>>(req);
+  const payment_mode = str(b.payment_mode, 10);
+  if (!['cash', 'card', 'UPI'].includes(payment_mode)) return err('Please choose how the donor paid: card, cash or UPI.');
+  const reference = str(b.payment_reference, 64);
+  if (payment_mode === 'cash' && b.cash_received !== true) return err('Please confirm the cash has been received.');
+  if (payment_mode === 'card' && reference.length < 4) return err('Please enter the card slip / approval number.');
+  if (payment_mode === 'UPI' && reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
+  const d = readDonation(b, { mobileRequired: false });
+  const announce = b.announce === true && d.purpose === 'anna_prasada';
+  const announce_date = announce ? (isDay(str(b.announce_date, 10)) ? str(b.announce_date, 10) : todayIST()) : null;
+  const donation = await insertDonation(env, d, {
+    payment_mode, upi_reference: payment_mode === 'UPI' ? reference : null, payment_reference: payment_mode === 'card' ? reference : null,
+    status: 'approved', source: 'counter', announce, announce_date, notes: optStr(b.notes, 1000), created_by: admin.username,
+  });
+  return json({ donation }, 201);
+}
+
+async function listDonations(url: URL, env: Env) {
+  const from = url.searchParams.get('from') ?? '';
+  const to = url.searchParams.get('to') ?? '';
+  if ((from && !isDay(from)) || (to && !isDay(to))) return err('from and to must be YYYY-MM-DD.');
+  const where: string[] = [];
+  const vals: string[] = [];
+  if (from) { where.push("date(created_at, '+330 minutes') >= ?"); vals.push(from); }
+  if (to) { where.push("date(created_at, '+330 minutes') <= ?"); vals.push(to); }
+  // Names to announce during Anna Prasadam on one day (any issue date).
+  const announceDay = url.searchParams.get('announce_date') ?? '';
+  if (announceDay) {
+    if (!isDay(announceDay)) return err('announce_date must be YYYY-MM-DD.');
+    where.push("announce = 1 AND announce_date = ? AND status = 'approved'"); vals.push(announceDay);
+  }
+  const { results } = await env.DB.prepare(
+    `SELECT * FROM donations ${where.length ? `WHERE ${where.join(' AND ')}` : ''} ORDER BY created_at DESC LIMIT 3000`,
+  ).bind(...vals).all<DonationRow>();
+  return json({ donations: results.map(shapeDonation), today: todayIST() });
+}
+
+/** Approve / reject an online donation, or tick "announce names during Anna Prasadam". */
+async function updateDonation(req: Request, env: Env, id: string, admin: AdminUser) {
+  const b = await readJson<Record<string, unknown>>(req);
+  const row = await env.DB.prepare('SELECT * FROM donations WHERE id = ?').bind(id).first<DonationRow>();
+  if (!row) return err('Donation not found.', 404);
+  const sets: string[] = [];
+  const vals: unknown[] = [];
+  if (b.status !== undefined) {
+    if (!['pending', 'approved', 'rejected'].includes(String(b.status))) return err('Invalid status.');
+    sets.push('status = ?'); vals.push(b.status);
+    if (b.status === 'approved') { sets.push('approved_by = ?', "approved_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')"); vals.push(admin.username); }
+  }
+  if (b.announce !== undefined) {
+    if (b.announce === true && row.purpose !== 'anna_prasada') return err('Names are announced only for Anna Prasada donations.');
+    sets.push('announce = ?'); vals.push(b.announce === true ? 1 : 0);
+    const day = str(b.announce_date, 10);
+    sets.push('announce_date = ?'); vals.push(b.announce === true ? (isDay(day) ? day : (row.announce_date as string | null) ?? todayIST()) : null);
+  } else if (b.announce_date !== undefined) {
+    const day = str(b.announce_date, 10);
+    if (!isDay(day)) return err('announce_date must be YYYY-MM-DD.');
+    sets.push('announce_date = ?'); vals.push(day);
+  }
+  if (b.notes !== undefined) { sets.push('notes = ?'); vals.push(optStr(b.notes, 1000)); }
+  if (sets.length === 0) return err('Nothing to update.');
+  sets.push("updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')");
+  await env.DB.prepare(`UPDATE donations SET ${sets.join(', ')} WHERE id = ?`).bind(...vals, id).run();
+  const next = await env.DB.prepare('SELECT * FROM donations WHERE id = ?').bind(id).first<DonationRow>();
+  return json({ donation: next && shapeDonation(next) });
+}
+
+async function deleteDonation(env: Env, id: string) {
+  const res = await env.DB.prepare('DELETE FROM donations WHERE id = ?').bind(id).run();
+  if (res.meta.changes === 0) return err('Donation not found.', 404);
+  return json({ ok: true });
+}
 
 // ── payment settings (UPI ID for the QR codes) ───────────────────────────────
 // Defaults are used if the settings table is missing or empty, so the site never loses its QR.
@@ -906,6 +1142,18 @@ const priceOrNull = (v: unknown) => {
   return Math.round(n * 100) / 100;
 };
 
+/** Validates weekday prices from the admin: { "5": 6000 } -> JSON text, or null when empty. */
+function dayPricesFrom(v: unknown): string | null {
+  if (v == null || typeof v !== 'object' || Array.isArray(v)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, raw] of Object.entries(v as Record<string, unknown>)) {
+    if (!/^[0-6]$/.test(k)) continue;
+    const n = priceOrNull(raw);
+    if (n != null && n > 0) out[k] = n;
+  }
+  return Object.keys(out).length ? JSON.stringify(out) : null;
+}
+
 async function listAllSevas(env: Env) {
   const { results } = await env.DB.prepare('SELECT * FROM sevas ORDER BY sort_order, id').all<SevaRow>();
   return json({ sevas: results.map(shapeSeva) });
@@ -940,6 +1188,9 @@ async function createSeva(req: Request, env: Env) {
     if (god) await setSevaGod(env, [Number(res.meta.last_row_id)], god);
     const sub = str(b.subcategory, 120);
     if (sub) await setSevaCol(env, [Number(res.meta.last_row_id)], 'subcategory', sub);
+    if ('day_prices' in b) {
+      await env.DB.prepare('UPDATE sevas SET day_prices = ? WHERE id = ?').bind(dayPricesFrom(b.day_prices), res.meta.last_row_id).run();
+    }
     const row = await env.DB.prepare('SELECT * FROM sevas WHERE id = ?').bind(res.meta.last_row_id).first<SevaRow>();
     return json({ seva: row && shapeSeva(row) }, 201);
   } catch (e) {
@@ -964,6 +1215,7 @@ async function updateSeva(req: Request, env: Env, id: number) {
     sets.push('slot_ids = ?'); vals.push(JSON.stringify(ids));
   }
   if ('category' in b) { const c = str(b.category, 120); if (!c) return err('Category cannot be empty.'); sets.push('category = ?'); vals.push(c); }
+  if ('day_prices' in b) { sets.push('day_prices = ?'); vals.push(dayPricesFrom(b.day_prices)); }
   const godPatch = 'god' in b ? (str(b.god, 120) || null) : undefined;
   const subPatch = 'subcategory' in b ? (str(b.subcategory, 120) || null) : undefined;
   if (sets.length === 0 && godPatch === undefined && subPatch === undefined) return err('Nothing to update.');
@@ -1279,6 +1531,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
   if (p === '/api/devotees/update' && m === 'POST') return updateDevoteeProfile(req, env, 'devotee', true);
   if (p === '/api/bookings' && m === 'GET') return getBookingsByMobile(url, env);
   if (p === '/api/bookings' && m === 'POST') return createBooking(req, env);
+  if (p === '/api/donations' && m === 'POST') return createDonation(req, env);
   if (p === '/api/admin/login' && m === 'POST') return handleLogin(req, env);
   if (p === '/api/admin/logout' && m === 'POST') return handleLogout(req, env);
 
@@ -1293,9 +1546,14 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     if (p === '/api/admin/bookings' && m === 'GET') { requirePage(admin, 'dashboard', 'bookings'); return listBookings(env); }
     if (p === '/api/admin/counter-bookings' && m === 'POST') { requirePage(admin, 'counter'); return createCounterBooking(req, env, admin); }
     if (p === '/api/admin/counter-bookings' && m === 'GET') { requirePage(admin, 'counter'); return listCounterBookings(url, env); }
-    if (p === '/api/admin/devotees/hide' && m === 'POST') { requirePage(admin, 'counter'); requireRole(admin, 'super_admin', 'admin'); return hideDevotee(req, env, admin.username); }
-    if (p === '/api/admin/devotees/update' && m === 'POST') { requirePage(admin, 'counter'); return updateDevoteeProfile(req, env, admin.username); }
-    if (p === '/api/admin/reports/staff-revenue' && m === 'GET') { requireRole(admin, 'super_admin', 'admin'); return staffRevenueReport(url, env); }
+    if (p === '/api/admin/donations' && m === 'GET') { requirePage(admin, 'donations'); return listDonations(url, env); }
+    if (p === '/api/admin/donations' && m === 'POST') { requirePage(admin, 'donations'); return createCounterDonation(req, env, admin); }
+    const dm = p.match(/^\/api\/admin\/donations\/([0-9a-f-]{36})$/);
+    if (dm && m === 'PATCH') { requirePage(admin, 'donations'); return updateDonation(req, env, dm[1], admin); }
+    if (dm && m === 'DELETE') { requirePage(admin, 'donations'); requireRole(admin, 'super_admin', 'admin'); return deleteDonation(env, dm[1]); }
+    if (p === '/api/admin/devotees/hide' && m === 'POST') { requirePage(admin, 'counter', 'donations'); requireRole(admin, 'super_admin', 'admin'); return hideDevotee(req, env, admin.username); }
+    if (p === '/api/admin/devotees/update' && m === 'POST') { requirePage(admin, 'counter', 'donations'); return updateDevoteeProfile(req, env, admin.username); }
+    if (p === '/api/admin/reports/staff-revenue' && m === 'GET') { requirePage(admin, 'reports'); return staffRevenueReport(url, env); }
     const bm = p.match(/^\/api\/admin\/bookings\/([0-9a-f-]{36})$/);
     if (bm && m === 'PATCH') { requirePage(admin, 'dashboard', 'bookings'); return updateBooking(req, env, bm[1], admin); }
     if (bm && m === 'DELETE') { requireRole(admin, 'super_admin', 'admin'); return deleteBooking(env, bm[1]); }

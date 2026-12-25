@@ -1,7 +1,7 @@
 import { smoothScrollTo } from './smoothScroll';
 // Tiny client-side navigation for the public pages (/, /sevas, /book and /my-bookings), so the page never
 // reloads and the background music keeps playing. Admin and devotee screen stay full page loads.
-const SPA_PATHS = /^\/(my-bookings|sevas|book|dev)?\/?$/;
+const SPA_PATHS = /^\/(my-bookings|sevas|book|donate|dev)?\/?$/;
 
 export function isSpaPath(path: string) { return SPA_PATHS.test(path); }
 

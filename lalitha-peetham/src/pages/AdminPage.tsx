@@ -2,12 +2,13 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Helmet } from 'react-helmet-async';
 import {
   Lock, User, Eye, EyeOff, Loader2, AlertCircle, LogOut, ArrowLeft, LayoutDashboard, ClipboardList,
-  ScrollText, ScanLine, Ticket, IndianRupee, Users, Trash2, Printer, Globe, Landmark, Footprints, Check, X, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, RefreshCw, Download, Search, Plus, Save, CheckCheck, Flower2, KeyRound, CheckCircle2, BarChart3, Pencil,
+  ScrollText, ScanLine, Ticket, HandHeart, IndianRupee, Users, Trash2, Printer, Globe, Landmark, Footprints, Check, X, ChevronLeft, ChevronRight, ChevronUp, ChevronDown, RefreshCw, Download, Search, Plus, Save, CheckCheck, Flower2, KeyRound, CheckCircle2, BarChart3, Pencil,
 } from 'lucide-react';
 import { api, ApiError } from '../api';
 import AdminScanPanel from './AdminScanPanel';
 import AdminCounterPanel from './AdminCounterPanel';
 import CounterTicketsList from './CounterTicketsList';
+import AdminDonationsPanel from './AdminDonationsPanel';
 import AdminShell from './AdminShell';
 import PaymentSettingsCard from './PaymentSettingsCard';
 import TicketSettingsCard from './TicketSettingsCard';
@@ -30,7 +31,7 @@ import {
 import BrandLogo from '../components/BrandLogo';
 
 type Profile = { id: number; username: string; name: string; role: Role; permissions: PageKey[] };
-type Section = 'dashboard' | 'scan' | 'counter' | 'bookings' | 'sevas' | 'users' | 'reports' | 'account';
+type Section = 'dashboard' | 'scan' | 'counter' | 'donations' | 'bookings' | 'sevas' | 'users' | 'reports' | 'account';
 type StaffRevenueRow = { staff: string; booking_count: number; total_amount: number; upi_amount: number; cash_amount: number; card_amount: number; credit_amount: number };
 
 const errMsg = (e: unknown, fallback: string) => (e instanceof ApiError ? e.message : fallback);
@@ -557,7 +558,9 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
   const [subFilter, setSubFilter] = useState<string>('all');
   const [bSub, setBSub] = useState('');
   // Edit seva details (popup)
-  type EditForm = { name: string; category: string; subcategory: string; god: string; daily: string; weekly: string; monthly: string; yearly: string; is_active: boolean };
+  type EditForm = { name: string; category: string; subcategory: string; god: string; daily: string; weekly: string; monthly: string; yearly: string; is_active: boolean;
+    /** Weekday (0 = Sun) → price overriding the daily price, as typed. */
+    dayPrices: Record<string, string> };
   const [editId, setEditId] = useState<number | null>(null);
   const [ef, setEf] = useState<EditForm | null>(null);
   const [editErr, setEditErr] = useState('');
@@ -615,6 +618,7 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
       daily: s.daily_price == null ? '' : String(s.daily_price), weekly: s.weekly_price == null ? '' : String(s.weekly_price),
       monthly: s.monthly_price == null ? '' : String(s.monthly_price), yearly: s.yearly_price == null ? '' : String(s.yearly_price),
       is_active: s.is_active !== false,
+      dayPrices: Object.fromEntries(Object.entries(s.day_prices ?? {}).map(([d, v]) => [d, String(v)])),
     });
   };
   const saveEdit = async () => {
@@ -631,6 +635,13 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
     if (ef.category.trim() !== orig.category) patch.category = ef.category.trim();
     if (ef.is_active !== (orig.is_active !== false)) patch.is_active = ef.is_active;
     (['daily', 'weekly', 'monthly', 'yearly'] as const).forEach((k, i) => { if (prices[i] !== orig[`${k}_price` as const]) patch[`${k}_price`] = prices[i]; });
+    const dayPrices: Record<string, number> = {};
+    for (const [d, v] of Object.entries(ef.dayPrices)) {
+      const n = toNum(v);
+      if (n != null && (!Number.isFinite(n) || n < 0)) { setEditErr('Weekday prices must be positive numbers.'); return; }
+      if (n) dayPrices[d] = n;
+    }
+    if (JSON.stringify(dayPrices) !== JSON.stringify(orig.day_prices ?? {})) patch.day_prices = dayPrices;
     const origGod = orig.god?.trim() || splitSeva(orig).god;
     if (ef.god.trim() !== origGod) patch.god = ef.god.trim();
     if (Object.keys(patch).length === 0) { setEditId(null); return; }
@@ -1223,6 +1234,18 @@ function SevasManager({ canDelete }: { canDelete: boolean }) {
                   ))}
                 </div>
               </div>
+              <div>
+                <span className="block text-[10px] font-ui tracking-widest uppercase text-warm-cream/60 mb-1.5">Weekday prices (₹) · optional, replaces the daily price on that day (e.g. Friday)</span>
+                <div className="grid grid-cols-4 sm:grid-cols-7 gap-2">
+                  {[1, 2, 3, 4, 5, 6, 0].map(d => (
+                    <label key={d} className="block text-[9px] text-warm-cream/50">{['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d]}
+                      <input type="number" min="0" step="1" aria-label={`${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][d]} price`}
+                        className={`${fieldCls} mt-1 px-2 text-right tabular-nums`} style={fieldStyle} placeholder={ef.daily || '—'}
+                        value={ef.dayPrices[String(d)] ?? ''} onChange={e => setEf(f => f && ({ ...f, dayPrices: { ...f.dayPrices, [String(d)]: e.target.value } }))} />
+                    </label>
+                  ))}
+                </div>
+              </div>
               <label className="flex items-center gap-2 text-sm text-warm-cream cursor-pointer">
                 <input type="checkbox" className="w-4 h-4 accent-[#A02D23]" checked={ef.is_active} onChange={e => setEf(f => f && ({ ...f, is_active: e.target.checked }))} />
                 Show on the website and booking form
@@ -1670,9 +1693,9 @@ function AccountPanel({ profile }: { profile: Profile }) {
 function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile; onLogout: () => void; onBack: () => void }) {
   const canManageUsers = profile.role === 'super_admin' || profile.role === 'admin';
   const can = (s: Section) =>
-    s === 'account' ? true : s === 'users' ? canManageUsers : s === 'reports' ? canManageUsers : profile.permissions.includes(s as PageKey);
+    s === 'account' ? true : s === 'users' ? canManageUsers : profile.permissions.includes(s as PageKey);
   const needsBookings = can('dashboard') || can('bookings');
-  const firstSection = (['dashboard', 'scan', 'counter', 'bookings', 'sevas', 'users'] as Section[]).find(can) ?? 'account';
+  const firstSection = (['dashboard', 'scan', 'counter', 'donations', 'bookings', 'sevas', 'reports', 'users'] as Section[]).find(can) ?? 'account';
   const [section, setSection] = useState<Section>(firstSection);
   const [bookings, setBookings] = useState<LalithaBooking[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1896,6 +1919,7 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
     { key: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard size={18} /> },
     { key: 'scan', label: 'Scan QR', icon: <ScanLine size={18} /> },
     { key: 'counter', label: 'Counter', icon: <Ticket size={18} /> },
+    { key: 'donations', label: 'Donations', icon: <HandHeart size={18} /> },
     { key: 'bookings', label: 'Seva Bookings', icon: <ClipboardList size={18} /> },
     { key: 'sevas', label: 'Seva Catalog', icon: <ScrollText size={18} /> },
     { key: 'reports', label: 'Reports', icon: <BarChart3 size={18} /> },
@@ -2165,6 +2189,7 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
             </div>
           </div>
         )}
+        {section === 'donations' && can('donations') && <AdminDonationsPanel canDelete={canManageUsers} />}
         {section === 'sevas' && can('sevas') && (
           <>
             <div className="flex rounded-xl border overflow-hidden w-fit" role="tablist" style={{ borderColor: 'var(--at-border-dim)' }}>
@@ -2181,7 +2206,7 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
           </>
         )}
         {section === 'users' && canManageUsers && <AdminUsersPanel me={{ id: profile.id, role: profile.role }} />}
-        {section === 'reports' && canManageUsers && <StaffRevenuePanel />}
+        {section === 'reports' && can('reports') && <StaffRevenuePanel />}
         {section === 'account' && (
           <AccountTabs
             canManageUsers={canManageUsers}

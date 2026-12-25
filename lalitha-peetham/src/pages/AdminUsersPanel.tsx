@@ -7,14 +7,16 @@ import {
 import { api, ApiError } from '../api';
 
 export type Role = 'super_admin' | 'admin' | 'staff';
-export type PageKey = 'dashboard' | 'scan' | 'counter' | 'bookings' | 'sevas';
+export type PageKey = 'dashboard' | 'scan' | 'counter' | 'donations' | 'bookings' | 'sevas' | 'reports';
 
 export const PAGE_LABELS: Record<PageKey, string> = {
   dashboard: 'Dashboard',
   scan: 'Scan QR',
   counter: 'Counter tickets',
+  donations: 'Donations',
   bookings: 'Seva Bookings',
   sevas: 'Seva Catalog',
+  reports: 'Reports',
 };
 const ALL_PAGES = Object.keys(PAGE_LABELS) as PageKey[];
 

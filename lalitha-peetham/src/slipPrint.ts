@@ -6,7 +6,7 @@
 // The QR holds the plain booking reference, the same as the PDF slip (Admin → Scan QR reads it).
 import QRCode from 'qrcode';
 import { TEMPLE, formatINR, type LalithaBooking } from './data';
-import { slipQrPayload, personsCount, ticketNoLabel, sevaTimeText, type SlipData } from './slip';
+import { slipQrPayload, personsCount, ticketNoLabel, sevaTimeText, membersLine, type SlipData } from './slip';
 import { PRINT_FONT_LINKS, escHtml as esc, printHtml } from './printDoc';
 import { readPrintSettings, rollPageMm, rollPrintMm, type SlipFormat, type ThermalWidth } from './printSettings';
 import logoUrl from './assets/lalitha-ammavaru.jpg';
@@ -18,6 +18,7 @@ export const bookingToSlip = (b: LalithaBooking): SlipData => ({
   unit_price: b.unit_price, total_amount: b.total_amount, created_at: b.created_at, visit_count: b.visit_count,
   slot_label: b.slot_label, seva_mode: b.seva_mode, payment_mode: b.payment_mode, payment_status: b.payment_status,
   source: b.source, ticket_no: b.ticket_no, ticket_prefix: b.ticket_prefix,
+  participants: b.participants, custom_amount: b.custom_amount,
 });
 
 const STATUS: Record<string, { text: string; cls: string }> = {
@@ -181,7 +182,8 @@ async function slipBlock(b: SlipData, f: SlipFormat): Promise<string> {
   const credit = b.payment_status === 'credit';
   const st = STATUS[b.status] ?? { text: b.status, cls: '' };
   const pay = credit ? 'On credit · payment due' : `Paid by ${PAY_LABEL[b.payment_mode ?? 'UPI'] ?? b.payment_mode}`;
-  const unit = b.unit_price && b.seva_dates.length > 1 ? `${formatINR(b.unit_price)} × ${b.seva_dates.length}` : '';
+  const adds = !!b.unit_price && Math.abs(b.unit_price * b.seva_dates.length - b.total_amount) < 0.01;
+  const unit = b.custom_amount ? 'Custom amount' : adds && b.seva_dates.length > 1 ? `${formatINR(b.unit_price!)} × ${b.seva_dates.length}` : '';
 
   const row = (k: string, v: string | null | undefined, cls = '') => (v ? `<dt>${esc(k)}</dt><dd class="${cls}">${esc(v)}</dd>` : '');
   const notes = [
@@ -219,6 +221,7 @@ async function slipBlock(b: SlipData, f: SlipFormat): Promise<string> {
         ${row('Gotram', b.gotram)}
         ${row('Nakshatram', b.nakshatram)}
         ${row('Family', b.family_members)}
+        ${row(`Participation (${b.participants?.length ?? 0})`, membersLine(b))}
       </dl></section>
       <section class="seva card">
         <p class="seva-name">${esc(b.seva_name)}</p>

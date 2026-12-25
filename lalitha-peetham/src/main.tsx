@@ -8,6 +8,7 @@ import AdminPage from './pages/AdminPage';
 import BookingStatusPage from './pages/BookingStatusPage';
 import SevasPage from './pages/SevasPage';
 import BookingPage from './pages/BookingPage';
+import DonatePage from './pages/DonatePage';
 import DeveloperPage from './pages/DeveloperPage';
 import DevoteeDisplay from './pages/DevoteeDisplay';
 import './styles.css';
@@ -47,6 +48,7 @@ function App() {
   const isSevas = /^\/sevas\/?$/.test(path);
   const isDeveloper = /^\/dev\/?$/.test(path);
   const isBook = /^\/book\/?$/.test(path);
+  const isDonate = /^\/donate\/?$/.test(path);
   return (
     <>
       {isDevoteeScreen ? <DevoteeDisplay />
@@ -54,6 +56,7 @@ function App() {
         : isBookings ? <BookingStatusPage key={search} onBack={() => navigateTo('/')} />
         : isSevas ? <SevasPage key={search} />
         : isBook ? <BookingPage />
+        : isDonate ? <DonatePage key={search} />
         : isDeveloper ? <DeveloperPage />
         : <HomePage />}
       {/* One player for every public page, so music carries on while browsing. */}

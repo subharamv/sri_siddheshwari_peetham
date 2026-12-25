@@ -30,7 +30,7 @@ export const sevaKind = (s: LalithaSeva): SevaKind => {
   if (!x.god) return /anna prasada|goseva/i.test(s.category) ? 'anna' : 'other';
   if (x.seva === 'Abhishekam') return 'abhishekam';
   if (x.seva === 'Archana') return 'archana';
-  if (x.seva === 'Homam' || x.seva === 'Homam Participation') return 'homam';
+  if (x.seva === 'Homam' || x.seva === 'Homam Participation' || x.seva === 'Homam Individual') return 'homam';
   if (x.seva === 'Kalyanam') return 'kalyanam';
   return 'pooja'; // Pooja, Vastra Samarpana / Alankarana, Vratam, Maala, Shasti…
 };
@@ -44,7 +44,7 @@ export const OTHER_KINDS: SevaKind[] = ['archana', 'kalyanam', 'anna', 'other'];
 /** The standard seva choices, shown for every God (those not offered for a God are disabled). */
 export const GOD_SEVAS = ['Archana', 'Pooja', 'Abhishekam', 'Vastra Samarpana', 'Abharana', 'Vastra Alankarana'] as const;
 
-const KIND_RE = /\s*(Vastra Alankarana|Vastra Samarpana(?:\s+Seva)?|Abh?aa?rana(?:\s+Seva)?|Archana|Pooja|Abhishekam|Abhisekam|Kalyanam|Homam Participation|Homam|Vratam|Vitarana Seva|Seva|Grasam|Appala Maala|Vada Maala|Maala)(\s+Total)?\s*$/i;
+const KIND_RE = /\s*(Vastra Alankarana|Vastra Samarpana(?:\s+Seva)?|Abh?aa?rana(?:\s+Seva)?|Archana|Pooja|Abhishekam|Abhisekam|Kalyanam|Homam Participation|Homam Individual|Homam|Vratam|Vitarana Seva|Seva|Grasam|Appala Maala|Vada Maala|Maala)(\s+Total)?\s*$/i;
 
 /** Seva types that are pooja-style offerings; everything else (Homam, Kalyanam, Vratam, Anna Prasadam, Go Seva…) is listed separately. */
 export const POOJA_KINDS: readonly string[] = GOD_SEVAS;
@@ -164,7 +164,7 @@ export function deriveCategory(s: LalithaSeva): SevaGroup {
   if (/anna prasada/i.test(s.category)) return 'Anna Prasadam';
   const k = splitSeva(s).seva;
   if (isPoojaKind(k)) return 'Poojas & Abhishekams';
-  if (k === 'Homam' || k === 'Homam Participation') return 'Homams';
+  if (k === 'Homam' || k === 'Homam Participation' || k === 'Homam Individual') return 'Homams';
   if (k === 'Kalyanam' || k === 'Vratam') return 'Kalyanams & Vratams';
   return 'Special Sevas';
 }

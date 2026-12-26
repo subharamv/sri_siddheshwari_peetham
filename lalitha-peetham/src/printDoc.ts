@@ -22,6 +22,36 @@ export type PrintOptions = {
 const pxToMm = (px: number) => Math.ceil((px * 25.4) / 96);
 const FEED_MM = 6; // a little feed before the cut
 
+/** Android tablets / phones and iPads. Tablets often send a desktop user agent ("Linux x86_64",
+ *  "Macintosh"), so touch support is checked as well. */
+export function isTabletPrint(): boolean {
+  const ua = navigator.userAgent;
+  if (/Android|iPad|iPhone/i.test(ua)) return true;
+  return navigator.maxTouchPoints > 1 && /Macintosh|X11; Linux/i.test(ua);
+}
+
+/** Sheets a tablet's print service may lay the receipt out on, in mm, narrowest first. */
+const SHEETS = [[105, 148], [148, 210], [210, 297], [215.9, 279.4]];
+const MIN_FIT = 0.8; // shrink to stay on one page only down to 80%; longer slips print full size on two
+
+/** Tablet print services ignore a custom @page size: they lay out on their own paper (usually A4)
+ *  and shrink that sheet onto the roll, which made the receipt a third of its size. So leave the
+ *  paper to the service and enlarge the receipt to fill it; after the shrink it is full size again.
+ *  When the service really uses roll paper no rule matches and the receipt prints 1:1.
+ *  fitHeightMm: height of the tallest slip, kept on one page when that costs little width. */
+export function tabletRollCss(rollMm: number, fitHeightMm = 0): string {
+  const rules = SHEETS.map(([w, h]) => {
+    const full = w / rollMm;
+    const fit = fitHeightMm ? (h - 2) / fitHeightMm : full;
+    const zoom = fit >= full * MIN_FIT ? Math.min(full, fit) : full;
+    return `@media print and (min-width: ${w - 3}mm) { body { zoom: ${zoom.toFixed(3)}; } }`;
+  });
+  return `@page { size: auto; margin: 0; }
+@media print { html { width: auto !important; } body { margin: 0 auto !important; }
+  .hd, .titlebar, .card, .qr, .notes, .foot, .amt, .sign { break-inside: avoid; } h2, h3 { break-after: avoid; } }
+${rules.join('\n')}`;
+}
+
 export function printHtml(html: string, opts: PrintOptions = {}): Promise<void> {
   return new Promise(resolve => {
     const frame = document.createElement('iframe');
@@ -39,7 +69,10 @@ export function printHtml(html: string, opts: PrintOptions = {}): Promise<void> 
         const w = opts.rollWidthMm;
         const items = opts.pageSelector ? [...doc.querySelectorAll<HTMLElement>(opts.pageSelector)] : [];
         const st = doc.createElement('style');
-        if (items.length > 1) {
+        if (isTabletPrint()) {
+          const tallest = Math.max(0, ...items.map(el => el.getBoundingClientRect().height));
+          st.textContent = tabletRollCss(w, pxToMm(tallest));
+        } else if (items.length > 1) {
           // One named page per item, each exactly as tall as that item.
           const heights = items.map(el => pxToMm(el.getBoundingClientRect().height) + FEED_MM);
           items.forEach((el, i) => el.style.setProperty('page', `roll${i}`));

@@ -180,6 +180,10 @@ export default function PrintSettingsCard() {
         </button>
       </div>
 
+      <p className="rounded-xl border p-4 text-xs text-warm-cream/70" style={{ borderColor: 'var(--at-border-dim)' }}>
+        <b className="text-warm-cream">Printing from a tablet:</b> in the print window choose the receipt printer, and set <b>Paper size</b> to the roll (80 mm or 58 mm) if it is listed. If only A4 is listed, leave it on A4: the receipt is enlarged to fill the roll.
+      </p>
+
       {/* Silent printing */}
       <details className="rounded-xl border p-4 text-xs text-warm-cream/70" style={{ borderColor: 'var(--at-border-dim)' }}>
         <summary className="cursor-pointer font-semibold text-warm-cream">Skip the print window (true one-click printing)</summary>

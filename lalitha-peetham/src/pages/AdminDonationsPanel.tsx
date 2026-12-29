@@ -86,7 +86,8 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
   const set = <K extends keyof typeof EMPTY>(k: K, v: (typeof EMPTY)[K]) => setF(x => ({ ...x, [k]: v }));
 
   const amount = Math.round((Number(amountText) || 0) * 100) / 100;
-  const needsKyc = amount > KYC_THRESHOLD;
+  // Aadhaar / PAN and address: only for UPI donations above ₹2,000 (same rule as the server).
+  const needsKyc = method === 'UPI' && amount > KYC_THRESHOLD;
   const anna = purpose === 'anna_prasada';
 
   // ── Steps: 1 Mobile → 2 Donor → 3 Donation → 4 Payment. Typing 10 digits loads saved donors. ──
@@ -103,7 +104,7 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
     let cancelled = false;
     const t = window.setTimeout(() => {
       setLookup('loading');
-      api.get<{ devotees: SavedDonor[] }>(`/api/devotees?mobile=${mobile10}`)
+      api.get<{ devotees: SavedDonor[] }>(`/api/admin/devotees?mobile=${mobile10}`)
         .then(r => { if (!cancelled) { setSaved(r.devotees ?? []); setNewDonor((r.devotees ?? []).length === 0); setLookup('done'); } })
         .catch(() => { if (!cancelled) { setSaved([]); setNewDonor(true); setLookup('done'); } });
     }, 250);
@@ -111,7 +112,7 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
   }, [mobile10, mobileOk]);
   const pickDonor = (d: SavedDonor) => {
     const { title, name } = splitTitle(d.devotee_name);
-    setF(x => ({ ...x, title, donor_name: name, gotram: d.gotram ?? '', nakshatram: d.nakshatram ?? '', family_members: d.family_members ?? '', address: d.address ?? '' }));
+    setF(x => ({ ...x, title, donor_name: name, gotram: d.gotram ?? '', nakshatram: d.nakshatram ?? '', family_members: d.family_members ?? '', address: d.address ?? '', aadhaar_number: d.aadhaar_number ?? '', pan_number: d.pan_number ?? '' }));
     setPicked(d.devotee_name);
   };
   const editDonor = (d: SavedDonor) => { pickDonor(d); setNewDonor(true); setError(''); setStep(2); };
@@ -139,9 +140,7 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
 
   const step1Missing = f.mobile.trim() && !mobileOk ? 'Enter a valid 10-digit mobile, or skip.' : '';
   const step2Missing = !f.donor_name.trim() ? (saved.length && !newDonor ? 'Choose a donor or add a new one.' : 'Enter the donor name.') : '';
-  const step3Missing = amount < 1 ? 'Enter the donation amount.'
-    : needsKyc && f.aadhaar_number.replace(/\s/g, '').length !== 12 && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan_number) ? `Enter Aadhaar or PAN (required above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).`
-      : needsKyc && f.address.trim().length < 10 ? `Enter the address (required above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).` : '';
+  const step3Missing = amount < 1 ? 'Enter the donation amount.' : '';
   const stepMissing = step === 1 ? step1Missing : step === 2 ? step2Missing : step === 3 ? step3Missing : '';
 
   // Leaving the donor form after "Edit" on a saved donor: save the corrections to that saved
@@ -157,7 +156,7 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
         mobile: mobile10, old_name: picked, devotee_name: newName,
         gotram: f.gotram.trim(), nakshatram: f.nakshatram, family_members: f.family_members.trim(),
       });
-      const updated: SavedDonor = { devotee_name: newName, gotram: f.gotram.trim() || null, nakshatram: f.nakshatram || null, family_members: f.family_members.trim() || null, address: f.address || old?.address };
+      const updated: SavedDonor = { ...old, devotee_name: newName, gotram: f.gotram.trim() || null, nakshatram: f.nakshatram || null, family_members: f.family_members.trim() || null, address: f.address || old?.address };
       setSaved(list => [updated, ...list.filter(x => x.devotee_name !== picked && x.devotee_name !== newName)]);
       setPicked(newName);
       setNewDonor(false);
@@ -171,8 +170,8 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
   const missing = amount < 1 ? 'Enter the donation amount.'
     : !f.donor_name.trim() ? 'Enter the donor name.'
       : f.mobile.trim() && !mobileOk ? 'Enter a valid 10-digit mobile, or leave it empty.'
-        : needsKyc && f.aadhaar_number.replace(/\s/g, '').length !== 12 && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan_number) ? `Enter Aadhaar or PAN (required above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).`
-          : needsKyc && f.address.trim().length < 10 ? `Enter the address (required above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).`
+        : needsKyc && f.aadhaar_number.replace(/\s/g, '').length !== 12 && !/^[A-Z]{5}[0-9]{4}[A-Z]$/.test(f.pan_number) ? `Enter Aadhaar or PAN (required for UPI above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).`
+          : needsKyc && f.address.trim().length < 10 ? `Enter the address (required for UPI above ₹${KYC_THRESHOLD.toLocaleString('en-IN')}).`
             : !method ? 'Choose the payment method.'
               : method === 'cash' && !cash ? 'Confirm the cash has been received.'
                 : method === 'card' && reference.trim().length < 4 ? 'Enter the card slip / approval number.'
@@ -356,14 +355,6 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
                   value={amountText} onChange={e => setAmountText(e.target.value)} placeholder="Any amount" onKeyDown={e => { if (e.key === 'Enter') next(); }} />
                 {amount > 0 && <p className="mt-1 text-[11px] italic text-warm-cream/50">{amountInWords(amount)}</p>}
               </div>
-              {needsKyc && (
-                <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
-                  <p className="sm:col-span-2 text-xs text-amber-800 font-semibold">Above ₹{KYC_THRESHOLD.toLocaleString('en-IN')}: Aadhaar or PAN and address are required.</p>
-                  <label className={labelCls}>PAN<input className={`${fieldCls} mt-1 font-mono uppercase`} style={fieldStyle} maxLength={10} value={f.pan_number} onChange={e => set('pan_number', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABCDE1234F" /></label>
-                  <label className={labelCls}>Aadhaar<input inputMode="numeric" className={`${fieldCls} mt-1 font-mono`} style={fieldStyle} maxLength={14} value={f.aadhaar_number} onChange={e => set('aadhaar_number', e.target.value.replace(/[^\d\s]/g, ''))} placeholder="0000 0000 0000" /></label>
-                  <label className={`${labelCls} sm:col-span-2`}>Address *<textarea rows={2} className={`${fieldCls} mt-1`} style={fieldStyle} value={f.address} maxLength={500} onChange={e => set('address', e.target.value)} /></label>
-                </div>
-              )}
               {anna && (
                 <div className={`rounded-xl border p-3 ${announce ? 'border-sacred-red bg-sacred-red/[0.04]' : ''}`} style={announce ? undefined : fieldStyle}>
                   <label className="flex items-start gap-2.5 text-sm text-warm-cream cursor-pointer">
@@ -433,6 +424,14 @@ function NewDonation({ onCreated, canDelete }: { onCreated: (d: Donation) => voi
             </label>
           </div>
         )}
+        {needsKyc && (
+            <div className="grid gap-3 sm:grid-cols-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+              <p className="sm:col-span-2 text-xs text-amber-800 font-semibold">UPI above ₹{KYC_THRESHOLD.toLocaleString('en-IN')}: Aadhaar or PAN and address are required.</p>
+              <label className={labelCls}>PAN<input className={`${fieldCls} mt-1 font-mono uppercase`} style={fieldStyle} maxLength={10} value={f.pan_number} onChange={e => set('pan_number', e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} placeholder="ABCDE1234F" /></label>
+              <label className={labelCls}>Aadhaar<input inputMode="numeric" className={`${fieldCls} mt-1 font-mono`} style={fieldStyle} maxLength={14} value={f.aadhaar_number} onChange={e => set('aadhaar_number', e.target.value.replace(/[^\d\s]/g, ''))} placeholder="0000 0000 0000" /></label>
+              <label className={`${labelCls} sm:col-span-2`}>Address *<textarea rows={2} className={`${fieldCls} mt-1`} style={fieldStyle} value={f.address} maxLength={500} onChange={e => set('address', e.target.value)} /></label>
+            </div>
+          )}
         <label className={labelCls}>Note (optional)
           <input className={`${fieldCls} mt-1`} style={fieldStyle} value={notes} maxLength={1000} onChange={e => setNotes(e.target.value)} />
         </label>

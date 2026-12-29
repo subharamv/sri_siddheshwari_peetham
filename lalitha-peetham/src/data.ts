@@ -286,6 +286,7 @@ export const HOMAM_LIST = [
   'Ayush Homam', 'Durga & Chandi Homam', 'Navagraha Homam', 'Mrutyunjaya Homam', 'Pancha Suktha Homam',
   'Pasupatastra Rudra Homam', 'Pratyangira Homam', 'Sri Durga Suktha Homam', 'Sri Suktha Homam',
   'Tri Suktha Homam', 'Sudarsana Homam', 'Medha Suktha Homam',
+  'Ashtamukha Gandabherunda Lakshmi Narasimha Homam',
 ];
 
 export const PUJA_ITEMS = [
@@ -423,6 +424,8 @@ const ROWS: Row[] = [
   [HOM, 'Raja Syamala Homam Individual', null, null, 30000, null],
   [HOM, 'Vaarahi Devi Homam Individual', null, null, 32000, null],
   [HOM, 'Chandi Homam Individual', null, null, 25000, null],
+  [HOM, 'Ashtamukha Gandabherunda Lakshmi Narasimha Homam', null, null, 7000, null],
+  [HOM, 'Ashtamukha Gandabherunda Lakshmi Narasimha Homam Participation', 1000, null, null, null],
 ];
 
 export const DEFAULT_SEVAS: LalithaSeva[] = ROWS.map(([category, name, d, w, m, y], i) => ({
@@ -441,7 +444,7 @@ export const DEFAULT_SEVAS: LalithaSeva[] = ROWS.map(([category, name, d, w, m, 
 export const formatINR = (n: number) =>
   `₹${Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 
-/** Threshold above which Aadhaar/PAN and address are required (government compliance). */
+/** UPI payments above this need Aadhaar/PAN and address (cash, card and credit do not). */
 export const KYC_THRESHOLD = 2000;
 
 // ── Devotee titles ───────────────────────────────────────────────────────────

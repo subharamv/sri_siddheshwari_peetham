@@ -352,6 +352,9 @@ function BookingsTable({
         ['Family members', b.family_members], ['Unit price', formatINR(b.unit_price)],
         ['Payment', `${b.payment_status === 'credit' ? 'CREDIT (payment due)' : b.payment_mode}${b.upi_reference ? ` · ${b.upi_reference}` : ''}${b.payment_reference ? ` · ${b.payment_reference}` : ''}`],
         ...(b.source === 'counter' ? [['Issued at counter', b.created_by ?? '—'] as [string, string]] : []),
+        ...(b.aadhaar_number ? [['Aadhaar', b.aadhaar_number.replace(/(\d{4})(?=\d)/g, '$1 ')] as [string, string]] : []),
+        ...(b.pan_number ? [['PAN', b.pan_number] as [string, string]] : []),
+        ...(b.address ? [['Address', b.address] as [string, string]] : []),
         ['All dates', b.seva_dates.map(fmtDate).join(', ')], ['Admin notes', b.admin_notes],
         ['Temple visits', b.visit_count ? `${b.visit_count} of ${b.seva_dates.length}${b.last_visit_at ? ` · last ${fmtDateTime(b.last_visit_at)}` : ''}` : null],
       ].map(([k, v]) => (
@@ -2180,7 +2183,7 @@ function LalithaAdminDashboard({ profile, onLogout, onBack }: { profile: Profile
               })}
             </div>
             <div role="tabpanel" id="counter-panel-new" aria-labelledby="counter-tab-new" hidden={counterTab !== 'new'}>
-              <AdminCounterPanel canIssueCredit={canManageUsers} canDeleteDevotees={canManageUsers}
+              <AdminCounterPanel canCustomAmount={canManageUsers} canDeleteDevotees={canManageUsers}
                 onCreated={b => { setBookings(list => [b, ...list]); setCounterRefresh(n => n + 1); setIssuedSinceView(n => n + 1); }} />
             </div>
             <div role="tabpanel" id="counter-panel-issued" aria-labelledby="counter-tab-issued" hidden={counterTab !== 'issued'}>

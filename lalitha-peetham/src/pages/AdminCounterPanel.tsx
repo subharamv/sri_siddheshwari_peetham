@@ -3,7 +3,7 @@
 //   Cash → staff confirms the cash was received
 //   Card → staff enters the card slip / approval number
 //   UPI  → devotee scans the QR (amount filled in), staff enters the UTR number
-//   Credit (admins only) → ticket now, payment recorded later
+//   Credit → ticket now, payment due; an admin records the payment later
 // The server repeats every check (POST /api/admin/counter-bookings), so this form cannot bypass them.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import QRCode from 'qrcode';
@@ -52,16 +52,27 @@ const shortCategory = (c: string) => c.replace(/\s*\(.*\)\s*$/, '');
 /** title = Sri / Smt / Kumari, sent in front of the name ("Smt Lakshmi"). */
 const EMPTY_DEVOTEE = { title: '' as NameTitle, devotee_name: '', mobile: '', gotram: '', nakshatram: '', family_members: '', aadhaar_number: '', pan_number: '', address: '' };
 
-/** Devotee profile from earlier bookings on the same mobile (GET /api/devotees). */
-type SavedDevotee = { devotee_name: string; gotram: string | null; nakshatram: string | null; family_members: string | null };
+/** Devotee profile from earlier bookings on the same mobile (GET /api/admin/devotees). */
+type SavedDevotee = {
+  devotee_name: string; gotram: string | null; nakshatram: string | null; family_members: string | null;
+  address?: string | null; aadhaar_number?: string | null; pan_number?: string | null;
+};
+/** Form fields filled in from a saved profile. Every field is set, so nothing is left over from another devotee. */
+const savedFields = (d: SavedDevotee) => {
+  const { title, name } = splitTitle(d.devotee_name);
+  return {
+    title, devotee_name: name, gotram: d.gotram ?? '', nakshatram: d.nakshatram ?? '', family_members: d.family_members ?? '',
+    address: d.address ?? '', aadhaar_number: d.aadhaar_number ?? '', pan_number: d.pan_number ?? '',
+  };
+};
 const mobile10 = (m: string) => {
   const d = m.replace(/\D/g, '');
   return d.length >= 10 && /^[6-9]\d{9}$/.test(d.slice(-10)) ? d.slice(-10) : '';
 };
 
-export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, onCreated }: {
-  /** Credit tickets (pay later) and custom amounts are for admins and super admins only. */
-  canIssueCredit: boolean;
+export default function AdminCounterPanel({ canCustomAmount, canDeleteDevotees, onCreated }: {
+  /** Custom amounts are for admins and super admins only. */
+  canCustomAmount: boolean;
   /** Removing saved devotee profiles is for admins and super admins only. */
   canDeleteDevotees: boolean;
   onCreated: (b: LalithaBooking) => void;
@@ -111,8 +122,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   const lookupMobile = mobile10(devotee.mobile);
 
   const applyDevotee = (d: SavedDevotee) => {
-    const { title, name } = splitTitle(d.devotee_name);
-    setDevotee(x => ({ ...x, title, devotee_name: name, gotram: d.gotram ?? '', nakshatram: d.nakshatram ?? '', family_members: d.family_members ?? '' }));
+    setDevotee(x => ({ ...x, ...savedFields(d) }));
     setPickedName(d.devotee_name);
   };
 
@@ -152,7 +162,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     let cancelled = false;
     const t = window.setTimeout(() => {
       setLookup('loading');
-      api.get<{ devotees: SavedDevotee[] }>(`/api/devotees?mobile=${lookupMobile}`)
+      api.get<{ devotees: SavedDevotee[] }>(`/api/admin/devotees?mobile=${lookupMobile}`)
         .then(r => {
           if (cancelled) return;
           const list = r.devotees ?? [];
@@ -165,7 +175,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
               const typed = d.devotee_name.trim().toLowerCase();
               const split = splitTitle(only.devotee_name);
               if (typed && typed !== split.name.toLowerCase() && withTitle(d.title, d.devotee_name).toLowerCase() !== only.devotee_name.toLowerCase()) return d;
-              return { ...d, title: split.title, devotee_name: split.name, gotram: only.gotram ?? '', nakshatram: only.nakshatram ?? '', family_members: only.family_members ?? '' };
+              return { ...d, ...savedFields(only) };
             });
             setPickedName(only.devotee_name);
           }
@@ -215,7 +225,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
   const [customAmount, setCustomAmount] = useState('');
   const customValue = Number(customAmount);
   const customValid = customOn && Number.isFinite(customValue) && customValue > 0;
-  const total = customOn && canIssueCredit ? (customValid ? Math.round(customValue * 100) / 100 : 0) : catalogTotal;
+  const total = customOn && canCustomAmount ? (customValid ? Math.round(customValue * 100) / 100 : 0) : catalogTotal;
   const kalyanam = !!seva && isKalyanam(seva);
   const needsSlot = mode === 'offline' && !!seva?.slot_ids?.length;
 
@@ -297,15 +307,13 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     method === 'cash' ? cashReceived
       : method === 'card' ? reference.trim().length >= 4
         : method === 'UPI' ? reference.trim().length >= 6
-          : method === 'credit' ? canIssueCredit
-            : false;
+          : method === 'credit';
 
-  // KYC validation for payments > ₹2,000
-  const needsKyc = total > KYC_THRESHOLD;
+  // Aadhaar / PAN and address: only for UPI payments above ₹2,000 (same rule as the server).
+  const needsKyc = method === 'UPI' && total > KYC_THRESHOLD;
   const hasAadhaar = devotee.aadhaar_number.replace(/\s/g, '').length === 12;
   const hasPan = /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(devotee.pan_number);
   const hasAddress = devotee.address.trim().length >= 10;
-  const kycValid = !needsKyc || ((hasAadhaar || hasPan) && hasAddress);
 
   const formMissing = !seva ? 'Choose a seva.'
     : !sevaType ? 'Choose the seva type.'
@@ -315,8 +323,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
           : !devotee.devotee_name.trim() ? 'Enter the devotee name.'
           : kalyanam && !devotee.gotram.trim() ? `Enter the participant's gotram for the Kalyanam.`
           : customOn && !customValid ? 'Enter the custom amount.'
-            : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for payments above ₹2,000).'
-              : needsKyc && !hasAddress ? 'Enter the residential address (required for payments above ₹2,000).'
+            : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for UPI payments above ₹2,000).'
+              : needsKyc && !hasAddress ? 'Enter the residential address (required for UPI payments above ₹2,000).'
                 : !method ? 'Choose the payment method.'
                   : !paymentVerified ? (method === 'cash' ? 'Confirm the cash has been received.'
                     : method === 'card' ? 'Enter the card slip / approval number.'
@@ -334,9 +342,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     if (k === 'members') return membersOn && memberRate != null && namedMembers.length === 0 ? 'Enter the member names, or choose "No members".' : '';
     if (k === 'devotee') {
       return !devotee.devotee_name.trim() ? 'Enter the devotee name.'
-        : kalyanam && !devotee.gotram.trim() ? `Enter the participant's gotram for the Kalyanam.`
-          : needsKyc && !hasAadhaar && !hasPan ? 'Enter Aadhaar or PAN number (required for payments above ₹2,000).'
-            : needsKyc && !hasAddress ? 'Enter the residential address (required for payments above ₹2,000).' : '';
+        : kalyanam && !devotee.gotram.trim() ? `Enter the participant's gotram for the Kalyanam.` : '';
     }
     return '';
   };
@@ -411,10 +417,10 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
         seva_id: seva!.id, seva_type: sevaType, seva_dates: finalDates, seva_mode: mode,
         slot_id: needsSlot ? slotId : null,
         participants: namedMembers,
-        custom_amount: customOn && canIssueCredit ? customValue : null,
+        custom_amount: customOn && canCustomAmount ? customValue : null,
         payment_mode: method, payment_reference: reference.trim(), cash_received: cashReceived,
         admin_notes: notes.trim(),
-        // KYC fields for payments > ₹2,000
+        // Sent only when required (UPI above ₹2,000)
         aadhaar_number: needsKyc ? devotee.aadhaar_number.replace(/\s/g, '') : null,
         pan_number: needsKyc ? devotee.pan_number : null,
         address: needsKyc ? devotee.address.trim() : null,
@@ -482,7 +488,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
     { key: 'card', label: 'Card', Icon: CreditCard },
     { key: 'cash', label: 'Cash', Icon: Banknote },
     { key: 'UPI', label: 'UPI', Icon: Smartphone },
-    ...(canIssueCredit ? [{ key: 'credit' as const, label: 'Credit', Icon: HandCoins }] : []),
+    { key: 'credit', label: 'Credit', Icon: HandCoins },
   ];
 
   // ── Form ────────────────────────────────────────────────────────────────────
@@ -665,7 +671,8 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
                     return (
                       <SavedDevoteeEditor key={d.devotee_name} devotee={d} mobile={lookupMobile} variant="admin"
                         endpoint="/api/admin/devotees/update" onCancel={() => setEditingSaved(null)}
-                        onSaved={(u, oldName) => {
+                        onSaved={(res, oldName) => {
+                          const u = { ...d, ...res }; // the editor does not change address / Aadhaar / PAN
                           setSaved(list => replaceSaved(list, u, oldName));
                           if (pickedName === oldName) applyDevotee(u);
                           setEditingSaved(null);
@@ -752,30 +759,6 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             <textarea rows={2} className={`${fieldCls} mt-1`} style={fieldStyle} value={devotee.family_members} maxLength={500}
               onChange={e => setDevotee(d => ({ ...d, family_members: e.target.value }))} />
           </label>
-
-          {/* KYC fields for payments > ₹2,000 (government compliance) */}
-          {total > KYC_THRESHOLD && (
-            <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
-              <p className="text-xs text-amber-800 font-semibold">
-                ⚠️ For payments above ₹{KYC_THRESHOLD.toLocaleString('en-IN')}, Aadhaar or PAN and address are required as per government norms.
-              </p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className={labelCls}>Aadhaar Number
-                  <input inputMode="numeric" className={`${fieldCls} mt-1 font-mono`} style={fieldStyle} value={devotee.aadhaar_number} maxLength={14}
-                    onChange={e => setDevotee(d => ({ ...d, aadhaar_number: e.target.value.replace(/[^\d\s]/g, '') }))} placeholder="0000 0000 0000" />
-                </label>
-                <label className={labelCls}>PAN Number
-                  <input className={`${fieldCls} mt-1 font-mono uppercase`} style={fieldStyle} value={devotee.pan_number} maxLength={10}
-                    onChange={e => setDevotee(d => ({ ...d, pan_number: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))} placeholder="ABCDE1234F" />
-                </label>
-              </div>
-              <label className={labelCls}>Residential Address *
-                <textarea rows={2} className={`${fieldCls} mt-1`} style={fieldStyle} value={devotee.address} maxLength={500}
-                  onChange={e => setDevotee(d => ({ ...d, address: e.target.value }))} placeholder="Full residential address" />
-              </label>
-              <p className="text-[10px] text-warm-cream/50">Either Aadhaar or PAN is required along with address.</p>
-            </div>
-          )}
         </section>)}
 
         {/* Step navigation: big buttons for touch screens */}
@@ -816,7 +799,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
           ))}
           <div className="flex items-baseline justify-between gap-3 pt-2 mt-1 border-t" style={{ borderColor: 'var(--at-border-dim)' }}>
             <span className="min-w-0 text-xs text-warm-cream/60">
-              {customOn && canIssueCredit ? 'Custom amount'
+              {customOn && canCustomAmount ? 'Custom amount'
                 : namedMembers.length ? `Seva ${formatINR(baseAmount)} + members ${formatINR(membersAmount)}`
                   : finalDates.length > 1 && unitPrice > 0 && baseAmount === unitPrice * finalDates.length ? `${formatINR(unitPrice)} × ${finalDates.length}` : 'Total'}
             </span>
@@ -824,7 +807,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
           </div>
         </div>
 
-        {step === 'payment' && canIssueCredit && seva && sevaType && (
+        {step === 'payment' && canCustomAmount && seva && sevaType && (
           <div className="rounded-xl border p-3 space-y-2" style={fieldStyle}>
             <label className="flex items-center gap-2 text-sm text-warm-cream cursor-pointer">
               <input type="checkbox" className="w-4 h-4 accent-[#A02D23]" checked={customOn}
@@ -842,7 +825,7 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
 
         {step === 'payment' && (<div className="step-in space-y-4">
         <div role="radiogroup" aria-label="Payment method"
-          className={`grid gap-1 rounded-xl border p-1 ${payOptions.length === 4 ? 'grid-cols-4' : 'grid-cols-3'}`} style={fieldStyle}>
+          className={`grid gap-1 rounded-xl border p-1 grid-cols-4`} style={fieldStyle}>
           {payOptions.map(({ key, label, Icon }) => {
             const on = method === key;
             return (
@@ -900,9 +883,31 @@ export default function AdminCounterPanel({ canIssueCredit, canDeleteDevotees, o
             </div>
           </div>
         )}
+        {needsKyc && (
+          <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+            <p className="text-xs text-amber-800 font-semibold">
+              UPI payments above ₹{KYC_THRESHOLD.toLocaleString('en-IN')}: Aadhaar or PAN, and the address, are required.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className={labelCls}>Aadhaar number
+                <input inputMode="numeric" autoComplete="off" className={`${fieldCls} mt-1 font-mono`} style={fieldStyle} value={devotee.aadhaar_number} maxLength={14}
+                  onChange={e => setDevotee(d => ({ ...d, aadhaar_number: e.target.value.replace(/[^\d\s]/g, '') }))} placeholder="0000 0000 0000" />
+              </label>
+              <label className={labelCls}>PAN number
+                <input autoComplete="off" className={`${fieldCls} mt-1 font-mono uppercase`} style={fieldStyle} value={devotee.pan_number} maxLength={10}
+                  onChange={e => setDevotee(d => ({ ...d, pan_number: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') }))} placeholder="ABCDE1234F" />
+              </label>
+            </div>
+            <label className={labelCls}>Residential address *
+              <textarea rows={2} className={`${fieldCls} mt-1`} style={fieldStyle} value={devotee.address} maxLength={500}
+                onChange={e => setDevotee(d => ({ ...d, address: e.target.value }))} placeholder="Full residential address" />
+            </label>
+            <p className="text-[10px] text-warm-cream/50">Saved with the ticket and filled in next time for this mobile number.</p>
+          </div>
+        )}
         {method === 'credit' && (
           <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-800">
-            Credit ticket: the seva is confirmed now and {formatINR(total)} is recorded as due. It is not counted as money collected in the staff report.
+            Credit ticket: the seva is confirmed now and {formatINR(total)} is recorded as due. An admin marks it paid later in the tickets list. It is not counted as money collected in the staff report.
           </p>
         )}
 

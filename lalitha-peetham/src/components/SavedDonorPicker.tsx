@@ -5,6 +5,8 @@ import { splitTitle } from '../data';
 
 export type SavedDonor = {
   devotee_name: string; gotram: string | null; nakshatram: string | null; family_members: string | null; address?: string | null;
+  /** Only returned to signed-in staff (GET /api/admin/devotees). */
+  aadhaar_number?: string | null; pan_number?: string | null;
 };
 
 export default function SavedDonorPicker({ list, picked, onPick, onNew, onEdit, onDelete, variant = 'site' }: {

@@ -8,6 +8,7 @@
 //          GET  /api/bookings?mobile= fetch bookings by mobile number
 //          POST /api/bookings         create a pending seva booking (Homams: participants[] at the participation price)
 //          POST /api/donations        General / Anna Prasada / Goseva donation (UPI, pending verification)
+//          GET  /api/admin/devotees?mobile=  saved profiles incl. Aadhaar / PAN (counter, donations pages only)
 //          GET/POST /api/admin/donations, PATCH/DELETE /api/admin/donations/:id  (counter page)
 // Admin:   POST /api/admin/login      { username, password } -> session cookie
 //          POST /api/admin/logout
@@ -15,7 +16,7 @@
 //          POST /api/admin/password   { current, next }
 //          GET/PATCH /api/admin/settings  { upi_id, upi_payee_name } (admin / super admin)
 //          GET  /api/admin/bookings
-//          POST /api/admin/counter-bookings  counter ticket once card/cash/UPI is verified; 'credit' = admins only
+//          POST /api/admin/counter-bookings  counter ticket once card/cash/UPI is verified; 'credit' = ticket now, payment due (cleared by admins)
 //          PATCH /api/admin/bookings/:id   { status?, admin_notes? }
 //          GET  /api/admin/bookings/by-ref/:ref     (QR scan lookup)
 //          POST /api/admin/bookings/:id/check-in    { approve? } record today's visit
@@ -361,29 +362,30 @@ async function slotAvailability(url: URL, env: Env) {
   return json({ slots });
 }
 
-// Public: fetch saved devotee profiles by mobile number (for quick booking)
-async function getDevoteesByMobile(url: URL, env: Env) {
+// Fetch saved devotee profiles by mobile number (for quick booking).
+// withKyc adds the Aadhaar / PAN given earlier: signed-in counter staff only, never the public endpoint.
+async function getDevoteesByMobile(url: URL, env: Env, withKyc = false) {
   const mobile = url.searchParams.get('mobile')?.replace(/\D/g, '').slice(-10);
   if (!mobile || mobile.length !== 10) return err('A valid 10-digit mobile number is required.');
 
   // Saved profiles = past bookings + edited profiles (devotee_profiles), newest first.
   // Skips names an admin or the devotee removed (hidden_devotees), unless booked / edited again since.
   const { results } = await env.DB.prepare(`
-    SELECT devotee_name, gotram, nakshatram, family_members, address, at FROM (
-      SELECT b.devotee_name, b.gotram, b.nakshatram, b.family_members, b.address, b.created_at AS at
+    SELECT devotee_name, gotram, nakshatram, family_members, address, aadhaar_number, pan_number, at FROM (
+      SELECT b.devotee_name, b.gotram, b.nakshatram, b.family_members, b.address, b.aadhaar_number, b.pan_number, b.created_at AS at
       FROM bookings b
       WHERE b.mobile = ?1
         AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
           WHERE h.mobile = b.mobile AND h.name_key = lower(trim(b.devotee_name)) AND h.hidden_at >= b.created_at)
       UNION ALL
       -- Donors are saved too, so a donation or a booking fills in the next form.
-      SELECT d.donor_name, d.gotram, d.nakshatram, d.family_members, d.address, d.created_at AS at
+      SELECT d.donor_name, d.gotram, d.nakshatram, d.family_members, d.address, d.aadhaar_number, d.pan_number, d.created_at AS at
       FROM donations d
       WHERE d.mobile = ?1 AND d.status <> 'rejected'
         AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
           WHERE h.mobile = d.mobile AND h.name_key = lower(trim(d.donor_name)) AND h.hidden_at >= d.created_at)
       UNION ALL
-      SELECT p.devotee_name, p.gotram, p.nakshatram, p.family_members, NULL AS address, p.updated_at AS at
+      SELECT p.devotee_name, p.gotram, p.nakshatram, p.family_members, NULL AS address, NULL AS aadhaar_number, NULL AS pan_number, p.updated_at AS at
       FROM devotee_profiles p
       WHERE p.mobile = ?1
         AND NOT EXISTS (SELECT 1 FROM hidden_devotees h
@@ -397,14 +399,21 @@ async function getDevoteesByMobile(url: URL, env: Env) {
     nakshatram: string | null;
     family_members: string | null;
     address: string | null;
+    aadhaar_number: string | null;
+    pan_number: string | null;
     at: string;
   }>();
-  // Newest row wins, but an address given on any earlier booking / donation is kept.
-  const addressOf = new Map<string, string>();
-  for (const r of results) {
-    const k = r.devotee_name.toLowerCase().trim();
-    if (r.address && !addressOf.has(k)) addressOf.set(k, r.address);
-  }
+  // Newest row wins, but an address / Aadhaar / PAN given on any earlier booking or donation is kept.
+  const keyOf = (name: string) => name.toLowerCase().trim();
+  const newest = (field: 'address' | 'aadhaar_number' | 'pan_number') => {
+    const m = new Map<string, string>();
+    for (const r of results) {
+      const v = r[field];
+      if (v && !m.has(keyOf(r.devotee_name))) m.set(keyOf(r.devotee_name), v);
+    }
+    return m;
+  };
+  const addressOf = newest('address'), aadhaarOf = newest('aadhaar_number'), panOf = newest('pan_number');
 
   // Deduplicate by devotee_name (keep first occurrence which is most recent)
   const seen = new Set<string>();
@@ -413,7 +422,14 @@ async function getDevoteesByMobile(url: URL, env: Env) {
     if (seen.has(key)) return false;
     seen.add(key);
     return true;
-  }).slice(0, 10).map(({ at: _at, ...d }) => ({ ...d, address: d.address ?? addressOf.get(d.devotee_name.toLowerCase().trim()) ?? null }));
+  }).slice(0, 10).map(d => {
+    const k = keyOf(d.devotee_name);
+    return {
+      devotee_name: d.devotee_name, gotram: d.gotram, nakshatram: d.nakshatram, family_members: d.family_members,
+      address: addressOf.get(k) ?? null,
+      ...(withKyc ? { aadhaar_number: aadhaarOf.get(k) ?? null, pan_number: panOf.get(k) ?? null } : {}),
+    };
+  });
 
   return json({ devotees });
 }
@@ -660,23 +676,28 @@ async function insertBooking(env: Env, p: PreparedBooking, extra: {
   throw new HttpError(500, 'Could not create booking.');
 }
 
+const KYC_THRESHOLD = 2000;
+/** Aadhaar / PAN and address. The temple asks for them only on UPI payments above ₹2,000 (not cash, card or credit). */
+function readKyc(b: Record<string, unknown>, amount: number, payment_mode: string, what: 'payments' | 'donations') {
+  const aadhaar_number = optStr(typeof b.aadhaar_number === 'string' ? b.aadhaar_number.replace(/\s/g, '') : null, 12);
+  const pan_number = optStr(b.pan_number, 10);
+  const address = optStr(b.address, 500);
+  if (payment_mode === 'UPI' && amount > KYC_THRESHOLD) {
+    const hasAadhaar = !!aadhaar_number && /^\d{12}$/.test(aadhaar_number);
+    const hasPan = !!pan_number && /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan_number);
+    if (!hasAadhaar && !hasPan) throw new HttpError(400, `Aadhaar or PAN number is required for UPI ${what} above ₹2,000.`);
+    if (!address || address.length < 10) throw new HttpError(400, `Residential address is required for UPI ${what} above ₹2,000.`);
+  }
+  return { aadhaar_number, pan_number, address };
+}
+
 async function createBooking(req: Request, env: Env) {
   const b = await readJson<Record<string, unknown>>(req);
   const upi_reference = str(b.upi_reference, 64);
   const p = await prepareBooking(b, env, { mobileRequired: true });
   if (upi_reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
 
-  // KYC validation for payments > ₹2,000 (government compliance)
-  const KYC_THRESHOLD = 2000;
-  const aadhaar_number = optStr(b.aadhaar_number, 12);
-  const pan_number = optStr(b.pan_number, 10);
-  const address = optStr(b.address, 500);
-  if (p.total > KYC_THRESHOLD) {
-    const hasAadhaar = aadhaar_number && /^\d{12}$/.test(aadhaar_number);
-    const hasPan = pan_number && /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan_number);
-    if (!hasAadhaar && !hasPan) return err('Aadhaar or PAN number is required for payments above ₹2,000.');
-    if (!address || address.length < 10) return err('Residential address is required for payments above ₹2,000.');
-  }
+  const { aadhaar_number, pan_number, address } = readKyc(b, p.total, 'UPI', 'payments');
 
   const { ref } = await insertBooking(env, p, {
     payment_mode: 'UPI', upi_reference, status: 'pending', source: 'online', payment_status: 'paid',
@@ -691,7 +712,7 @@ const COUNTER_PAYMENTS = ['cash', 'card', 'UPI', 'credit'] as const;
 /**
  * Counter ticket (Admin -> Counter tickets). Issued only after the payment is verified:
  *   cash -> staff confirms "cash received"        card   -> card slip / approval no.
- *   UPI  -> UTR no. of the payment                credit -> admins only; ticket now, payment recorded later
+ *   UPI  -> UTR no. of the payment                credit -> ticket now; an admin records the payment later
  * The ticket is confirmed straight away and is credited to the issuing staff member in the report.
  */
 async function createCounterBooking(req: Request, env: Env, admin: AdminUser) {
@@ -700,7 +721,6 @@ async function createCounterBooking(req: Request, env: Env, admin: AdminUser) {
   if (!COUNTER_PAYMENTS.includes(payment_mode)) return err('Please choose how the devotee paid: card, cash or UPI.');
   const reference = str(b.payment_reference, 64);
 
-  if (payment_mode === 'credit') requireRole(admin, 'super_admin', 'admin');
   if (payment_mode === 'cash' && b.cash_received !== true) return err('Please confirm the cash has been received.');
   if (payment_mode === 'card' && reference.length < 4) return err('Please enter the card slip / approval number.');
   if (payment_mode === 'UPI' && reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
@@ -716,17 +736,7 @@ async function createCounterBooking(req: Request, env: Env, admin: AdminUser) {
     p.custom_amount = true;
   }
 
-  // KYC validation for payments > ₹2,000 (government compliance)
-  const KYC_THRESHOLD = 2000;
-  const aadhaar_number = optStr(b.aadhaar_number, 12);
-  const pan_number = optStr(b.pan_number, 10);
-  const address = optStr(b.address, 500);
-  if (p.total > KYC_THRESHOLD) {
-    const hasAadhaar = aadhaar_number && /^\d{12}$/.test(aadhaar_number);
-    const hasPan = pan_number && /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan_number);
-    if (!hasAadhaar && !hasPan) return err('Aadhaar or PAN number is required for payments above ₹2,000.');
-    if (!address || address.length < 10) return err('Residential address is required for payments above ₹2,000.');
-  }
+  const { aadhaar_number, pan_number, address } = readKyc(b, p.total, payment_mode, 'payments');
 
   const { id, ref } = await insertBooking(env, p, {
     payment_mode,
@@ -753,7 +763,7 @@ const donationRef = () => bookingRef().replace(/^SLP-/, 'SLPD-');
 const isDay = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);
 
 /** Donor details + amount, shared by the website form and the counter. */
-function readDonation(b: Record<string, unknown>, opts: { mobileRequired: boolean }) {
+function readDonation(b: Record<string, unknown>, opts: { mobileRequired: boolean; payment_mode: string }) {
   const purpose = str(b.purpose, 20) as DonationPurpose;
   if (!DONATION_PURPOSES.includes(purpose)) throw new HttpError(400, 'Please choose what the donation is for.');
   const donor_name = str(b.donor_name, 120);
@@ -764,15 +774,7 @@ function readDonation(b: Record<string, unknown>, opts: { mobileRequired: boolea
   if (email && !/^\S+@\S+\.\S+$/.test(email)) throw new HttpError(400, 'Please enter a valid email address.');
   const amount = Math.round(Number(b.amount) * 100) / 100;
   if (!Number.isFinite(amount) || amount < 1 || amount > 10_000_000) throw new HttpError(400, 'Please enter the donation amount.');
-  const aadhaar_number = optStr(b.aadhaar_number, 12);
-  const pan_number = optStr(b.pan_number, 10);
-  const address = optStr(b.address, 500);
-  if (amount > 2000) {
-    const hasAadhaar = !!aadhaar_number && /^\d{12}$/.test(aadhaar_number);
-    const hasPan = !!pan_number && /^[A-Z]{5}[0-9]{4}[A-Z]$/.test(pan_number);
-    if (!hasAadhaar && !hasPan) throw new HttpError(400, 'Aadhaar or PAN number is required for donations above ₹2,000.');
-    if (!address || address.length < 10) throw new HttpError(400, 'Residential address is required for donations above ₹2,000.');
-  }
+  const { aadhaar_number, pan_number, address } = readKyc(b, amount, opts.payment_mode, 'donations');
   return {
     purpose, donor_name, mobile: mobile || null, email, amount, aadhaar_number, pan_number, address,
     gotram: optStr(b.gotram, 80), nakshatram: optStr(b.nakshatram, 60), family_members: optStr(b.family_members, 500),
@@ -811,7 +813,7 @@ async function insertDonation(env: Env, d: ReturnType<typeof readDonation>, extr
 /** Public: a devotee donates on the website (UPI, verified by the temple office). */
 async function createDonation(req: Request, env: Env) {
   const b = await readJson<Record<string, unknown>>(req);
-  const d = readDonation(b, { mobileRequired: true });
+  const d = readDonation(b, { mobileRequired: true, payment_mode: 'UPI' });
   const upi_reference = str(b.upi_reference, 64);
   if (upi_reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
   const donation = await insertDonation(env, d, {
@@ -830,7 +832,7 @@ async function createCounterDonation(req: Request, env: Env, admin: AdminUser) {
   if (payment_mode === 'cash' && b.cash_received !== true) return err('Please confirm the cash has been received.');
   if (payment_mode === 'card' && reference.length < 4) return err('Please enter the card slip / approval number.');
   if (payment_mode === 'UPI' && reference.length < 6) return err('Please enter the UPI transaction / UTR number.');
-  const d = readDonation(b, { mobileRequired: false });
+  const d = readDonation(b, { mobileRequired: false, payment_mode });
   const announce = b.announce === true && d.purpose === 'anna_prasada';
   const announce_date = announce ? (isDay(str(b.announce_date, 10)) ? str(b.announce_date, 10) : todayIST()) : null;
   const donation = await insertDonation(env, d, {
@@ -1551,6 +1553,7 @@ async function handleApi(req: Request, env: Env, url: URL): Promise<Response> {
     const dm = p.match(/^\/api\/admin\/donations\/([0-9a-f-]{36})$/);
     if (dm && m === 'PATCH') { requirePage(admin, 'donations'); return updateDonation(req, env, dm[1], admin); }
     if (dm && m === 'DELETE') { requirePage(admin, 'donations'); requireRole(admin, 'super_admin', 'admin'); return deleteDonation(env, dm[1]); }
+    if (p === '/api/admin/devotees' && m === 'GET') { requirePage(admin, 'counter', 'donations'); return getDevoteesByMobile(url, env, true); }
     if (p === '/api/admin/devotees/hide' && m === 'POST') { requirePage(admin, 'counter', 'donations'); requireRole(admin, 'super_admin', 'admin'); return hideDevotee(req, env, admin.username); }
     if (p === '/api/admin/devotees/update' && m === 'POST') { requirePage(admin, 'counter', 'donations'); return updateDevoteeProfile(req, env, admin.username); }
     if (p === '/api/admin/reports/staff-revenue' && m === 'GET') { requirePage(admin, 'reports'); return staffRevenueReport(url, env); }

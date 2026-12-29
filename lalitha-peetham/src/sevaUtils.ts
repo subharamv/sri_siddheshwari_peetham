@@ -44,7 +44,7 @@ export const OTHER_KINDS: SevaKind[] = ['archana', 'kalyanam', 'anna', 'other'];
 /** The standard seva choices, shown for every God (those not offered for a God are disabled). */
 export const GOD_SEVAS = ['Archana', 'Pooja', 'Abhishekam', 'Vastra Samarpana', 'Abharana', 'Vastra Alankarana'] as const;
 
-const KIND_RE = /\s*(Vastra Alankarana|Vastra Samarpana(?:\s+Seva)?|Abh?aa?rana(?:\s+Seva)?|Archana|Pooja|Abhishekam|Abhisekam|Kalyanam|Homam Participation|Homam Individual|Homam|Vratam|Vitarana Seva|Seva|Grasam|Appala Maala|Vada Maala|Maala)(\s+Total)?\s*$/i;
+const KIND_RE = /\s*(Vastra Alankarana|Vastra Samarpana(?:\s+Seva)?|Abh?aa?rana(?:\s+Seva)?|Archana|Pooja|Abhishekam|Abhisekam|Kalyanam|Homam Participation|Homam Individual|Homam|Vratam|Parayanam|Vitarana Seva|Seva|Grasam|Appala Maala|Vada Maala|Maala)(\s+Total)?\s*$/i;
 
 /** Seva types that are pooja-style offerings; everything else (Homam, Kalyanam, Vratam, Anna Prasadam, Go Seva…) is listed separately. */
 export const POOJA_KINDS: readonly string[] = GOD_SEVAS;

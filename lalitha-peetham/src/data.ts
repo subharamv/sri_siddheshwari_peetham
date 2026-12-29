@@ -426,6 +426,7 @@ const ROWS: Row[] = [
   [HOM, 'Chandi Homam Individual', null, null, 25000, null],
   [HOM, 'Ashtamukha Gandabherunda Lakshmi Narasimha Homam', null, null, 7000, null],
   [HOM, 'Ashtamukha Gandabherunda Lakshmi Narasimha Homam Participation', 1000, null, null, null],
+  [SAH, 'Chandi Parayanam', 100, null, null, null],
 ];
 
 export const DEFAULT_SEVAS: LalithaSeva[] = ROWS.map(([category, name, d, w, m, y], i) => ({
